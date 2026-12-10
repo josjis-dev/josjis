@@ -1,20 +1,22 @@
 
 /**
- * JosJis Staking
- * Module: Wallet
- * Version: V8 Core Integrated
- * Network: Polygon Mainnet
+ * ============================================================
+ * PROJECT: JOSJIS
+ * MODULE: STAKING WALLET
+ * FILE: member/staking/modules/wallet.js
+ * NETWORK: Polygon Mainnet
+ * ============================================================
  *
- * Purpose:
+ * PURPOSE:
  * Provides wallet connection and signer functionality
  * for the JosJis Staking module through JosJis Core.
  *
- * Core Integration:
+ * CORE INTEGRATION:
  * - Wallet Manager handles the shared AppKit wallet session.
  * - Transaction Manager discovers and manages EVM providers.
  * - Transaction Manager creates BrowserProvider instances and signers.
  *
- * Responsibilities:
+ * RESPONSIBILITIES:
  * - Synchronize the AppKit wallet session.
  * - Subscribe to wallet, account, network, and provider changes.
  * - Retrieve the connected wallet provider and signer.
@@ -22,9 +24,10 @@
  * - Validate the connected account and Polygon network.
  * - Keep local wallet references synchronized with JosJis Core.
  *
- * Important:
+ * IMPORTANT:
  * This module does not create an independent wallet connection.
  * It reuses the shared Reown AppKit instance and JosJis Core.
+ * ============================================================
  */
 
 import {
@@ -42,9 +45,9 @@ import {
     STAKING_ABI
 } from "./config.js";
 
-/* =========================================
-   WALLET STATE
-========================================= */
+// ============================================================
+// WALLET STATE
+// ============================================================
 
 /**
  * Stores the current wallet provider references.
@@ -78,9 +81,9 @@ let stateUnsubscribe = null;
  */
 let providerInitialization = null;
 
-/* =========================================
-   PROVIDER TYPE DETECTION
-========================================= */
+// ============================================================
+// PROVIDER TYPE DETECTION
+// ============================================================
 
 /**
  * Checks whether a provider is a WalletConnect Universal Provider.
@@ -99,9 +102,9 @@ function isUniversalProvider(provider) {
     );
 }
 
-/* =========================================
-   PROVIDER VALIDATION
-========================================= */
+// ============================================================
+// PROVIDER VALIDATION
+// ============================================================
 
 /**
  * Validates an EIP-1193-compatible wallet provider.
@@ -126,9 +129,9 @@ export function validateWalletProvider(provider) {
     return true;
 }
 
-/* =========================================
-   SYNCHRONIZE LOCAL CORE REFERENCES
-========================================= */
+// ============================================================
+// SYNCHRONIZE LOCAL CORE REFERENCES
+// ============================================================
 
 /**
  * Synchronizes local provider references with JosJis Core.
@@ -152,9 +155,9 @@ function invalidateLocalSignerReferences() {
     walletSigner = null;
 }
 
-/* =========================================
-   SET WALLET PROVIDER
-========================================= */
+// ============================================================
+// SET WALLET PROVIDER
+// ============================================================
 
 /**
  * Registers an AppKit or EIP-1193 provider through JosJis Core.
@@ -216,9 +219,9 @@ export function setWalletProvider(provider) {
     return true;
 }
 
-/* =========================================
-   GET WALLET PROVIDER
-========================================= */
+// ============================================================
+// GET WALLET PROVIDER
+// ============================================================
 
 /**
  * Retrieves the wallet provider managed by JosJis Core.
@@ -229,9 +232,9 @@ export function getWalletProvider() {
     return syncCoreProviderReferences();
 }
 
-/* =========================================
-   SYNCHRONIZE APPKIT ACCOUNT
-========================================= */
+// ============================================================
+// SYNCHRONIZE APPKIT ACCOUNT
+// ============================================================
 
 /**
  * Synchronizes local wallet information with the shared AppKit session.
@@ -299,9 +302,9 @@ export function syncAppKitAccount(accountAddress = null) {
     }
 }
 
-/* =========================================
-   INITIALIZE WALLET PROVIDER
-========================================= */
+// ============================================================
+// INITIALIZE WALLET PROVIDER
+// ============================================================
 
 /**
  * Initializes the wallet provider through JosJis Core.
@@ -377,9 +380,9 @@ export async function initializeWalletProvider() {
     return providerInitialization;
 }
 
-/* =========================================
-   SUBSCRIBE APPKIT PROVIDER
-========================================= */
+// ============================================================
+// SUBSCRIBE APPKIT PROVIDER
+// ============================================================
 
 /**
  * Subscribes to provider changes through JosJis Core Wallet Manager.
@@ -461,9 +464,9 @@ export function subscribeWalletProvider(
     return providerUnsubscribe;
 }
 
-/* =========================================
-   SUBSCRIBE APPKIT ACCOUNT
-========================================= */
+// ============================================================
+// SUBSCRIBE APPKIT ACCOUNT
+// ============================================================
 
 /**
  * Subscribes to account changes through JosJis Core Wallet Manager.
@@ -518,9 +521,9 @@ export function subscribeWalletAccount(
     return accountUnsubscribe;
 }
 
-/* =========================================
-   SUBSCRIBE APPKIT NETWORK
-========================================= */
+// ============================================================
+// SUBSCRIBE APPKIT NETWORK
+// ============================================================
 
 /**
  * Subscribes to network changes through JosJis Core Wallet Manager.
@@ -561,9 +564,9 @@ export function subscribeWalletNetwork(
     return networkUnsubscribe;
 }
 
-/* =========================================
-   SUBSCRIBE APPKIT STATE
-========================================= */
+// ============================================================
+// SUBSCRIBE APPKIT STATE
+// ============================================================
 
 /**
  * Subscribes to general AppKit state changes through Core.
@@ -587,9 +590,9 @@ export function subscribeWalletState(
     return stateUnsubscribe;
 }
 
-/* =========================================
-   INITIALIZE APPKIT LISTENERS
-========================================= */
+// ============================================================
+// INITIALIZE APPKIT LISTENERS
+// ============================================================
 
 /**
  * Initializes all wallet subscriptions used by staking.
@@ -623,9 +626,9 @@ export function initializeWalletListeners(
     return true;
 }
 
-/* =========================================
-   CREATE BROWSER PROVIDER
-========================================= */
+// ============================================================
+// CREATE BROWSER PROVIDER
+// ============================================================
 
 /**
  * Retrieves the shared BrowserProvider from JosJis Core.
@@ -666,9 +669,9 @@ export async function createBrowserProvider(
     return browserProvider;
 }
 
-/* =========================================
-   GET CONNECTED WALLET ADDRESS
-========================================= */
+// ============================================================
+// GET CONNECTED WALLET ADDRESS
+// ============================================================
 
 /**
  * Retrieves the connected wallet address.
@@ -712,9 +715,9 @@ export async function getConnectedAddress(
     );
 }
 
-/* =========================================
-   GET SIGNER
-========================================= */
+// ============================================================
+// GET SIGNER
+// ============================================================
 
 /**
  * Retrieves the wallet signer through JosJis Core.
@@ -766,9 +769,9 @@ export async function getWalletSigner(provider = null) {
     return walletSigner;
 }
 
-/* =========================================
-   GET SIGNER CONTRACTS
-========================================= */
+// ============================================================
+// GET SIGNER CONTRACTS
+// ============================================================
 
 /**
  * Creates staking-specific contracts using the Core-managed signer.
@@ -866,9 +869,9 @@ export async function getSignerContracts() {
     };
 }
 
-/* =========================================
-   GET WALLET SESSION
-========================================= */
+// ============================================================
+// GET WALLET SESSION
+// ============================================================
 
 /**
  * Retrieves the current staking wallet session.
@@ -909,9 +912,9 @@ export function getWalletSession() {
     };
 }
 
-/* =========================================
-   CLEAR WALLET SESSION
-========================================= */
+// ============================================================
+// CLEAR WALLET SESSION
+// ============================================================
 
 /**
  * Clears the staking wallet session and Core transaction references.
@@ -935,9 +938,9 @@ export function clearWalletSession() {
     );
 }
 
-/* =========================================
-   CHECK WALLET CONNECTION
-========================================= */
+// ============================================================
+// CHECK WALLET CONNECTION
+// ============================================================
 
 /**
  * Validates the current wallet connection, account, and network.

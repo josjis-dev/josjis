@@ -1,12 +1,7 @@
 
 /**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: STAKING DASHBOARD
- * FILE: member/staking/modules/dashboard.js
- * VERSION: V2
- * NETWORK: Polygon Mainnet
- * ============================================================
+ * JosJis Staking
+ * Module: Dashboard
  *
  * PURPOSE:
  * Provides the dashboard data loading, rendering, and refresh
@@ -24,7 +19,7 @@
  * ARCHITECTURE:
  * - contracts.js: Provides wallet balance and staking contract data.
  * - positions.js: Provides user staking position information.
- * - helpers.js: Provides JJS amount formatting.
+ * - helpers.js: Provides shared formatting and error utilities.
  *
  * This module acts as a dashboard presentation controller.
  * Blockchain access and position scanning are delegated to
@@ -33,25 +28,45 @@
  * IMPORTANT:
  * This module does not create RPC providers or blockchain
  * contract instances directly.
- * ============================================================
  */
+
+// =========================================
+// IMPORT STAKING CONTRACT FUNCTIONS
+// =========================================
 
 import {
     getJJSBalance,
     getStakingStatus
 } from "./contracts.js";
 
+// =========================================
+// IMPORT POSITION FUNCTIONS
+// =========================================
+
 import {
     getPositionSummary
 } from "./positions.js";
 
+// =========================================
+// IMPORT STAKING HELPERS
+// =========================================
+
 import {
-    formatJJS
+    formatJJS,
+    getErrorMessage
 } from "./helpers.js";
 
-/* ============================================================
-   DEFAULT POSITION SUMMARY
-============================================================ */
+// =========================================
+// IMPORT STAKING CONFIGURATION
+// =========================================
+
+import {
+    CONFIG
+} from "./config.js";
+
+// =========================================
+// DEFAULT POSITION SUMMARY
+// =========================================
 
 /**
  * Creates an empty position summary.
@@ -76,32 +91,9 @@ function getEmptyPositionSummary(error = null) {
     };
 }
 
-/* ============================================================
-   ERROR FORMATTER
-============================================================ */
-
-/**
- * Extracts a readable message from an error object.
- *
- * Ethers errors may contain several message properties.
- * This function selects the most useful available message.
- *
- * @param {Error|Object|string} error - Original error.
- * @returns {string} Readable error message.
- */
-function getErrorMessage(error) {
-    return (
-        error?.shortMessage ||
-        error?.reason ||
-        error?.message ||
-        String(error) ||
-        "Unknown error."
-    );
-}
-
-/* ============================================================
-   DASHBOARD DATA LOADER
-============================================================ */
+// =========================================
+// DASHBOARD DATA LOADER
+// =========================================
 
 /**
  * Loads all dashboard data for a wallet.
@@ -123,7 +115,7 @@ function getErrorMessage(error) {
  */
 export async function loadDashboardData(
     walletAddress,
-    fromBlock = 0
+    fromBlock = CONFIG.deploymentBlock
 ) {
     if (!walletAddress) {
         throw new Error("Wallet address is required.");
@@ -140,9 +132,9 @@ export async function loadDashboardData(
         getPositionSummary(walletAddress, fromBlock)
     ]);
 
-    /* ========================================================
-       WALLET BALANCE
-    ======================================================== */
+    // =========================================
+    // WALLET BALANCE
+    // =========================================
 
     let balance = 0n;
     let balanceError = null;
@@ -160,11 +152,10 @@ export async function loadDashboardData(
         );
     }
 
-    /* ========================================================
-       GLOBAL STAKING STATUS
-    ======================================================== */
+    // =========================================
+    // GLOBAL STAKING STATUS
+    // =========================================
 
-    // Default values are used if the staking status request fails.
     let stakingStatus = {
         paused: false,
         availableRewards: 0n,
@@ -188,11 +179,10 @@ export async function loadDashboardData(
         );
     }
 
-    /* ========================================================
-       USER STAKING POSITIONS
-    ======================================================== */
+    // =========================================
+    // USER STAKING POSITIONS
+    // =========================================
 
-    // Initialize an empty summary before processing the result.
     let positionSummary =
         getEmptyPositionSummary();
 
@@ -214,9 +204,9 @@ export async function loadDashboardData(
         );
     }
 
-    /* ========================================================
-       DASHBOARD RESULT
-    ======================================================== */
+    // =========================================
+    // DASHBOARD RESULT
+    // =========================================
 
     /**
      * The returned object is the central data structure
@@ -225,6 +215,7 @@ export async function loadDashboardData(
      * Raw blockchain values are preserved alongside their
      * formatted display values.
      */
+
     const data = {
         walletAddress,
 
@@ -317,9 +308,9 @@ export async function loadDashboardData(
     return data;
 }
 
-/* ============================================================
-   DASHBOARD ELEMENT UPDATER
-============================================================ */
+// =========================================
+// DASHBOARD ELEMENT UPDATER
+// =========================================
 
 /**
  * Updates the text content of a DOM element.
@@ -337,9 +328,9 @@ function updateElement(element, value) {
     element.textContent = String(value);
 }
 
-/* ============================================================
-   DASHBOARD RENDERER
-============================================================ */
+// =========================================
+// DASHBOARD RENDERER
+// =========================================
 
 /**
  * Renders dashboard data into the supplied DOM elements.
@@ -359,9 +350,9 @@ export function renderDashboard(data, elements = {}) {
         );
     }
 
-    /* ========================================================
-       WALLET BALANCE
-    ======================================================== */
+    // =========================================
+    // WALLET BALANCE
+    // =========================================
 
     updateElement(
         elements.balance,
@@ -370,9 +361,9 @@ export function renderDashboard(data, elements = {}) {
             : "Unavailable"
     );
 
-    /* ========================================================
-       GLOBAL STAKING INFORMATION
-    ======================================================== */
+    // =========================================
+    // GLOBAL STAKING INFORMATION
+    // =========================================
 
     updateElement(
         elements.totalStaked,
@@ -395,9 +386,9 @@ export function renderDashboard(data, elements = {}) {
             : "Unavailable"
     );
 
-    /* ========================================================
-       USER STAKING INFORMATION
-    ======================================================== */
+    // =========================================
+    // USER STAKING INFORMATION
+    // =========================================
 
     updateElement(
         elements.userTotalStaked,
@@ -434,9 +425,9 @@ export function renderDashboard(data, elements = {}) {
             : "Unavailable"
     );
 
-    /* ========================================================
-       STAKING CONTRACT STATUS
-    ======================================================== */
+    // =========================================
+    // STAKING CONTRACT STATUS
+    // =========================================
 
     updateElement(
         elements.stakingStatus,
@@ -448,9 +439,9 @@ export function renderDashboard(data, elements = {}) {
     return data;
 }
 
-/* ============================================================
-   DASHBOARD REFRESHER
-============================================================ */
+// =========================================
+// DASHBOARD REFRESHER
+// =========================================
 
 /**
  * Loads fresh dashboard data and renders it.
@@ -466,7 +457,7 @@ export function renderDashboard(data, elements = {}) {
 export async function refreshDashboard(
     walletAddress,
     elements = {},
-    fromBlock = 0
+    fromBlock = CONFIG.deploymentBlock
 ) {
     const data = await loadDashboardData(
         walletAddress,
@@ -478,9 +469,9 @@ export async function refreshDashboard(
     return data;
 }
 
-/* ============================================================
-   DASHBOARD RESET
-============================================================ */
+// =========================================
+// DASHBOARD RESET
+// =========================================
 
 /**
  * Clears dashboard values when the wallet disconnects.
@@ -514,9 +505,9 @@ export function clearDashboard(elements = {}) {
     );
 }
 
-/* ============================================================
-   DASHBOARD ERROR HANDLER
-============================================================ */
+// =========================================
+// DASHBOARD ERROR HANDLER
+// =========================================
 
 /**
  * Logs a dashboard error and displays its message when

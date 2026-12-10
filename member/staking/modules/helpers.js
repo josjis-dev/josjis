@@ -2,7 +2,6 @@
 /**
  * JosJis Staking
  * Module: Helpers
- * Version: V1
  *
  * PURPOSE:
  * Provide reusable utility functions for the staking interface.

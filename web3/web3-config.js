@@ -23,7 +23,13 @@
  * - Reown AppKit Ethers Adapter 2.0.0
  * - Ethers.js 6.15.0
  * - Polygon network configuration
- * - Core RPC Manager
+ * - JosJis Application Configuration
+ * - JosJis Core RPC Manager
+ * - JosJis Core Contract Registry
+ *
+ * ARCHITECTURE:
+ * Smart contract addresses are obtained from app-config.js
+ * through the centralized Contract Registry configuration.
  *
  * IMPORTANT:
  * This file provides shared Web3 instances.
@@ -43,21 +49,21 @@
  * AppKit manages the wallet connection interface.
  */
 import { createAppKit } from
-  "https://esm.sh/@reown/appkit@2.0.0";
+    "https://esm.sh/@reown/appkit@2.0.0";
 
 /**
  * Imports the Ethers adapter.
  * This adapter connects AppKit with the Ethers.js library.
  */
 import { EthersAdapter } from
-  "https://esm.sh/@reown/appkit-adapter-ethers@2.0.0";
+    "https://esm.sh/@reown/appkit-adapter-ethers@2.0.0";
 
 /**
  * Imports the Polygon network configuration.
  * This configuration identifies Polygon Mainnet.
  */
 import { polygon } from
-  "https://esm.sh/@reown/appkit@2.0.0/networks";
+    "https://esm.sh/@reown/appkit@2.0.0/networks";
 
 /**
  * Imports Ethers.js contract functionality and token formatting.
@@ -70,12 +76,44 @@ import { polygon } from
  * a human-readable decimal representation.
  */
 import {
-  Contract,
-  formatUnits
+    Contract,
+    formatUnits
 } from "https://esm.sh/ethers@6.15.0";
 
+
 // ============================================================
-// 2. IMPORT CORE RPC MANAGER
+// 2. IMPORT CENTRALIZED APPLICATION CONFIGURATION
+// ============================================================
+
+/**
+ * Imports the official JJS token address from the
+ * centralized application configuration.
+ *
+ * This prevents duplicate smart contract addresses
+ * across the JosJis ecosystem.
+ */
+import {
+    CONTRACT_ADDRESSES
+} from "../assets/js/config/app-config.js";
+
+
+// ============================================================
+// 3. IMPORT CORE CONTRACT REGISTRY
+// ============================================================
+
+/**
+ * Imports the shared ERC20 ABI from Contract Registry.
+ *
+ * The ABI is maintained centrally instead of defining
+ * another ERC20 interface in this module.
+ */
+import {
+    ABIS
+} from "../assets/js/core/contract-registry.js";
+
+
+// ============================================================
+// 4. IMPORT CORE RPC MANAGER
 // ============================================================
 
 /**
@@ -85,11 +123,12 @@ import {
  * This provider is used for read-only blockchain operations.
  */
 import {
-  getProvider
+    getProvider
 } from "../assets/js/core/rpc-manager.js";
 
+
 // ============================================================
-// 3. PROJECT CONFIGURATION
+// 5. PROJECT CONFIGURATION
 // ============================================================
 
 /**
@@ -98,7 +137,8 @@ import {
  * Used by AppKit to initialize wallet connectivity.
  */
 export const PROJECT_ID =
-  "ea2b7e670f2c0331bca41ba7f66f0126";
+    "ea2b7e670f2c0331bca41ba7f66f0126";
+
 
 /**
  * Official JosJis token contract address.
@@ -106,39 +146,31 @@ export const PROJECT_ID =
  * Network: Polygon Mainnet
  * Standard: ERC-20
  *
- * This address is used to access the JJS token contract.
+ * The address is obtained from app-config.js
+ * through the centralized configuration registry.
  */
 export const JJS_CONTRACT =
-  "0x52C8Ff13ada1431376b3E77E8219b644805122dF";
+    CONTRACT_ADDRESSES.JJS_TOKEN;
+
 
 // ============================================================
-// 4. JJS TOKEN CONTRACT ABI
+// 6. JJS TOKEN CONTRACT ABI
 // ============================================================
 
 /**
- * Minimal JJS token ABI.
+ * Uses the shared ERC20 ABI from Contract Registry.
  *
- * Only the functions required by the website are included.
+ * This prevents duplicate ABI definitions and ensures
+ * consistent contract interfaces across JosJis modules.
  *
- * balanceOf:
- * Retrieves the JJS balance of a wallet address.
- *
- * decimals:
- * Retrieves the token decimal configuration.
- *
- * symbol:
- * Retrieves the token symbol.
- *
- * These functions are declared as read-only operations.
+ * The ABI includes standard ERC20 read and write interfaces.
+ * This module only uses it with the read-only RPC provider.
  */
-const JJS_ABI = [
-  "function balanceOf(address account) view returns (uint256)",
-  "function decimals() view returns (uint8)",
-  "function symbol() view returns (string)"
-];
+const JJS_ABI = ABIS.ERC20;
+
 
 // ============================================================
-// 5. POLYGON RPC PROVIDER
+// 7. POLYGON RPC PROVIDER
 // ============================================================
 
 /**
@@ -155,18 +187,19 @@ const JJS_ABI = [
  */
 export const rpcProvider = getProvider();
 
+
 // ============================================================
-// 6. JJS TOKEN CONTRACT INSTANCE
+// 8. JJS TOKEN CONTRACT INSTANCE
 // ============================================================
 
 /**
  * Initializes the JJS token contract using the shared RPC provider.
  *
  * CONTRACT ADDRESS:
- * Stored in JJS_CONTRACT.
+ * Retrieved from the centralized application configuration.
  *
  * ABI:
- * Stored in JJS_ABI.
+ * Retrieved from the shared Contract Registry.
  *
  * PROVIDER:
  * Shared Polygon RPC provider.
@@ -175,13 +208,14 @@ export const rpcProvider = getProvider();
  * This instance is configured for read-only contract access.
  */
 export const token = new Contract(
-  JJS_CONTRACT,
-  JJS_ABI,
-  rpcProvider
+    JJS_CONTRACT,
+    JJS_ABI,
+    rpcProvider
 );
 
+
 // ============================================================
-// 7. WEBSITE METADATA
+// 9. WEBSITE METADATA
 // ============================================================
 
 /**
@@ -203,16 +237,22 @@ export const token = new Contract(
  * Project logo used by supported wallet interfaces.
  */
 const metadata = {
-  name: "JosJis",
-  description: "Official JosJis Web3 Dashboard",
-  url: "https://josjis-dev.github.io",
-  icons: [
-    "https://josjis-dev.github.io/JosJis/assets/images/josjis-logo.jpg"
-  ]
+
+    name: "JosJis",
+
+    description: "Official JosJis Web3 Dashboard",
+
+    url: "https://josjis-dev.github.io",
+
+    icons: [
+        "https://josjis-dev.github.io/JosJis/assets/images/josjis-logo.jpg"
+    ]
+
 };
 
+
 // ============================================================
-// 8. INITIALIZE REOWN APPKIT
+// 10. INITIALIZE REOWN APPKIT
 // ============================================================
 
 /**
@@ -246,19 +286,32 @@ const metadata = {
  * to maintain a consistent wallet connection session.
  */
 export const modal = createAppKit({
-  adapters: [new EthersAdapter()],
-  networks: [polygon],
-  defaultNetwork: polygon,
-  projectId: PROJECT_ID,
-  metadata,
-  enableReconnect: true,
-  features: {
-    analytics: true
-  }
+
+    adapters: [
+        new EthersAdapter()
+    ],
+
+    networks: [
+        polygon
+    ],
+
+    defaultNetwork: polygon,
+
+    projectId: PROJECT_ID,
+
+    metadata,
+
+    enableReconnect: true,
+
+    features: {
+        analytics: true
+    }
+
 });
 
+
 // ============================================================
-// 9. EXPORT SHARED ETHERS UTILITIES
+// 11. EXPORT SHARED ETHERS UTILITIES
 // ============================================================
 
 /**
@@ -267,4 +320,6 @@ export const modal = createAppKit({
  * This allows other modules to format blockchain token values
  * without importing another Ethers.js instance.
  */
-export { formatUnits };
+export {
+    formatUnits
+};

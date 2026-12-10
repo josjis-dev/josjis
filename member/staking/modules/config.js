@@ -4,7 +4,6 @@
  * PROJECT: JOSJIS
  * MODULE: STAKING CONFIGURATION
  * FILE: member/staking/modules/config.js
- * VERSION: V3
  * NETWORK: Polygon Mainnet
  * ============================================================
  *

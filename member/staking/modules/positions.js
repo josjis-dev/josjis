@@ -1,11 +1,7 @@
 
 /**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: POSITIONS
- * VERSION: V3
- * NETWORK: Polygon Mainnet
- * ============================================================
+ * JosJis Staking
+ * Module: Positions
  *
  * PURPOSE:
  * Retrieves, processes, and summarizes user staking positions.
@@ -27,49 +23,51 @@
  * Staking-specific position logic remains in this module.
  */
 
-// ============================================================
-// 1. IMPORT EXTERNAL LIBRARIES
-// ============================================================
+// =========================================
+// IMPORT EXTERNAL LIBRARIES
+// =========================================
 
 import {
     Contract
 } from "https://esm.sh/ethers@6.15.0";
 
-// ============================================================
-// 2. IMPORT STAKING CONFIGURATION
-// ============================================================
+// =========================================
+// IMPORT STAKING CONFIGURATION
+// =========================================
 
 import {
     CONFIG,
     STAKING_ABI
 } from "./config.js";
 
-// ============================================================
-// 3. IMPORT JOSJIS CORE
-// ============================================================
+// =========================================
+// IMPORT JOSJIS CORE
+// =========================================
 
 import {
     RPC
 } from "../../../assets/js/core/index.js";
 
-// ============================================================
-// 4. IMPORT STAKING HELPERS
-// ============================================================
+// =========================================
+// IMPORT STAKING HELPERS
+// =========================================
 
 import {
     formatJJS,
     formatDate,
-    formatCountdown
+    formatCountdown,
+    isValidAddress
 } from "./helpers.js";
 
-// ============================================================
-// 5. SCAN CONFIGURATION
-// ============================================================
+// =========================================
+// SCAN CONFIGURATION
+// =========================================
 
 /**
  * Maximum number of blockchain blocks scanned per request.
+ * Uses the centralized staking configuration.
  */
-const EVENT_SCAN_CHUNK_SIZE = 2000;
+const EVENT_SCAN_CHUNK_SIZE = CONFIG.logChunkSize;
 
 /**
  * Default starting block for staking event discovery.
@@ -88,9 +86,9 @@ const positionIdsCache = new Map();
  */
 const CACHE_DURATION = 15000;
 
-// ============================================================
-// 6. VALIDATE ADDRESS
-// ============================================================
+// =========================================
+// VALIDATE ADDRESS
+// =========================================
 
 /**
  * Validates an Ethereum-compatible wallet address.
@@ -99,17 +97,14 @@ const CACHE_DURATION = 15000;
  * @throws {Error} If the address is invalid.
  */
 function validateAddress(address) {
-    if (
-        typeof address !== "string" ||
-        !/^0x[a-fA-F0-9]{40}$/.test(address)
-    ) {
+    if (!isValidAddress(address)) {
         throw new Error("Invalid wallet address.");
     }
 }
 
-// ============================================================
-// 7. VALIDATE STARTING BLOCK
-// ============================================================
+// =========================================
+// VALIDATE STARTING BLOCK
+// =========================================
 
 /**
  * Validates the starting block for event scanning.
@@ -130,9 +125,9 @@ function validateStartingBlock(fromBlock) {
     return startBlock;
 }
 
-// ============================================================
-// 8. READ POSITION
-// ============================================================
+// =========================================
+// READ POSITION
+// =========================================
 
 /**
  * Retrieves the details of a staking position.
@@ -170,9 +165,9 @@ export async function getPositionDetails(positionId) {
     };
 }
 
-// ============================================================
-// 9. FORMAT POSITION
-// ============================================================
+// =========================================
+// FORMAT POSITION
+// =========================================
 
 /**
  * Converts raw staking position data into display-ready values.
@@ -216,9 +211,9 @@ export function formatPosition(position) {
     };
 }
 
-// ============================================================
-// 10. GET USER POSITION IDS FROM EVENTS
-// ============================================================
+// =========================================
+// GET USER POSITION IDS FROM EVENTS
+// =========================================
 
 /**
  * Discovers staking position IDs by scanning Staked events.
@@ -329,9 +324,9 @@ export async function getUserPositionIds(
     return sortedIds;
 }
 
-// ============================================================
-// 11. GET USER POSITIONS
-// ============================================================
+// =========================================
+// GET USER POSITIONS
+// =========================================
 
 /**
  * Retrieves all staking positions belonging to a wallet.
@@ -363,9 +358,9 @@ export async function getUserPositions(
         .map(formatPosition);
 }
 
-// ============================================================
-// 12. GET ACTIVE POSITIONS
-// ============================================================
+// =========================================
+// GET ACTIVE POSITIONS
+// =========================================
 
 /**
  * Retrieves positions that have not completed both actions.
@@ -389,9 +384,9 @@ export async function getActivePositions(
     );
 }
 
-// ============================================================
-// 13. GET WITHDRAWABLE POSITIONS
-// ============================================================
+// =========================================
+// GET WITHDRAWABLE POSITIONS
+// =========================================
 
 /**
  * Retrieves positions whose principal can be withdrawn.
@@ -414,9 +409,9 @@ export async function getWithdrawablePositions(
     );
 }
 
-// ============================================================
-// 14. GET CLAIMABLE POSITIONS
-// ============================================================
+// =========================================
+// GET CLAIMABLE POSITIONS
+// =========================================
 
 /**
  * Retrieves positions with unclaimed staking rewards.
@@ -439,9 +434,9 @@ export async function getClaimablePositions(
     );
 }
 
-// ============================================================
-// 15. GET POSITION SUMMARY
-// ============================================================
+// =========================================
+// GET POSITION SUMMARY
+// =========================================
 
 /**
  * Calculates staking totals for a wallet.

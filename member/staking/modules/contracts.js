@@ -4,7 +4,6 @@
  * PROJECT: JOSJIS
  * MODULE: STAKING CONTRACTS
  * FILE: member/staking/modules/contracts.js
- * VERSION: V5
  * NETWORK: Polygon Mainnet
  * ============================================================
  *
@@ -125,7 +124,7 @@ async function readWithLabel(label, callback) {
         return await callback();
     } catch (error) {
         console.error(
-            `[Contracts V5] ${label} failed:`,
+            `[Contracts] ${label} failed:`,
             error
         );
 
@@ -343,7 +342,7 @@ export async function validateStakingContract() {
 
     } catch (error) {
         console.error(
-            "[Contracts V5] Contract validation failed:",
+            "[Contracts] Contract validation failed:",
             error
         );
 

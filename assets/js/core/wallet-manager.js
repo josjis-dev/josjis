@@ -1,43 +1,34 @@
-
 /**
  * JosJis Ecosystem
  * Module: Wallet Manager
+ * File: assets/js/core/wallet-manager.js
  *
- * Purpose:
+ * PURPOSE:
  * Provides a centralized interface for accessing and managing
  * wallet connection information through Reown AppKit.
  *
- * Responsibilities:
- * - Retrieve the current wallet state.
- * - Retrieve the connected wallet address.
+ * RESPONSIBILITIES:
+ * - Retrieve the current wallet state and connected address.
  * - Retrieve the active blockchain chain ID.
- * - Check wallet connection status.
- * - Check whether the wallet uses Polygon Mainnet.
- * - Provide a summarized wallet connection status.
+ * - Check wallet connection and network status.
+ * - Provide summarized wallet connection information.
  * - Open wallet connection and network selection modals.
  * - Subscribe to wallet, account, network, and provider changes.
  *
- * Provider:
- * Reown AppKit modal instance imported from web3-config.js.
+ * DEPENDENCIES:
+ * - web3-config.js: Shared Reown AppKit modal instance.
+ * - contract-registry.js: Configured blockchain network information.
  *
- * Network Configuration:
- * The expected network is obtained from contract-registry.js.
+ * ARCHITECTURE:
+ * This module manages wallet connection state and AppKit subscriptions.
+ * It does not create providers, manage signers, or execute transactions.
  *
- * Important:
- * This module manages wallet connection information and AppKit
- * subscriptions. It does not directly execute blockchain transactions.
+ * Provider adaptation and transaction signing are handled
+ * by the Transaction Manager.
  */
 
 import { modal } from "../../../web3/web3-config.js";
-
 import { NETWORK } from "./contract-registry.js";
-
-/*
-========================================
- WALLET MANAGER
- JosJis Ecosystem
-========================================
-*/
 
 /**
  * Retrieves the current Reown AppKit wallet state.
@@ -76,11 +67,9 @@ export function isConnected() {
 }
 
 /**
- * Checks whether the active wallet network matches Polygon Mainnet.
+ * Checks whether the active network is Polygon Mainnet.
  *
- * The chain ID is compared against NETWORK.CHAIN_ID.
- *
- * @returns {boolean} True if the active network is Polygon Mainnet.
+ * @returns {boolean} True if the active chain matches Polygon Mainnet.
  */
 export function isPolygon() {
     return Number(getChainId()) === NETWORK.CHAIN_ID;
@@ -89,14 +78,12 @@ export function isPolygon() {
 /**
  * Retrieves a summarized wallet connection status.
  *
- * Returned properties:
- * - connected: Whether a wallet address is available.
- * - address: Current wallet address or null.
- * - chainId: Active chain ID or null.
- * - isPolygon: Whether the active chain is Polygon.
- * - correctNetwork: Whether the active chain matches the configured network.
- *
  * @returns {object} Wallet connection status information.
+ * @property {boolean} connected - Whether a wallet is connected.
+ * @property {string|null} address - Connected wallet address.
+ * @property {number|null} chainId - Active blockchain chain ID.
+ * @property {boolean} isPolygon - Whether the active chain is Polygon.
+ * @property {boolean} correctNetwork - Whether the active chain matches the configured network.
  */
 export function getConnectionStatus() {
     const address = getAddress();
@@ -123,8 +110,6 @@ export function openConnectModal() {
 /**
  * Opens the Reown AppKit network selection modal.
  *
- * The Networks view allows users to select an available blockchain network.
- *
  * @returns {*} Result returned by modal.open().
  */
 export function openNetworkModal() {
@@ -134,10 +119,8 @@ export function openNetworkModal() {
 /**
  * Subscribes to general AppKit state changes.
  *
- * The callback is invoked when the subscribed state changes.
- *
  * @param {Function} callback - Function executed when state changes.
- * @returns {*} Subscription result returned by AppKit.
+ * @returns {*} AppKit subscription result.
  */
 export function subscribeState(callback) {
     return modal.subscribeState(callback);
@@ -147,7 +130,7 @@ export function subscribeState(callback) {
  * Subscribes to wallet account changes.
  *
  * @param {Function} callback - Function executed when account changes.
- * @returns {*} Subscription result returned by AppKit.
+ * @returns {*} AppKit subscription result.
  */
 export function subscribeAccount(callback) {
     return modal.subscribeAccount(callback);
@@ -157,7 +140,7 @@ export function subscribeAccount(callback) {
  * Subscribes to blockchain network changes.
  *
  * @param {Function} callback - Function executed when network changes.
- * @returns {*} Subscription result returned by AppKit.
+ * @returns {*} AppKit subscription result.
  */
 export function subscribeNetwork(callback) {
     return modal.subscribeNetwork(callback);
@@ -169,26 +152,21 @@ export function subscribeNetwork(callback) {
  * The callback receives the available provider collection,
  * which may contain an EVM provider under the eip155 namespace.
  *
- * This function only forwards the AppKit subscription.
- * Provider adaptation and transaction signer management
- * remain the responsibility of the Transaction Manager.
+ * Provider adaptation and signer management remain the
+ * responsibility of the Transaction Manager.
  *
  * @param {Function} callback - Function executed when providers change.
- * @returns {*} Subscription result returned by AppKit.
+ * @returns {*} AppKit subscription result.
  */
 export function subscribeProviders(callback) {
     return modal.subscribeProviders(callback);
 }
 
 /**
- * Retrieves a summarized wallet information object.
+ * Retrieves summarized wallet information.
  *
- * Includes the connection status and a shortened wallet address
+ * Includes connection status and a shortened wallet address
  * suitable for displaying in the user interface.
- *
- * The shortened address contains:
- * - First 6 characters.
- * - Last 4 characters.
  *
  * @returns {object} Wallet information with shortened address.
  */
@@ -204,9 +182,8 @@ export function getWalletInfo() {
 }
 
 /**
- * Re-exports the AppKit modal instance.
+ * Re-exports the shared Reown AppKit modal instance.
  *
- * Other modules can use this export when direct access
- * to the shared modal instance is required.
+ * @returns {object} Shared AppKit modal instance.
  */
 export { modal };

@@ -2,12 +2,14 @@
 /**
  * JosJis Ecosystem
  * Module: Token Manager
+ * File: assets/js/core/token-manager.js
+ * Network: Polygon Mainnet
  *
- * Purpose:
+ * PURPOSE:
  * Provides read-only access to ERC20 tokens and the native POL asset
  * on the Polygon network.
  *
- * Responsibilities:
+ * RESPONSIBILITIES:
  * - Create ERC20 contract instances.
  * - Retrieve token metadata.
  * - Retrieve native POL balances.
@@ -16,45 +18,71 @@
  * - Retrieve token total supply.
  * - Retrieve ERC20 spending allowances.
  *
- * RPC Handling:
+ * RPC HANDLING:
  * All blockchain read operations are executed through rpcRequest().
- * This allows the RPC Manager to handle provider selection and failover.
+ * The RPC Manager handles provider selection and failover.
  *
- * Dependencies:
- * - ethers.js: Contract and formatUnits
- * - contract-registry.js: Token addresses, ABIs, and native token metadata
- * - rpc-manager.js: Managed RPC requests
+ * DEPENDENCIES:
+ * - ethers.js: Contract and formatUnits.
+ * - contract-registry.js: Token addresses, ABIs, and native metadata.
+ * - rpc-manager.js: Managed RPC requests.
  *
- * Important:
+ * ARCHITECTURE:
+ * Token configuration is obtained through Contract Registry.
+ * Contract Registry consumes the centralized app-config.js.
+ *
+ * IMPORTANT:
  * This module performs read-only blockchain operations.
  * It does not send transactions or modify blockchain state.
  */
+
+// ============================================================
+// 1. EXTERNAL DEPENDENCIES
+// ============================================================
 
 import {
     Contract,
     formatUnits
 } from "https://esm.sh/ethers@6.15.0";
 
+
+// ============================================================
+// 2. CORE DEPENDENCIES
+// ============================================================
+
+/**
+ * Imports centralized contract and token information.
+ *
+ * CONTRACTS:
+ * Registered ERC20 token configurations.
+ *
+ * ABIS:
+ * Shared smart contract ABI definitions.
+ *
+ * NATIVE_TOKEN:
+ * Native Polygon POL metadata.
+ */
 import {
     CONTRACTS,
     ABIS,
     NATIVE_TOKEN
 } from "./contract-registry.js";
 
+
+/**
+ * Imports the centralized RPC request handler.
+ *
+ * All blockchain read operations must use rpcRequest()
+ * instead of creating independent RPC connections.
+ */
 import {
     rpcRequest
 } from "./rpc-manager.js";
 
-/*
-========================================
- TOKEN MANAGER
- JosJis Ecosystem
-========================================
-*/
 
-// =====================================
-// ERC20 CONTRACT CREATION
-// =====================================
+// ============================================================
+// 3. ERC20 CONTRACT CREATION
+// ============================================================
 
 /**
  * Creates an ERC20 contract instance for the requested token.
@@ -68,18 +96,25 @@ import {
  * @throws {Error} If the RPC provider is unavailable.
  */
 export function getTokenContract(tokenName, provider) {
+
     const token = CONTRACTS[tokenName];
 
     if (!token) {
-        throw new Error(`Token ${tokenName} tidak terdaftar.`);
+        throw new Error(
+            `Token ${tokenName} is not registered.`
+        );
     }
 
     if (token.type !== "ERC20") {
-        throw new Error(`${tokenName} bukan token ERC20.`);
+        throw new Error(
+            `${tokenName} is not an ERC20 token.`
+        );
     }
 
     if (!provider) {
-        throw new Error("RPC provider belum tersedia.");
+        throw new Error(
+            "RPC provider is not available."
+        );
     }
 
     return new Contract(
@@ -89,15 +124,16 @@ export function getTokenContract(tokenName, provider) {
     );
 }
 
-// =====================================
-// TOKEN INFORMATION
-// =====================================
+
+// ============================================================
+// 4. TOKEN INFORMATION
+// ============================================================
 
 /**
- * Retrieves metadata for a registered token.
+ * Retrieves metadata for a registered token or native asset.
  *
- * For native assets, metadata is read from NATIVE_TOKEN.
- * For ERC20 assets, metadata is retrieved from the blockchain.
+ * Native asset metadata is obtained from NATIVE_TOKEN.
+ * ERC20 metadata is retrieved from the blockchain.
  *
  * @param {string} tokenName - Registered token identifier.
  * @returns {Promise<object>} Token metadata.
@@ -105,14 +141,10 @@ export function getTokenContract(tokenName, provider) {
  * @throws {Error} If the token is not registered.
  */
 export async function getTokenDetails(tokenName) {
-    const token = CONTRACTS[tokenName];
-
-    if (!token) {
-        throw new Error(`Token ${tokenName} tidak terdaftar.`);
-    }
 
     // Native assets use locally registered metadata.
-    if (token.type === "NATIVE") {
+    if (tokenName === "POL") {
+
         return {
             name: NATIVE_TOKEN.name,
             symbol: NATIVE_TOKEN.symbol,
@@ -120,10 +152,20 @@ export async function getTokenDetails(tokenName) {
             address: null,
             type: "NATIVE"
         };
+
+    }
+
+    const token = CONTRACTS[tokenName];
+
+    if (!token) {
+        throw new Error(
+            `Token ${tokenName} is not registered.`
+        );
     }
 
     // ERC20 metadata is retrieved through the managed RPC provider.
     return rpcRequest(async provider => {
+
         const contract = getTokenContract(
             tokenName,
             provider
@@ -132,9 +174,13 @@ export async function getTokenDetails(tokenName) {
         // Retrieve token metadata concurrently.
         const [name, symbol, decimals] =
             await Promise.all([
+
                 contract.name(),
+
                 contract.symbol(),
+
                 contract.decimals()
+
             ]);
 
         return {
@@ -144,12 +190,15 @@ export async function getTokenDetails(tokenName) {
             address: token.address,
             type: "ERC20"
         };
+
     });
+
 }
 
-// =====================================
-// NATIVE POL BALANCE
-// =====================================
+
+// ============================================================
+// 5. NATIVE POL BALANCE
+// ============================================================
 
 /**
  * Retrieves the native POL balance of a wallet.
@@ -160,28 +209,37 @@ export async function getTokenDetails(tokenName) {
  * @throws {Error} If the wallet address is unavailable.
  */
 export async function getNativeBalance(address) {
+
     if (!address) {
-        throw new Error("Alamat wallet belum tersedia.");
+        throw new Error(
+            "Wallet address is not available."
+        );
     }
 
     return rpcRequest(async provider => {
+
         // Retrieve the native balance in its smallest unit.
         const balance = await provider.getBalance(address);
 
         return {
             raw: balance,
+
             formatted: formatUnits(
                 balance,
                 NATIVE_TOKEN.decimals
             ),
+
             symbol: NATIVE_TOKEN.symbol
         };
+
     });
+
 }
 
-// =====================================
-// ERC20 TOKEN BALANCE
-// =====================================
+
+// ============================================================
+// 6. ERC20 TOKEN BALANCE
+// ============================================================
 
 /**
  * Retrieves the balance of a registered ERC20 token.
@@ -194,17 +252,23 @@ export async function getNativeBalance(address) {
  * @throws {Error} If the token is not registered.
  */
 export async function getTokenBalance(tokenName, address) {
+
     if (!address) {
-        throw new Error("Alamat wallet belum tersedia.");
+        throw new Error(
+            "Wallet address is not available."
+        );
     }
 
     const token = CONTRACTS[tokenName];
 
     if (!token) {
-        throw new Error(`Token ${tokenName} tidak terdaftar.`);
+        throw new Error(
+            `Token ${tokenName} is not registered.`
+        );
     }
 
     return rpcRequest(async provider => {
+
         const contract = getTokenContract(
             tokenName,
             provider
@@ -213,22 +277,34 @@ export async function getTokenBalance(tokenName, address) {
         // Retrieve the wallet balance and token decimals concurrently.
         const [balance, decimals] =
             await Promise.all([
+
                 contract.balanceOf(address),
+
                 contract.decimals()
+
             ]);
 
         return {
             raw: balance,
-            formatted: formatUnits(balance, decimals),
+
+            formatted: formatUnits(
+                balance,
+                decimals
+            ),
+
             symbol: token.symbol,
+
             address: token.address
         };
+
     });
+
 }
 
-// =====================================
-// ALL SUPPORTED ASSET BALANCES
-// =====================================
+
+// ============================================================
+// 7. ALL SUPPORTED ASSET BALANCES
+// ============================================================
 
 /**
  * Retrieves balances for all supported JosJis dashboard assets.
@@ -247,15 +323,22 @@ export async function getTokenBalance(tokenName, address) {
  * @throws {Error} If the wallet address is unavailable.
  */
 export async function getAllBalances(address) {
+
     if (!address) {
-        throw new Error("Alamat wallet belum tersedia.");
+        throw new Error(
+            "Wallet address is not available."
+        );
     }
 
     // Request all supported asset balances concurrently.
     const results = await Promise.allSettled([
+
         getTokenBalance("JJS", address),
+
         getNativeBalance(address),
+
         getTokenBalance("USDT0", address)
+
     ]);
 
     // Initialize the balance response structure.
@@ -265,29 +348,41 @@ export async function getAllBalances(address) {
         USDT0: null
     };
 
-    // Keep the result keys aligned with the request order above.
-    const keys = ["JJS", "POL", "USDT0"];
+    // Keep result keys aligned with the request order above.
+    const keys = [
+        "JJS",
+        "POL",
+        "USDT0"
+    ];
 
     // Store successful results or individual error messages.
     results.forEach((result, index) => {
+
         const key = keys[index];
 
         if (result.status === "fulfilled") {
+
             output[key] = result.value;
+
         } else {
+
             output[key] = {
                 error: result.reason?.message ||
-                    "Gagal mengambil saldo."
+                    "Failed to retrieve balance."
             };
+
         }
+
     });
 
     return output;
+
 }
 
-// =====================================
-// TOKEN TOTAL SUPPLY
-// =====================================
+
+// ============================================================
+// 8. TOKEN TOTAL SUPPLY
+// ============================================================
 
 /**
  * Retrieves the total supply of a registered ERC20 token.
@@ -299,7 +394,9 @@ export async function getAllBalances(address) {
  * @returns {Promise<object>} Raw and formatted total supply.
  */
 export async function getTotalSupply(tokenName) {
+
     return rpcRequest(async provider => {
+
         const contract = getTokenContract(
             tokenName,
             provider
@@ -308,20 +405,30 @@ export async function getTotalSupply(tokenName) {
         // Retrieve total supply and token decimals concurrently.
         const [supply, decimals] =
             await Promise.all([
+
                 contract.totalSupply(),
+
                 contract.decimals()
+
             ]);
 
         return {
             raw: supply,
-            formatted: formatUnits(supply, decimals)
+
+            formatted: formatUnits(
+                supply,
+                decimals
+            )
         };
+
     });
+
 }
 
-// =====================================
-// ERC20 SPENDING ALLOWANCE
-// =====================================
+
+// ============================================================
+// 9. ERC20 SPENDING ALLOWANCE
+// ============================================================
 
 /**
  * Retrieves the ERC20 allowance granted by an owner to a spender.
@@ -341,13 +448,17 @@ export async function getAllowance(
     owner,
     spender
 ) {
+
     if (!owner || !spender) {
+
         throw new Error(
-            "Alamat owner atau spender belum tersedia."
+            "Owner or spender address is not available."
         );
+
     }
 
     return rpcRequest(async provider => {
+
         const contract = getTokenContract(
             tokenName,
             provider
@@ -356,22 +467,37 @@ export async function getAllowance(
         // Retrieve the allowance and token decimals concurrently.
         const [allowance, decimals] =
             await Promise.all([
+
                 contract.allowance(owner, spender),
+
                 contract.decimals()
+
             ]);
 
         return {
             raw: allowance,
-            formatted: formatUnits(allowance, decimals)
+
+            formatted: formatUnits(
+                allowance,
+                decimals
+            )
         };
+
     });
+
 }
 
-// =====================================
-// TOKEN CONFIGURATION EXPORTS
-// =====================================
 
-// Re-export token registry configuration for other modules.
+// ============================================================
+// 10. TOKEN CONFIGURATION EXPORTS
+// ============================================================
+
+/**
+ * Re-exports centralized token registry configuration.
+ *
+ * Other modules can import token configuration through
+ * Token Manager without duplicating registry imports.
+ */
 export {
     CONTRACTS,
     NATIVE_TOKEN

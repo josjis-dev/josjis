@@ -6,13 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#10121b">
 
-    <title>JosJis Staking Diagnostic V13</title>
+    <title>JosJis Staking Diagnostic</title>
 
     <style>
+        /* Apply consistent sizing to all page elements. */
         * {
             box-sizing: border-box;
         }
 
+        /* Define the diagnostic page appearance. */
         body {
             margin: 0;
             padding: 18px;
@@ -22,6 +24,7 @@
             line-height: 1.5;
         }
 
+        /* Keep the diagnostic interface centered and readable. */
         .container {
             max-width: 850px;
             margin: auto;
@@ -38,6 +41,7 @@
             margin-bottom: 20px;
         }
 
+        /* Group related diagnostic controls and results. */
         .panel {
             background: #1b1e2b;
             border: 1px solid #303449;
@@ -52,6 +56,7 @@
             font-size: 16px;
         }
 
+        /* Shared button styling. */
         button {
             width: 100%;
             padding: 13px;
@@ -74,6 +79,7 @@
             background: #34394d;
         }
 
+        /* Display the current system status. */
         .status {
             padding: 10px;
             border-radius: 7px;
@@ -95,6 +101,7 @@
             color: #ffd477;
         }
 
+        /* Format diagnostic output for long technical messages. */
         pre {
             white-space: pre-wrap;
             overflow-wrap: anywhere;
@@ -136,14 +143,15 @@
 <body>
 <div class="container">
 
-    <h2>JosJis Staking Diagnostic V13</h2>
+    <h2>JosJis Staking Diagnostic</h2>
 
     <div class="subtitle">
-        Core Transaction Manager V9 ·
-        Staking Actions V8 ·
+        Core Transaction Manager ·
+        Staking Actions ·
         Polygon Mainnet · Chain ID 137
     </div>
 
+    <!-- Main controls and initialization status. -->
     <div class="panel">
         <h3>System Status</h3>
 
@@ -160,8 +168,9 @@
         </button>
     </div>
 
+    <!-- Read-only approve gas estimation controls. -->
     <div class="panel">
-        <h3>Approve Gas Diagnostic V8</h3>
+        <h3>Approve Gas Diagnostic</h3>
 
         <label for="approveAmount">
             Amount JJS untuk diuji
@@ -187,41 +196,49 @@
         <pre id="gasInfo">Not tested.</pre>
     </div>
 
+    <!-- Chronological record of diagnostic operations. -->
     <div class="panel">
         <h3>Diagnostic Log</h3>
         <pre id="log">Waiting...</pre>
     </div>
 
+    <!-- AppKit account and network information. -->
     <div class="panel">
         <h3>AppKit Information</h3>
         <pre id="appkitInfo">Not checked.</pre>
     </div>
 
+    <!-- Core Transaction Manager module information. -->
     <div class="panel">
         <h3>Core Transaction Manager</h3>
         <pre id="coreInfo">Not checked.</pre>
     </div>
 
+    <!-- EIP-1193 provider information. -->
     <div class="panel">
         <h3>Provider Information</h3>
         <pre id="providerInfo">Not checked.</pre>
     </div>
 
+    <!-- Ethers BrowserProvider network information. -->
     <div class="panel">
         <h3>BrowserProvider Information</h3>
         <pre id="browserInfo">Not checked.</pre>
     </div>
 
+    <!-- Wallet signer identity and account validation. -->
     <div class="panel">
         <h3>Signer Information</h3>
         <pre id="signerInfo">Not checked.</pre>
     </div>
 
+    <!-- JJS balance, allowance, and contract validation. -->
     <div class="panel">
         <h3>JJS Wallet Status</h3>
         <pre id="jjsInfo">Not checked.</pre>
     </div>
 
+    <!-- Consolidated results from all diagnostic checks. -->
     <div class="panel">
         <h3>Final Diagnostic Summary</h3>
         <pre id="summaryInfo">Not checked.</pre>
@@ -231,23 +248,34 @@
 
 <script type="module">
 
-// =====================================
-// CONFIGURATION
-// =====================================
+// ============================================================
+// MODULE CONFIGURATION
+// ============================================================
+
+/*
+ * Centralize the network identifier and module locations.
+ *
+ * These paths point to the shared JosJis configuration and
+ * staking modules used by the main website.
+ */
 
 const EXPECTED_CHAIN_ID = 137;
 
 const CORE_URL =
-    "/josjis/assets/js/core/transaction-manager.js?v=9";
+    "/josjis/assets/js/core/transaction-manager.js";
 
 const STAKING_ACTIONS_URL =
-    "/josjis/member/staking/modules/staking-actions.js?v=8";
+    "/josjis/member/staking/modules/staking-actions.js";
 
 const CONFIG_URL =
-    "/josjis/member/staking/modules/config.js?v=8";
+    "/josjis/member/staking/modules/config.js";
 
 const WEB3_CONFIG_URL =
     "/josjis/web3/web3-config.js";
+
+/*
+ * Store imported modules for reuse during diagnostic operations.
+ */
 
 let modal = null;
 let core = null;
@@ -255,20 +283,42 @@ let stakingActions = null;
 let ethersTools = null;
 let stakingConfig = null;
 
+/*
+ * Prevent repeated initialization and overlapping tests.
+ */
+
 let initialized = false;
 let running = false;
 let gasTesting = false;
 
-// =====================================
-// UTILITIES
-// =====================================
 
+// ============================================================
+// GENERAL UTILITIES
+// ============================================================
+
+/**
+ * Retrieves a page element using its HTML ID.
+ *
+ * @param {string} id - Element identifier.
+ * @returns {HTMLElement} Matching page element.
+ */
 const $ = id => document.getElementById(id);
 
+/**
+ * Returns the current local time for diagnostic log entries.
+ *
+ * @returns {string} Formatted local time.
+ */
 function timestamp() {
     return new Date().toLocaleTimeString("id-ID");
 }
 
+/**
+ * Appends a message to the diagnostic log.
+ *
+ * @param {string} message - Message to display.
+ * @param {string} type - Diagnostic message category.
+ */
 function log(message, type = "INFO") {
     const output = $("log");
 
@@ -278,6 +328,14 @@ function log(message, type = "INFO") {
     output.scrollTop = output.scrollHeight;
 }
 
+/**
+ * Displays an object as formatted JSON.
+ *
+ * BigInt values and functions are converted into readable strings.
+ *
+ * @param {string} id - Output element ID.
+ * @param {*} value - Value to display.
+ */
 function print(id, value) {
     try {
         $(id).textContent = JSON.stringify(
@@ -300,6 +358,12 @@ function print(id, value) {
     }
 }
 
+/**
+ * Extracts a readable message from an error object.
+ *
+ * @param {*} error - Error to inspect.
+ * @returns {string} Readable error message.
+ */
 function errorText(error) {
     return error?.message ||
         error?.shortMessage ||
@@ -307,6 +371,12 @@ function errorText(error) {
         String(error);
 }
 
+/**
+ * Extracts useful diagnostic properties from an error.
+ *
+ * @param {*} error - Error to inspect.
+ * @returns {string} Serialized error information.
+ */
 function serializeError(error) {
     const result = {};
 
@@ -347,17 +417,36 @@ function serializeError(error) {
     );
 }
 
+/**
+ * Checks whether a value has a valid hexadecimal wallet address format.
+ *
+ * @param {string} value - Address to validate.
+ * @returns {boolean} True when the address format is valid.
+ */
 function isAddress(value) {
     return typeof value === "string" &&
         /^0x[a-fA-F0-9]{40}$/.test(value);
 }
 
+/**
+ * Compares two wallet addresses without case sensitivity.
+ *
+ * @param {string} a - First address.
+ * @param {string} b - Second address.
+ * @returns {boolean} True when both addresses match.
+ */
 function sameAddress(a, b) {
     return isAddress(a) &&
         isAddress(b) &&
         a.toLowerCase() === b.toLowerCase();
 }
 
+/**
+ * Updates the main diagnostic status indicator.
+ *
+ * @param {string} message - Status message.
+ * @param {string} type - CSS status class.
+ */
 function setStatus(message, type = "yellow") {
     const status = $("systemStatus");
 
@@ -365,16 +454,24 @@ function setStatus(message, type = "yellow") {
     status.className = "status " + type;
 }
 
-// =====================================
-// INITIALIZATION
-// =====================================
 
+// ============================================================
+// MODULE INITIALIZATION
+// ============================================================
+
+/**
+ * Loads the shared JosJis modules and validates their exports.
+ *
+ * Initialization must complete successfully before diagnostic
+ * buttons become available.
+ */
 async function initialize() {
     $("log").textContent = "";
 
-    log("Starting JosJis Staking Diagnostic V13...");
+    log("Starting JosJis Staking Diagnostic...");
 
     try {
+        // Load the shared Reown AppKit configuration.
         log("Loading shared AppKit configuration...");
 
         const config = await import(WEB3_CONFIG_URL);
@@ -389,7 +486,8 @@ async function initialize() {
 
         log("Shared AppKit configuration loaded.", "OK");
 
-        log("Loading Core Transaction Manager V9...");
+        // Load the shared Core Transaction Manager.
+        log("Loading Core Transaction Manager...");
 
         core = await import(CORE_URL);
 
@@ -421,9 +519,10 @@ async function initialize() {
             );
         }
 
-        log("Core Transaction Manager V9 loaded.", "OK");
+        log("Core Transaction Manager loaded.", "OK");
 
-        log("Loading Staking Actions V8...");
+        // Load the staking transaction and wallet status functions.
+        log("Loading Staking Actions...");
 
         stakingActions = await import(
             STAKING_ACTIONS_URL
@@ -434,12 +533,13 @@ async function initialize() {
             typeof stakingActions.approveJJS !== "function"
         ) {
             throw new Error(
-                "Required Staking Actions V8 functions not found."
+                "Required Staking Actions functions not found."
             );
         }
 
-        log("Staking Actions V8 loaded.", "OK");
+        log("Staking Actions loaded.", "OK");
 
+        // Load ethers utilities and the centralized staking configuration.
         log("Loading ethers diagnostic tools...");
 
         ethersTools = await import(
@@ -459,9 +559,8 @@ async function initialize() {
 
         log("Ethers diagnostic tools loaded.", "OK");
 
+        // Display the available module functions.
         print("coreInfo", {
-            coreVersion: "V9",
-            stakingActionsVersion: "V8",
             requiredFunctions: coreFunctions,
             stakingFunctions: {
                 getJJSWalletStatus: true,
@@ -469,6 +568,7 @@ async function initialize() {
             }
         });
 
+        // Enable diagnostic controls after successful initialization.
         initialized = true;
 
         $("runButton").disabled = false;
@@ -483,6 +583,7 @@ async function initialize() {
         log("Diagnostic initialization completed.", "OK");
 
     } catch (error) {
+        // Keep diagnostic controls unavailable after initialization failure.
         initialized = false;
 
         setStatus(
@@ -503,10 +604,16 @@ async function initialize() {
     }
 }
 
-// =====================================
-// APPKIT CHECK
-// =====================================
 
+// ============================================================
+// APPKIT ACCOUNT DIAGNOSTIC
+// ============================================================
+
+/**
+ * Reads the connected account and active network from AppKit.
+ *
+ * @returns {Promise<object>} AppKit connection diagnostic.
+ */
 async function checkAppKit() {
     log("Checking AppKit account...");
 
@@ -518,6 +625,7 @@ async function checkAppKit() {
         errors: []
     };
 
+    // Retrieve the active wallet address.
     try {
         result.address = await modal.getAddress();
     } catch (error) {
@@ -526,6 +634,7 @@ async function checkAppKit() {
         );
     }
 
+    // Retrieve the active network identifier.
     try {
         result.chainId = await modal.getChainId();
     } catch (error) {
@@ -534,6 +643,7 @@ async function checkAppKit() {
         );
     }
 
+    // Validate the wallet address and Polygon network.
     result.connected = isAddress(result.address);
 
     result.polygon =
@@ -564,10 +674,18 @@ async function checkAppKit() {
     return result;
 }
 
-// =====================================
-// CORE PROVIDER CHECK
-// =====================================
 
+// ============================================================
+// CORE PROVIDER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Resolves the wallet provider managed by Core and checks its
+ * account and network against the active AppKit session.
+ *
+ * @param {object} appkit - AppKit diagnostic result.
+ * @returns {Promise<object>} Provider diagnostic.
+ */
 async function checkProvider(appkit) {
     log("Resolving Core wallet provider...");
 
@@ -582,6 +700,7 @@ async function checkProvider(appkit) {
 
     let provider = null;
 
+    // Ask Core to initialize or retrieve its BrowserProvider.
     try {
         const browserProvider =
             await core.getBrowserProvider();
@@ -592,6 +711,7 @@ async function checkProvider(appkit) {
             );
         }
 
+        // Retrieve the normalized EIP-1193 provider from Core.
         provider = core.getWalletProvider();
 
         if (!provider) {
@@ -624,6 +744,7 @@ async function checkProvider(appkit) {
             provider.constructor?.name ||
             "EIP-1193 Adapter";
 
+        // Read the accounts exposed by the wallet provider.
         try {
             result.accounts = await provider.request({
                 method: "eth_accounts"
@@ -637,6 +758,7 @@ async function checkProvider(appkit) {
             );
         }
 
+        // Read the active provider network.
         try {
             const chain = await provider.request({
                 method: "eth_chainId"
@@ -657,6 +779,7 @@ async function checkProvider(appkit) {
             );
         }
 
+        // Ensure the provider exposes the AppKit account.
         if (
             Array.isArray(result.accounts) &&
             appkit.address
@@ -684,10 +807,16 @@ async function checkProvider(appkit) {
     return result;
 }
 
-// =====================================
-// BROWSER PROVIDER CHECK
-// =====================================
 
+// ============================================================
+// BROWSER PROVIDER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Checks the ethers BrowserProvider and its active network.
+ *
+ * @returns {Promise<object>} BrowserProvider diagnostic.
+ */
 async function checkBrowserProvider() {
     log("Checking ethers BrowserProvider...");
 
@@ -700,6 +829,7 @@ async function checkBrowserProvider() {
     };
 
     try {
+        // Retrieve the shared BrowserProvider from Core.
         const provider =
             await core.getBrowserProvider();
 
@@ -711,6 +841,7 @@ async function checkBrowserProvider() {
 
         result.available = true;
 
+        // Read the active network from ethers.
         const network = await provider.getNetwork();
 
         result.chainId = Number(network.chainId);
@@ -740,10 +871,17 @@ async function checkBrowserProvider() {
     return result;
 }
 
-// =====================================
-// SIGNER CHECK
-// =====================================
 
+// ============================================================
+// WALLET SIGNER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Retrieves the active signer and verifies its wallet address.
+ *
+ * @param {object} appkit - AppKit diagnostic result.
+ * @returns {Promise<object>} Signer diagnostic.
+ */
 async function checkSigner(appkit) {
     log("Checking wallet signer...");
 
@@ -755,6 +893,7 @@ async function checkSigner(appkit) {
     };
 
     try {
+        // Retrieve the signer through Core Transaction Manager.
         const signer = await core.getWalletSigner();
 
         if (!signer) {
@@ -765,9 +904,11 @@ async function checkSigner(appkit) {
 
         result.signerAvailable = true;
 
+        // Read the actual signer account.
         result.signerAddress =
             await signer.getAddress();
 
+        // Compare the signer with the AppKit account.
         result.addressMatchesAppKit =
             sameAddress(
                 result.signerAddress,
@@ -799,10 +940,16 @@ async function checkSigner(appkit) {
     return result;
 }
 
-// =====================================
-// SIGNER SESSION CHECK
-// =====================================
 
+// ============================================================
+// SIGNER SESSION DIAGNOSTIC
+// ============================================================
+
+/**
+ * Checks the consolidated signer session returned by Core.
+ *
+ * @returns {Promise<object>} Signer session diagnostic.
+ */
 async function checkSignerSession() {
     log("Checking Core signer session...");
 
@@ -838,10 +985,16 @@ async function checkSignerSession() {
     return result;
 }
 
-// =====================================
-// CORE DIAGNOSTIC
-// =====================================
 
+// ============================================================
+// CORE SIGNER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Runs the dedicated signer diagnostic provided by Core.
+ *
+ * @returns {Promise<object>} Core signer diagnostic result.
+ */
 async function checkCoreDiagnostic() {
     log("Running diagnoseWalletSigner...");
 
@@ -873,11 +1026,19 @@ async function checkCoreDiagnostic() {
     }
 }
 
-// =====================================
-// JJS BALANCE & ALLOWANCE
-// READ ONLY
-// =====================================
 
+// ============================================================
+// JJS WALLET STATUS DIAGNOSTIC
+// READ-ONLY OPERATIONS
+// ============================================================
+
+/**
+ * Reads the JJS balance, allowance, and staking contract status.
+ *
+ * This operation does not submit any blockchain transaction.
+ *
+ * @returns {Promise<object>} JJS wallet diagnostic result.
+ */
 async function checkJJSWalletStatus() {
     log("Reading JJS wallet balance and allowance...");
 
@@ -929,6 +1090,8 @@ async function checkJJSWalletStatus() {
 
     } catch (error) {
         result.success = false;
+
+        // Extract the diagnostic stage when provided by the module.
         result.diagnosticStage =
             errorText(error).match(
                 /JJS diagnostic failed at ([A-Z_]+)/
@@ -948,10 +1111,16 @@ async function checkJJSWalletStatus() {
     return result;
 }
 
-// =====================================
-// COMPLETE READ-ONLY DIAGNOSTIC
-// =====================================
 
+// ============================================================
+// COMPLETE READ-ONLY DIAGNOSTIC
+// ============================================================
+
+/**
+ * Runs all wallet, provider, signer, and JJS read checks.
+ *
+ * The diagnostic is read-only and does not send transactions.
+ */
 async function runDiagnostic() {
     if (!initialized || running) {
         return;
@@ -960,6 +1129,7 @@ async function runDiagnostic() {
     running = true;
     $("runButton").disabled = true;
 
+    // Reset previous diagnostic results.
     for (const id of [
         "appkitInfo",
         "providerInfo",
@@ -972,18 +1142,25 @@ async function runDiagnostic() {
     }
 
     log("------------------------------------");
-    log("STARTING COMPLETE DIAGNOSTIC V13");
+    log("STARTING COMPLETE DIAGNOSTIC");
     log("------------------------------------");
 
     try {
+        // Run each diagnostic stage in sequence.
         const appkit = await checkAppKit();
         const provider = await checkProvider(appkit);
         const browser = await checkBrowserProvider();
         const signer = await checkSigner(appkit);
         const session = await checkSignerSession();
+
         const coreDiagnostic =
             await checkCoreDiagnostic();
 
+        /*
+         * The wallet is considered ready only when
+         * AppKit, provider, BrowserProvider, and signer
+         * all refer to the same Polygon wallet session.
+         */
         const walletConnectionReady =
             appkit.connected &&
             appkit.polygon &&
@@ -996,6 +1173,7 @@ async function runDiagnostic() {
             signer.addressMatchesAppKit &&
             session.available;
 
+        // Skip JJS reads if the wallet checks are incomplete.
         let jjsStatus = {
             success: false,
             errors: [
@@ -1014,6 +1192,7 @@ async function runDiagnostic() {
             print("jjsInfo", jjsStatus);
         }
 
+        // Consolidate all diagnostic results.
         const summary = {
             appKitConnected: appkit.connected,
             appKitOnPolygon: appkit.polygon,
@@ -1048,8 +1227,6 @@ async function runDiagnostic() {
         };
 
         print("coreInfo", {
-            coreVersion: "V9",
-            stakingActionsVersion: "V8",
             coreDiagnostic
         });
 
@@ -1059,6 +1236,7 @@ async function runDiagnostic() {
         log("FINAL DIAGNOSTIC SUMMARY");
         log("------------------------------------");
 
+        // Print every final result to the chronological log.
         for (const [key, value] of Object.entries(summary)) {
             log(
                 `${key}: ${value}`,
@@ -1068,9 +1246,10 @@ async function runDiagnostic() {
             );
         }
 
+        // Update the main status based on the final result.
         if (summary.readOnlyIntegrationPassed) {
             setStatus(
-                "V13 PASSED. Wallet, signer and JJS reads are working.",
+                "Diagnostic PASSED. Wallet, signer and JJS reads are working.",
                 "green"
             );
 
@@ -1110,16 +1289,30 @@ async function runDiagnostic() {
         );
 
     } finally {
+        // Restore the diagnostic button after completion.
         running = false;
         $("runButton").disabled = false;
     }
 }
 
-// =====================================
-// APPROVE GAS TEST V8
-// NO TRANSACTION SENT
-// =====================================
 
+// ============================================================
+// APPROVE GAS ESTIMATION
+// READ-ONLY — NO TRANSACTION SENT
+// ============================================================
+
+/**
+ * Estimates the gas required for a JJS approval operation.
+ *
+ * The function:
+ * 1. Validates the requested amount.
+ * 2. Retrieves the active wallet signer.
+ * 3. Verifies the Polygon network.
+ * 4. Connects to the public Polygon RPC.
+ * 5. Reads the current token allowance.
+ * 6. Encodes an approve call.
+ * 7. Estimates gas without broadcasting a transaction.
+ */
 async function runApproveGasTest() {
     if (!initialized || gasTesting) {
         return;
@@ -1136,9 +1329,10 @@ async function runApproveGasTest() {
 
     try {
         log("------------------------------------");
-        log("STARTING APPROVE GAS TEST V8");
+        log("STARTING APPROVE GAS TEST");
         log("------------------------------------");
 
+        // Validate the amount entered by the user.
         stage = "VALIDATE_AMOUNT";
 
         const amount = String(
@@ -1163,11 +1357,13 @@ async function runApproveGasTest() {
             );
         }
 
+        // Retrieve the signer through Core Transaction Manager.
         stage = "GET_SIGNER";
 
         const signer = await core.getWalletSigner();
         const address = await signer.getAddress();
 
+        // Verify that the connected signer uses Polygon Mainnet.
         stage = "CHECK_WALLET_NETWORK";
 
         const walletNetwork =
@@ -1182,6 +1378,7 @@ async function runApproveGasTest() {
             );
         }
 
+        // Connect to the public Polygon RPC for read-only operations.
         stage = "CONNECT_PUBLIC_RPC";
 
         const provider =
@@ -1201,13 +1398,15 @@ async function runApproveGasTest() {
             );
         }
 
-        stage = "CHECK_TOKEN_CODE";
-
+        // Load token and staking contract addresses from central config.
         const tokenAddress =
             stakingConfig.CONFIG.tokenAddress;
 
         const stakingAddress =
             stakingConfig.CONFIG.stakingAddress;
+
+        // Verify that the JJS token contract exists on Polygon.
+        stage = "CHECK_TOKEN_CODE";
 
         const code = await provider.getCode(tokenAddress);
 
@@ -1217,6 +1416,7 @@ async function runApproveGasTest() {
             );
         }
 
+        // Read the existing allowance without connecting a signer.
         stage = "READ_ALLOWANCE";
 
         const tokenInterface =
@@ -1253,12 +1453,14 @@ async function runApproveGasTest() {
         log("Amount: " + amount + " JJS");
         log("Allowance: " + formattedAllowance + " JJS");
 
+        // Avoid estimation when the current allowance is already sufficient.
         if (allowance >= parsedAmount) {
             throw new Error(
                 "Current allowance already covers this amount. No gas test needed."
             );
         }
 
+        // Encode the approval call without submitting it.
         stage = "PREPARE_APPROVE";
 
         const approveData =
@@ -1276,6 +1478,7 @@ async function runApproveGasTest() {
 
         log("Approve transaction data prepared.", "OK");
 
+        // Estimate gas using the public RPC.
         stage = "ESTIMATE_GAS";
 
         log(
@@ -1293,6 +1496,7 @@ async function runApproveGasTest() {
             );
         }
 
+        // Display the estimation result.
         const result = {
             success: true,
             stage: "COMPLETE",
@@ -1321,6 +1525,7 @@ async function runApproveGasTest() {
         );
 
     } catch (error) {
+        // Record the exact stage where estimation failed.
         const details = {
             success: false,
             stage,
@@ -1342,25 +1547,35 @@ async function runApproveGasTest() {
         );
 
     } finally {
+        // Restore the gas test button after completion.
         gasTesting = false;
         button.disabled = false;
     }
 }
 
-// =====================================
-// BUTTON EVENTS
-// =====================================
 
+// ============================================================
+// BUTTON EVENT LISTENERS
+// ============================================================
+
+/*
+ * Connect each interface button to its corresponding operation.
+ * These listeners are registered before module initialization.
+ */
+
+// Run the complete wallet and staking diagnostic.
 $("runButton").addEventListener(
     "click",
     runDiagnostic
 );
 
+// Run the read-only approve gas estimation.
 $("gasTestButton").addEventListener(
     "click",
     runApproveGasTest
 );
 
+// Clear the diagnostic log without changing wallet state.
 $("clearButton").addEventListener(
     "click",
     () => {
@@ -1369,9 +1584,15 @@ $("clearButton").addEventListener(
     }
 );
 
-// =====================================
-// START
-// =====================================
+
+// ============================================================
+// START APPLICATION
+// ============================================================
+
+/*
+ * Initialize shared modules and enable diagnostic controls
+ * only after all required dependencies are available.
+ */
 
 initialize();
 

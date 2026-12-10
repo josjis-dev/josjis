@@ -1,67 +1,64 @@
-
 /**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: RPC MANAGER
- * FILE: assets/js/core/rpc-manager.js
- * NETWORK: Polygon Mainnet
- * LIBRARY: Ethers.js 6.15.0
- * ============================================================
+ * JosJis Ecosystem
+ * Module: RPC Manager
+ * File: assets/js/core/rpc-manager.js
+ * Network: Polygon Mainnet
+ * Library: Ethers.js 6.15.0
  *
  * PURPOSE:
  * Manages public RPC connections for the JosJis ecosystem.
  *
  * RESPONSIBILITIES:
- * 1. Configure multiple Polygon RPC endpoints.
- * 2. Initialize Ethers.js JSON-RPC providers.
- * 3. Monitor RPC connection availability.
- * 4. Verify the connected blockchain network.
- * 5. Manage the currently active RPC provider.
- * 6. Switch to backup RPC endpoints when requests fail.
- * 7. Apply request timeout protection.
- * 8. Provide shared RPC access to other modules.
- *
- * RPC ENDPOINTS:
- * - PublicNode
- * - dRPC
- * - Polygon RPC
+ * - Configure multiple Polygon RPC endpoints.
+ * - Initialize ethers.js JSON-RPC providers.
+ * - Monitor RPC connection availability.
+ * - Verify the connected blockchain network.
+ * - Manage the active RPC provider.
+ * - Switch to backup RPC endpoints when requests fail.
+ * - Apply request timeout protection.
+ * - Provide shared RPC access to other modules.
  *
  * DEPENDENCIES:
- * - Ethers.js 6.15.0
+ * - ethers.js 6.15.0
+ * - app-config.js
+ *
+ * ARCHITECTURE:
+ * - Network settings are obtained from the central configuration.
+ * - RPC Manager owns public read-only RPC connections.
+ * - Wallet connections and transaction signing are handled
+ *   by the Wallet Manager and Transaction Manager.
  *
  * IMPORTANT:
- * This module manages public blockchain RPC connections.
- * It does not manage wallet connections or transaction signing.
- *
- * NOTE:
- * Existing functions, exports, configuration values,
- * and execution logic are preserved.
+ * This module does not manage wallet connections or sign transactions.
  */
 
 // ============================================================
 // 1. IMPORT EXTERNAL LIBRARIES
 // ============================================================
 
-/**
- * Imports JsonRpcProvider from Ethers.js.
- *
- * JsonRpcProvider provides communication with blockchain
- * nodes through JSON-RPC HTTP endpoints.
- */
 import {
     JsonRpcProvider
 } from "https://esm.sh/ethers@6.15.0";
 
 // ============================================================
-// 2. RPC MANAGER CONFIGURATION
+// 2. IMPORT CENTRAL CONFIGURATION
+// ============================================================
+
+import {
+    NETWORK_CONFIG
+} from "../config/app-config.js";
+
+// ============================================================
+// 3. RPC MANAGER CONFIGURATION
 // ============================================================
 
 /**
  * Polygon Mainnet chain identifier.
  *
- * Polygon Mainnet Chain ID: 137
+ * Source:
+ * assets/js/config/app-config.js
  */
-const CHAIN_ID = 137;
+const CHAIN_ID = NETWORK_CONFIG.CHAIN_ID;
 
 /**
  * Maximum allowed duration for an RPC operation.
@@ -72,19 +69,11 @@ const CHAIN_ID = 137;
 const RPC_TIMEOUT = 8000;
 
 // ============================================================
-// 3. RPC ENDPOINT CONFIGURATION
+// 4. RPC ENDPOINT CONFIGURATION
 // ============================================================
 
 /**
  * List of available Polygon RPC endpoints.
- *
- * Each endpoint contains:
- *
- * name:
- * Human-readable RPC provider name.
- *
- * url:
- * HTTP endpoint used to communicate with the blockchain.
  *
  * Endpoint order determines the initial provider priority.
  */
@@ -104,25 +93,16 @@ const RPC_ENDPOINTS = [
 ];
 
 // ============================================================
-// 4. INITIALIZE RPC PROVIDERS
+// 5. INITIALIZE RPC PROVIDERS
 // ============================================================
 
 /**
- * Creates an Ethers.js provider for every configured endpoint.
+ * Creates an ethers.js provider for every configured endpoint.
  *
- * Each provider is initialized with:
- *
- * endpoint.url:
- * RPC server URL.
- *
- * CHAIN_ID:
- * Expected Polygon Mainnet network identifier.
- *
- * staticNetwork:
- * Prevents unnecessary network detection requests.
- *
- * The resulting array stores the endpoint information
- * together with its corresponding provider instance.
+ * Each provider uses:
+ * - The configured RPC endpoint URL.
+ * - The central Polygon chain ID.
+ * - Static network configuration.
  */
 const providers = RPC_ENDPOINTS.map(endpoint => ({
     name: endpoint.name,
@@ -137,7 +117,7 @@ const providers = RPC_ENDPOINTS.map(endpoint => ({
 }));
 
 // ============================================================
-// 5. RPC MANAGER STATE
+// 6. RPC MANAGER STATE
 // ============================================================
 
 /**
@@ -151,16 +131,12 @@ let activeProviderIndex = 0;
 /**
  * Stores an ongoing RPC health-check operation.
  *
- * PURPOSE:
  * Prevents multiple simultaneous checkRPC executions.
- *
- * When a health check is running, additional callers reuse
- * the same Promise instead of starting another check.
  */
 let checkingPromise = null;
 
 // ============================================================
-// 6. REQUEST TIMEOUT HANDLER
+// 7. REQUEST TIMEOUT HANDLER
 // ============================================================
 
 /**
@@ -169,14 +145,6 @@ let checkingPromise = null;
  * @param {Promise} promise - Operation to execute.
  * @param {number} timeout - Maximum execution time in milliseconds.
  * @returns {Promise} Original result or timeout rejection.
- *
- * PROCESS:
- * 1. Start the provided Promise.
- * 2. Start a timeout rejection handler.
- * 3. Return whichever operation completes first.
- * 4. Clear the timeout after completion.
- *
- * This prevents RPC operations from waiting indefinitely.
  */
 function withTimeout(promise, timeout = RPC_TIMEOUT) {
     let timer;
@@ -196,34 +164,26 @@ function withTimeout(promise, timeout = RPC_TIMEOUT) {
 }
 
 // ============================================================
-// 7. GET ACTIVE RPC PROVIDER
+// 8. GET ACTIVE RPC PROVIDER
 // ============================================================
 
 /**
- * Returns the currently active Ethers.js provider.
+ * Returns the currently active ethers.js provider.
  *
  * @returns {JsonRpcProvider} Active RPC provider instance.
- *
- * PURPOSE:
- * Allows other modules to access the current RPC connection.
  */
 export function getProvider() {
     return providers[activeProviderIndex].provider;
 }
 
 // ============================================================
-// 8. GET ACTIVE RPC INFORMATION
+// 9. GET ACTIVE RPC INFORMATION
 // ============================================================
 
 /**
  * Returns information about the currently active RPC endpoint.
  *
  * @returns {Object} Active RPC information.
- *
- * RETURNED PROPERTIES:
- * - name: RPC provider name.
- * - url: RPC endpoint URL.
- * - index: Provider position in the endpoint array.
  */
 export function getActiveRPC() {
     const endpoint = providers[activeProviderIndex];
@@ -236,16 +196,13 @@ export function getActiveRPC() {
 }
 
 // ============================================================
-// 9. GET ALL RPC ENDPOINTS
+// 10. GET ALL RPC ENDPOINTS
 // ============================================================
 
 /**
  * Returns information about all configured RPC endpoints.
  *
  * @returns {Array<Object>} List of RPC endpoint information.
- *
- * Each endpoint includes an active property indicating
- * whether it is currently selected by the RPC Manager.
  */
 export function getRPCList() {
     return providers.map((endpoint, index) => ({
@@ -256,20 +213,14 @@ export function getRPCList() {
 }
 
 // ============================================================
-// 10. SET ACTIVE RPC PROVIDER
+// 11. SET ACTIVE RPC PROVIDER
 // ============================================================
 
 /**
  * Changes the currently active RPC provider.
  *
  * @param {number} index - Target provider index.
- *
- * VALIDATION:
- * Rejects indexes outside the configured provider range.
- *
- * SIDE EFFECT:
- * Updates activeProviderIndex and writes the selected
- * provider name to the browser console.
+ * @throws {Error} If the index is outside the configured range.
  */
 function setActiveProvider(index) {
     if (
@@ -287,7 +238,7 @@ function setActiveProvider(index) {
 }
 
 // ============================================================
-// 11. CHECK SINGLE RPC PROVIDER
+// 12. CHECK SINGLE RPC PROVIDER
 // ============================================================
 
 /**
@@ -295,15 +246,6 @@ function setActiveProvider(index) {
  *
  * @param {number} index - Provider index to check.
  * @returns {Promise<boolean>} True if the provider is healthy.
- *
- * HEALTH CHECK PROCESS:
- * 1. Request the connected network information.
- * 2. Verify the network chain ID is Polygon Mainnet.
- * 3. Request the latest blockchain block number.
- * 4. Return true if all checks succeed.
- *
- * If any operation fails or times out, the endpoint
- * is considered unavailable.
  */
 async function checkProvider(index) {
     const endpoint = providers[index];
@@ -334,22 +276,13 @@ async function checkProvider(index) {
 }
 
 // ============================================================
-// 12. CHECK ALL RPC ENDPOINTS
+// 13. CHECK ALL RPC ENDPOINTS
 // ============================================================
 
 /**
  * Checks the availability of configured RPC endpoints.
  *
  * @returns {Promise<boolean>} True if an available endpoint exists.
- *
- * PROCESS:
- * 1. Reuse an existing health-check Promise if available.
- * 2. Start checking from the currently active endpoint.
- * 3. Continue through the remaining endpoints.
- * 4. Select the first healthy endpoint.
- * 5. Return false if every endpoint is unavailable.
- *
- * Only one shared health-check operation runs at a time.
  */
 export async function checkRPC() {
     if (checkingPromise) {
@@ -384,21 +317,14 @@ export async function checkRPC() {
 }
 
 // ============================================================
-// 13. GET HEALTHY RPC PROVIDER
+// 14. GET HEALTHY RPC PROVIDER
 // ============================================================
 
 /**
  * Returns a verified healthy RPC provider.
  *
  * @returns {Promise<JsonRpcProvider>} Healthy RPC provider.
- *
- * PROCESS:
- * 1. Check the currently active provider.
- * 2. Return it immediately if healthy.
- * 3. Otherwise, run the RPC endpoint failover check.
- * 4. Return the newly selected provider.
- *
- * Throws an error if no configured RPC endpoint is available.
+ * @throws {Error} If no configured RPC endpoint is available.
  */
 export async function getHealthyProvider() {
     const available = await checkProvider(
@@ -425,7 +351,7 @@ export async function getHealthyProvider() {
 }
 
 // ============================================================
-// 14. RPC REQUEST WITH AUTOMATIC FAILOVER
+// 15. RPC REQUEST WITH AUTOMATIC FAILOVER
 // ============================================================
 
 /**
@@ -434,19 +360,7 @@ export async function getHealthyProvider() {
  * @param {Function} callback - Operation receiving an RPC provider.
  * @returns {Promise<*>} Result returned by the callback.
  *
- * PROCESS:
- * 1. Start with the currently active RPC endpoint.
- * 2. Execute the callback using that provider.
- * 3. Apply the configured request timeout.
- * 4. Select the successful provider as the active provider.
- * 5. Return the operation result.
- * 6. Try the next endpoint if the current request fails.
- *
- * If every endpoint fails, the last encountered error is thrown.
- *
- * IMPORTANT:
- * The callback is responsible for defining the blockchain
- * operation to execute.
+ * The callback is retried on the next endpoint when an operation fails.
  */
 export async function rpcRequest(callback) {
     let lastError = null;
@@ -484,21 +398,13 @@ export async function rpcRequest(callback) {
 }
 
 // ============================================================
-// 15. INITIALIZE RPC MANAGER
+// 16. INITIALIZE RPC MANAGER
 // ============================================================
 
 /**
  * Initializes the RPC Manager and checks network availability.
  *
  * @returns {Promise<boolean>} Initialization status.
- *
- * PROCESS:
- * 1. Log the initialization process.
- * 2. Check configured RPC endpoints.
- * 3. Log the selected endpoint when successful.
- * 4. Log an error if no endpoint is available.
- *
- * This function can be called by application startup modules.
  */
 export async function initializeRPC() {
     console.info(
@@ -522,23 +428,15 @@ export async function initializeRPC() {
 }
 
 // ============================================================
-// 16. EXPORT RPC CONFIGURATION
+// 17. EXPORT RPC CONFIGURATION
 // ============================================================
 
 /**
  * Exposes the RPC Manager configuration.
  *
- * chainId:
- * Configured blockchain network identifier.
- *
- * timeout:
- * Maximum RPC request timeout in milliseconds.
- *
- * totalEndpoints:
- * Total number of configured RPC endpoints.
- *
- * Other modules can import this object to inspect
- * the active RPC configuration.
+ * @property {number} chainId - Configured blockchain chain ID.
+ * @property {number} timeout - Maximum RPC timeout in milliseconds.
+ * @property {number} totalEndpoints - Number of configured endpoints.
  */
 export const RPC_CONFIG = {
     chainId: CHAIN_ID,

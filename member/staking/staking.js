@@ -2,7 +2,6 @@
 /**
  * JosJis Staking
  * Main Controller
- * Version: V6
  * Network: Polygon Mainnet
  *
  * WALLET:
@@ -12,7 +11,7 @@
  * Core Transaction Manager
  *
  * READ:
- * Public Polygon RPC through modules
+ * Public Polygon RPC through JosJis Core modules
  */
 
 import { modal } from "../../web3/web3-config.js";
@@ -37,9 +36,8 @@ import {
 } from "./modules/contracts.js";
 
 import {
-    clearWalletSession,
-    getWalletSigner
-} from "../../assets/js/core/transaction-manager.js";
+    Transaction
+} from "../../assets/js/core/index.js";
 
 import {
     approveJJS,
@@ -53,9 +51,9 @@ import {
     clearDashboard
 } from "./modules/dashboard.js";
 
-/* =========================================
-   DOM ELEMENTS
-========================================= */
+// ============================================================
+// 1. DOM ELEMENTS
+// ============================================================
 
 const $ = (id) => document.getElementById(id);
 
@@ -84,9 +82,9 @@ const elements = {
     positionsContainer: $("positionsContainer")
 };
 
-/* =========================================
-   APPLICATION STATE
-========================================= */
+// ============================================================
+// 2. APPLICATION STATE
+// ============================================================
 
 const state = {
     walletAddress: null,
@@ -113,9 +111,9 @@ let countdownInterval = null;
 let walletSyncSequence = 0;
 let appKitListenersInitialized = false;
 
-/* =========================================
-   UI HELPERS
-========================================= */
+// ============================================================
+// 3. UI HELPERS
+// ============================================================
 
 function setMessage(element, message, type = "") {
     if (!element) return;
@@ -134,9 +132,9 @@ function setButtonLoading(button, loading, originalText) {
         : originalText;
 }
 
-/* =========================================
-   UPDATE ACTION BUTTONS
-========================================= */
+// ============================================================
+// 4. UPDATE ACTION BUTTONS
+// ============================================================
 
 function updateActionButtons() {
     const transactionReady =
@@ -219,9 +217,9 @@ function updateActionButtons() {
     }
 }
 
-/* =========================================
-   WALLET UI
-========================================= */
+// ============================================================
+// 5. WALLET UI
+// ============================================================
 
 function setWalletUI(connected, address = null) {
     state.connected = connected;
@@ -275,7 +273,7 @@ function clearWalletUI() {
     state.chainId = null;
     state.positions = [];
 
-    clearWalletSession();
+    Transaction.clearWalletSession();
 
     setWalletUI(false);
 
@@ -300,10 +298,9 @@ function clearWalletUI() {
     updateActionButtons();
 }
 
-/* =========================================
-   APPKIT WALLET SYNCHRONIZATION
-   CORE TRANSACTION MANAGER
-========================================= */
+// ============================================================
+// 6. APPKIT WALLET SYNCHRONIZATION
+// ============================================================
 
 async function syncAppKitWallet() {
     const sequence = ++walletSyncSequence;
@@ -337,7 +334,7 @@ async function syncAppKitWallet() {
         setWalletUI(true, address);
 
         if (state.chainId !== CONFIG.chainId) {
-            clearWalletSession();
+            Transaction.clearWalletSession();
 
             setMessage(
                 elements.stakingMessage,
@@ -356,8 +353,7 @@ async function syncAppKitWallet() {
             "Checking transaction signer..."
         );
 
-        // Core Transaction Manager resolves provider and signer.
-        const signer = await getWalletSigner();
+        const signer = await Transaction.getWalletSigner();
 
         const signerAddress = await signer.getAddress();
 
@@ -370,7 +366,6 @@ async function syncAppKitWallet() {
             );
         }
 
-        // Ignore outdated synchronization results.
         if (sequence !== walletSyncSequence) {
             return;
         }
@@ -403,7 +398,7 @@ async function syncAppKitWallet() {
         state.walletProvider = null;
         state.providerReady = false;
 
-        clearWalletSession();
+        Transaction.clearWalletSession();
 
         updateActionButtons();
 
@@ -417,9 +412,9 @@ async function syncAppKitWallet() {
     }
 }
 
-/* =========================================
-   APPKIT LISTENERS
-========================================= */
+// ============================================================
+// 7. APPKIT LISTENERS
+// ============================================================
 
 function setupAppKitListeners() {
     if (appKitListenersInitialized) return;
@@ -456,9 +451,9 @@ function setupAppKitListeners() {
     }
 }
 
-/* =========================================
-   WALLET CONNECTION
-========================================= */
+// ============================================================
+// 8. WALLET CONNECTION
+// ============================================================
 
 async function connectWallet() {
     try {
@@ -491,9 +486,9 @@ async function connectWallet() {
     }
 }
 
-/* =========================================
-   CONTRACT INITIALIZATION
-========================================= */
+// ============================================================
+// 9. CONTRACT INITIALIZATION
+// ============================================================
 
 async function initializeContracts() {
     try {
@@ -544,9 +539,9 @@ async function initializeContracts() {
     }
 }
 
-/* =========================================
-   DURATION CONFIGURATION
-========================================= */
+// ============================================================
+// 10. DURATION CONFIGURATION
+// ============================================================
 
 async function updateDurationInfo() {
     if (!elements.stakeDuration) return;
@@ -608,9 +603,9 @@ async function updateDurationInfo() {
     }
 }
 
-/* =========================================
-   STAKE REWARD ESTIMATE
-========================================= */
+// ============================================================
+// 11. STAKE REWARD ESTIMATE
+// ============================================================
 
 function updateStakeEstimate() {
     if (!elements.estimatedReward) return;
@@ -634,9 +629,9 @@ function updateStakeEstimate() {
     }
 }
 
-/* =========================================
-   DASHBOARD REFRESH
-========================================= */
+// ============================================================
+// 12. DASHBOARD REFRESH
+// ============================================================
 
 async function refreshAll() {
     if (state.refreshing) return;
@@ -706,9 +701,9 @@ async function refreshAll() {
     }
 }
 
-/* =========================================
-   RENDER POSITIONS
-========================================= */
+// ============================================================
+// 13. RENDER POSITIONS
+// ============================================================
 
 function createPositionElement(position) {
     const card = document.createElement("div");
@@ -832,9 +827,9 @@ function renderPositions(positions) {
     updateActionButtons();
 }
 
-/* =========================================
-   COUNTDOWN REFRESH
-========================================= */
+// ============================================================
+// 14. COUNTDOWN REFRESH
+// ============================================================
 
 function updateCountdowns() {
     if (!elements.positionsContainer) return;
@@ -851,9 +846,9 @@ function updateCountdowns() {
     }
 }
 
-/* =========================================
-   TRANSACTION READINESS
-========================================= */
+// ============================================================
+// 15. TRANSACTION READINESS
+// ============================================================
 
 async function requireTransactionReady() {
     if (!state.connected || !state.walletAddress) {
@@ -889,7 +884,7 @@ async function requireTransactionReady() {
         );
     }
 
-    const signer = await getWalletSigner();
+    const signer = await Transaction.getWalletSigner();
 
     const signerAddress = await signer.getAddress();
 
@@ -903,9 +898,9 @@ async function requireTransactionReady() {
     }
 }
 
-/* =========================================
-   APPROVE AND STAKE
-========================================= */
+// ============================================================
+// 16. APPROVE AND STAKE
+// ============================================================
 
 async function handleStake() {
     if (state.busy) return;
@@ -1030,9 +1025,9 @@ async function handleStake() {
     }
 }
 
-/* =========================================
-   POSITION ACTIONS
-========================================= */
+// ============================================================
+// 17. POSITION ACTIONS
+// ============================================================
 
 async function handlePositionAction(
     action,
@@ -1119,9 +1114,9 @@ async function handlePositionAction(
     }
 }
 
-/* =========================================
-   MAX BUTTON
-========================================= */
+// ============================================================
+// 18. MAX BUTTON
+// ============================================================
 
 async function handleMaxAmount() {
     if (!state.connected || !state.walletAddress) {
@@ -1152,7 +1147,7 @@ async function handleMaxAmount() {
 
         if (elements.stakeAmount) {
             elements.stakeAmount.value =
-                formatJJS(balance, 18);
+                formatJJS(balance, CONFIG.decimals);
         }
 
         updateStakeEstimate();
@@ -1171,9 +1166,9 @@ async function handleMaxAmount() {
     }
 }
 
-/* =========================================
-   COPY WALLET ADDRESS
-========================================= */
+// ============================================================
+// 19. COPY WALLET ADDRESS
+// ============================================================
 
 async function handleCopyAddress() {
     if (!state.walletAddress) return;
@@ -1203,9 +1198,9 @@ async function handleCopyAddress() {
     }
 }
 
-/* =========================================
-   EVENT LISTENERS
-========================================= */
+// ============================================================
+// 20. EVENT LISTENERS
+// ============================================================
 
 function setupEventListeners() {
     elements.connectBtn?.addEventListener(
@@ -1261,13 +1256,13 @@ function setupEventListeners() {
     );
 }
 
-/* =========================================
-   INITIALIZE
-========================================= */
+// ============================================================
+// 21. INITIALIZE
+// ============================================================
 
 async function initialize() {
     console.log(
-        "JosJis Staking V6 initializing..."
+        "JosJis Staking initializing..."
     );
 
     updateActionButtons();
@@ -1300,13 +1295,13 @@ async function initialize() {
     }
 
     console.log(
-        "JosJis Staking V6 initialized."
+        "JosJis Staking initialized."
     );
 }
 
-/* =========================================
-   START APPLICATION
-========================================= */
+// ============================================================
+// 22. START APPLICATION
+// ============================================================
 
 if (document.readyState === "loading") {
     document.addEventListener(

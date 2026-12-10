@@ -76,7 +76,7 @@ export const TOKEN_CONFIG = Object.freeze({
     USDT0: Object.freeze({
         NAME: "Tether USD",
         SYMBOL: "USDT0",
-        ADDRESS: "0xc2132D05D31c914a87C6611C10748AEb04B58E8F",
+        ADDRESS: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
         DECIMALS: 6
     })
 });

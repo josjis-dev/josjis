@@ -1,12 +1,15 @@
 
 /**
- * JosJis Ecosystem
- * Module: Core Entry Point
+ * ============================================================
+ * PROJECT: JOSJIS
+ * MODULE: CORE ENTRY POINT
+ * FILE: assets/js/core/index.js
+ * ============================================================
  *
- * Purpose:
- * Provides a centralized entry point for accessing JosJis Core modules.
+ * PURPOSE:
+ * Provides a centralized entry point for accessing JosJis Core.
  *
- * Responsibilities:
+ * RESPONSIBILITIES:
  * - Re-export the RPC Manager.
  * - Re-export the Contract Registry.
  * - Re-export the Wallet Manager.
@@ -15,51 +18,107 @@
  * - Re-export the Transaction Manager.
  * - Re-export the Error Manager.
  *
- * Usage:
- * Other application modules can import the required Core functionality
- * through this single entry point instead of importing each module
- * individually.
+ * USAGE:
+ * Other application modules can import the required Core
+ * functionality through this single entry point.
  *
- * Architecture:
- * Each module is exposed as a namespace to keep its exported functions
- * and constants grouped under a dedicated module name.
+ * ARCHITECTURE:
+ * Each module is exposed as a namespace to keep its exported
+ * functions and constants grouped under a dedicated module name.
  *
- * Important:
+ * CONFIGURATION FLOW:
+ * app-config.js
+ *      |
+ * contract-registry.js
+ *      |
+ * JosJis Core
+ *      |
+ * Application Modules
+ *
+ * IMPORTANT:
  * This file only organizes module exports.
- * It does not contain business logic or execute blockchain operations.
+ * It does not contain business logic or execute blockchain
+ * operations directly.
+ *
+ * NOTE:
+ * Existing namespace names and module exports are preserved.
  */
 
-/*
-========================================
- JOSJIS CORE
- Central Module Export
-========================================
-*/
+// ============================================================
+// 1. RPC MANAGER
+// ============================================================
 
-// RPC Manager
-// Provides RPC provider management, health checks, and failover.
+/**
+ * Provides RPC provider management, health checks,
+ * and automatic provider failover.
+ */
 export * as RPC from "./rpc-manager.js";
 
-// Contract Registry
-// Provides registered contract addresses, network settings, and ABIs.
+
+// ============================================================
+// 2. CONTRACT REGISTRY
+// ============================================================
+
+/**
+ * Provides centralized network information,
+ * registered contract addresses, token metadata,
+ * and shared smart contract ABIs.
+ *
+ * Contract configuration is obtained from app-config.js.
+ */
 export * as Registry from "./contract-registry.js";
 
-// Wallet Manager
-// Provides wallet connection state and AppKit interaction methods.
+
+// ============================================================
+// 3. WALLET MANAGER
+// ============================================================
+
+/**
+ * Provides wallet connection state and AppKit
+ * interaction methods.
+ */
 export * as Wallet from "./wallet-manager.js";
 
-// Token Manager
-// Provides token metadata, balances, supply, and allowance read operations.
+
+// ============================================================
+// 4. TOKEN MANAGER
+// ============================================================
+
+/**
+ * Provides token metadata, balances, total supply,
+ * and ERC20 allowance read operations.
+ */
 export * as Token from "./token-manager.js";
 
-// Data Manager
-// Provides dashboard data loading and cached application data.
+
+// ============================================================
+// 5. DATA MANAGER
+// ============================================================
+
+/**
+ * Provides dashboard data loading and
+ * cached application data.
+ */
 export * as Data from "./data-manager.js";
 
-// Transaction Manager
-// Provides wallet signer management and blockchain transaction methods.
+
+// ============================================================
+// 6. TRANSACTION MANAGER
+// ============================================================
+
+/**
+ * Provides wallet signer management and
+ * blockchain transaction methods.
+ */
 export * as Transaction from "./transaction-manager.js";
 
-// Error Manager
-// Provides error classification, normalization, and logging utilities.
+
+// ============================================================
+// 7. ERROR MANAGER
+// ============================================================
+
+/**
+ * Provides error classification, normalization,
+ * and logging utilities.
+ */
 export * as Error from "./error-manager.js";

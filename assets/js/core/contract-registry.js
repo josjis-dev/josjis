@@ -12,7 +12,7 @@
  * token contracts, native tokens, and smart contract ABIs.
  *
  * RESPONSIBILITIES:
- * 1. Store supported blockchain network information.
+ * 1. Load network configuration from the application config.
  * 2. Register supported ERC-20 token contracts.
  * 3. Store native blockchain token information.
  * 4. Provide shared ERC-20 contract ABI definitions.
@@ -33,22 +33,53 @@
  *
  * DEPENDENCIES:
  * - JavaScript ES Modules
+ * - assets/js/config/app-config.js
  *
  * IMPORTANT:
  * This module stores contract metadata and ABI definitions.
  * It does not create contract instances or execute transactions.
  *
+ * ARCHITECTURE:
+ * Application-wide configuration is maintained in app-config.js.
+ * This module consumes that configuration and provides
+ * a consistent contract registry for other Core modules.
+ *
  * NOTE:
- * Existing configuration values, function names, exports,
- * and execution logic are preserved.
+ * Existing function names, exports, and execution logic
+ * are preserved.
  */
 
 // ============================================================
-// 1. NETWORK CONFIGURATION
+// 1. APPLICATION CONFIGURATION
+// ============================================================
+
+/**
+ * Imports centralized application configuration.
+ *
+ * NETWORK_CONFIG:
+ * Contains Polygon Mainnet network information.
+ *
+ * CONTRACT_ADDRESSES:
+ * Contains registered smart contract addresses.
+ *
+ * TOKEN_CONFIG:
+ * Contains supported token metadata.
+ */
+import {
+    NETWORK_CONFIG,
+    CONTRACT_ADDRESSES,
+    TOKEN_CONFIG
+} from "../config/app-config.js";
+
+
+// ============================================================
+// 2. NETWORK CONFIGURATION
 // ============================================================
 
 /**
  * Stores the blockchain network configuration.
+ *
+ * Configuration values are imported from app-config.js.
  *
  * NAME:
  * Human-readable network name.
@@ -65,25 +96,27 @@
  * Other modules can import NETWORK to validate
  * the currently selected blockchain network.
  */
-export const NETWORK = {
+export const NETWORK = Object.freeze({
 
-    NAME: "Polygon Mainnet",
+    NAME: NETWORK_CONFIG.NAME,
 
-    CHAIN_ID: 137,
+    CHAIN_ID: NETWORK_CONFIG.CHAIN_ID,
 
-    SYMBOL: "POL",
+    SYMBOL: NETWORK_CONFIG.NATIVE_CURRENCY.SYMBOL,
 
-    EXPLORER: "https://polygonscan.com"
+    EXPLORER: NETWORK_CONFIG.EXPLORER_URL
 
-};
+});
 
 
 // ============================================================
-// 2. TOKEN CONTRACT REGISTRY
+// 3. TOKEN CONTRACT REGISTRY
 // ============================================================
 
 /**
  * Central registry of supported token contracts.
+ *
+ * Token addresses and metadata are obtained from app-config.js.
  *
  * Each registered token contains:
  *
@@ -104,12 +137,8 @@ export const NETWORK = {
  *
  * description:
  * Short token description.
- *
- * IMPORTANT:
- * Token addresses and decimals are network-specific.
- * Verify them before adding or modifying a registry entry.
  */
-export const CONTRACTS = {
+export const CONTRACTS = Object.freeze({
 
     /**
      * JosJis Token (JJS)
@@ -118,21 +147,21 @@ export const CONTRACTS = {
      *
      * Decimals: 18
      */
-    JJS: {
+    JJS: Object.freeze({
 
-        name: "JosJis",
+        name: TOKEN_CONFIG.JJS.NAME,
 
-        symbol: "JJS",
+        symbol: TOKEN_CONFIG.JJS.SYMBOL,
 
-        address: "0x52C8Ff13ada1431376b3E77E8219b644805122dF",
+        address: TOKEN_CONFIG.JJS.ADDRESS,
 
-        decimals: 18,
+        decimals: TOKEN_CONFIG.JJS.DECIMALS,
 
         type: "ERC20",
 
         description: "Official JosJis Token"
 
-    },
+    }),
 
     /**
      * Tether USD (USDT0)
@@ -141,27 +170,27 @@ export const CONTRACTS = {
      *
      * Decimals: 6
      */
-    USDT0: {
+    USDT0: Object.freeze({
 
-        name: "Tether USD",
+        name: TOKEN_CONFIG.USDT0.NAME,
 
-        symbol: "USDT0",
+        symbol: TOKEN_CONFIG.USDT0.SYMBOL,
 
-        address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+        address: TOKEN_CONFIG.USDT0.ADDRESS,
 
-        decimals: 6,
+        decimals: TOKEN_CONFIG.USDT0.DECIMALS,
 
         type: "ERC20",
 
         description: "USDT on Polygon"
 
-    }
+    })
 
-};
+});
 
 
 // ============================================================
-// 3. NATIVE TOKEN CONFIGURATION
+// 4. NATIVE TOKEN CONFIGURATION
 // ============================================================
 
 /**
@@ -182,21 +211,21 @@ export const CONTRACTS = {
  * TYPE:
  * Identifies this asset as a native blockchain token.
  */
-export const NATIVE_TOKEN = {
+export const NATIVE_TOKEN = Object.freeze({
 
     name: "Polygon Ecosystem Token",
 
-    symbol: "POL",
+    symbol: NETWORK.SYMBOL,
 
     decimals: 18,
 
     type: "NATIVE"
 
-};
+});
 
 
 // ============================================================
-// 4. SMART CONTRACT ABI REGISTRY
+// 5. SMART CONTRACT ABI REGISTRY
 // ============================================================
 
 /**
@@ -239,9 +268,9 @@ export const NATIVE_TOKEN = {
  * ABI definitions describe contract interfaces.
  * They do not execute blockchain transactions by themselves.
  */
-export const ABIS = {
+export const ABIS = Object.freeze({
 
-    ERC20: [
+    ERC20: Object.freeze([
 
         "function name() view returns (string)",
 
@@ -261,13 +290,13 @@ export const ABIS = {
 
         "function transferFrom(address from, address to, uint256 amount) returns (bool)"
 
-    ]
+    ])
 
-};
+});
 
 
 // ============================================================
-// 5. GET CONTRACT INFORMATION
+// 6. GET CONTRACT INFORMATION
 // ============================================================
 
 /**
@@ -301,7 +330,7 @@ export function getContract(name) {
 
 
 // ============================================================
-// 6. GET CONTRACT ADDRESS
+// 7. GET CONTRACT ADDRESS
 // ============================================================
 
 /**
@@ -321,7 +350,7 @@ export function getContractAddress(name) {
 
 
 // ============================================================
-// 7. GET TOKEN DECIMALS
+// 8. GET TOKEN DECIMALS
 // ============================================================
 
 /**
@@ -341,7 +370,7 @@ export function getTokenDecimals(name) {
 
 
 // ============================================================
-// 8. GET TOKEN SYMBOL
+// 9. GET TOKEN SYMBOL
 // ============================================================
 
 /**
@@ -361,7 +390,7 @@ export function getTokenSymbol(name) {
 
 
 // ============================================================
-// 9. GET TOKEN INFORMATION
+// 10. GET TOKEN INFORMATION
 // ============================================================
 
 /**
@@ -380,7 +409,7 @@ export function getTokenInfo(name) {
 
 
 // ============================================================
-// 10. GET ALL REGISTERED CONTRACTS
+// 11. GET ALL REGISTERED CONTRACTS
 // ============================================================
 
 /**
@@ -415,7 +444,7 @@ export function getAllContracts() {
 
 
 // ============================================================
-// 11. GENERATE BLOCKCHAIN EXPLORER URL
+// 12. GENERATE BLOCKCHAIN EXPLORER URL
 // ============================================================
 
 /**
@@ -440,7 +469,7 @@ export function getExplorerAddress(name) {
 
 
 // ============================================================
-// 12. VALIDATE REGISTERED CONTRACT ADDRESS
+// 13. VALIDATE REGISTERED CONTRACT ADDRESS
 // ============================================================
 
 /**
@@ -475,7 +504,7 @@ export function isRegisteredContract(address) {
 
 
 // ============================================================
-// 13. DEFAULT REGISTRY EXPORT
+// 14. DEFAULT REGISTRY EXPORT
 // ============================================================
 
 /**

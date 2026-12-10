@@ -115,9 +115,6 @@ async function getSignerContracts() {
 /**
  * Executes a staking contract read through JosJis Core RPC.
  *
- * A read-only contract instance is created using the provider
- * selected by RPC Manager for each operation.
- *
  * @param {Function} callback - Staking contract read operation.
  * @returns {Promise<*>} Result returned by the callback.
  */
@@ -139,12 +136,6 @@ async function readStaking(callback) {
 
 /**
  * Converts complex errors into JSON-safe diagnostic data.
- *
- * Handles:
- * - BigInt values.
- * - Circular references.
- * - Nested error objects.
- * - Unreadable properties.
  *
  * @param {Error|object} error - Error to serialize.
  * @returns {string} Serialized error information.
@@ -252,6 +243,9 @@ function serializeError(error) {
 /**
  * Validates and converts a human-readable JJS amount.
  *
+ * The allowed decimal precision follows the centralized
+ * token configuration.
+ *
  * @param {string|number} amount - JJS amount.
  * @returns {bigint} Amount in the smallest token unit.
  */
@@ -266,8 +260,23 @@ function validateAmount(amount) {
     }
 
     const value = String(amount).trim();
+    const decimals = Number(CONFIG.decimals);
 
-    if (!/^\d+(\.\d{1,18})?$/.test(value)) {
+    if (
+        !Number.isInteger(decimals) ||
+        decimals < 0 ||
+        decimals > 255
+    ) {
+        throw new Error(
+            "Invalid JJS token decimal configuration."
+        );
+    }
+
+    const amountPattern = new RegExp(
+        `^\\d+(\\.\\d{1,${decimals}})?$`
+    );
+
+    if (!amountPattern.test(value)) {
         throw new Error(
             "Enter a valid JJS amount."
         );
@@ -275,7 +284,7 @@ function validateAmount(amount) {
 
     const parsedAmount = parseUnits(
         value,
-        CONFIG.decimals
+        decimals
     );
 
     if (parsedAmount <= 0n) {
@@ -366,11 +375,6 @@ async function getContractCode(address) {
 
 /**
  * Retrieves wallet JJS balance and staking allowance.
- *
- * Uses:
- * - Transaction Manager for wallet signer validation.
- * - RPC Manager for network and contract verification.
- * - Token Manager for balance and allowance reads.
  *
  * @returns {Promise<object>} Wallet diagnostic information.
  */
@@ -489,10 +493,6 @@ export async function getJJSWalletStatus() {
 
 /**
  * Approves JJS spending for the staking contract.
- *
- * Core Transaction Manager handles the approval transaction.
- * Core Token Manager reads the current and updated allowance.
- * Core RPC Manager handles gas estimation and contract checks.
  *
  * @param {string|number} amount - Approval amount in JJS.
  * @returns {Promise<object>} Approval result.
@@ -662,7 +662,6 @@ export async function approveJJS(amount) {
             "[JJS APPROVE] Requesting wallet confirmation..."
         );
 
-        // Submit approval through the JosJis Core Transaction Manager.
         const approvalTransaction =
             await Transaction.approveToken(
                 "JJS",
@@ -688,7 +687,6 @@ export async function approveJJS(amount) {
 
         stage = "WAIT_APPROVAL_CONFIRMATION";
 
-        // Use a healthy Core RPC provider for the long receipt wait.
         const receiptProvider =
             await RPC.getHealthyProvider();
 

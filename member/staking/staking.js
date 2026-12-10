@@ -36,8 +36,9 @@ import {
 } from "./modules/contracts.js";
 
 import {
-    Transaction
-} from "../../assets/js/core/index.js";
+    clearWalletSession,
+    getWalletSigner
+} from "../../assets/js/core/transaction-manager.js";
 
 import {
     approveJJS,
@@ -273,7 +274,7 @@ function clearWalletUI() {
     state.chainId = null;
     state.positions = [];
 
-    Transaction.clearWalletSession();
+    clearWalletSession();
 
     setWalletUI(false);
 
@@ -334,7 +335,7 @@ async function syncAppKitWallet() {
         setWalletUI(true, address);
 
         if (state.chainId !== CONFIG.chainId) {
-            Transaction.clearWalletSession();
+            clearWalletSession();
 
             setMessage(
                 elements.stakingMessage,
@@ -353,7 +354,7 @@ async function syncAppKitWallet() {
             "Checking transaction signer..."
         );
 
-        const signer = await Transaction.getWalletSigner();
+        const signer = await getWalletSigner();
 
         const signerAddress = await signer.getAddress();
 
@@ -398,7 +399,7 @@ async function syncAppKitWallet() {
         state.walletProvider = null;
         state.providerReady = false;
 
-        Transaction.clearWalletSession();
+        clearWalletSession();
 
         updateActionButtons();
 
@@ -884,7 +885,7 @@ async function requireTransactionReady() {
         );
     }
 
-    const signer = await Transaction.getWalletSigner();
+    const signer = await getWalletSigner();
 
     const signerAddress = await signer.getAddress();
 

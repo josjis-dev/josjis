@@ -17,6 +17,8 @@
 │   └── js
 │       ├── README.md
 │       ├── components.js
+│       ├── config
+│       │   └── app-config.js
 │       ├── core
 │       │   ├── contract-registry.js
 │       │   ├── data-manager.js
@@ -76,4 +78,4 @@
     ├── README.md
     └── web3-config.js
 
-12 directories, 65 files
+13 directories, 66 files

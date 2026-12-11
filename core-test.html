@@ -120,6 +120,31 @@ button:disabled {
     color: white;
 }
 
+/* Test log copy button */
+.copy-button {
+    background: #383838;
+    color: #f5bd42;
+    border: 1px solid #555;
+    margin-top: 0;
+    margin-bottom: 14px;
+}
+
+.copy-button:hover {
+    background: #454545;
+}
+
+.copy-button.copied {
+    background: #174d38;
+    color: #42d392;
+    border-color: #287a57;
+}
+
+.copy-button.copy-failed {
+    background: #542323;
+    color: #ff6969;
+    border-color: #8a3939;
+}
+
 .address {
     word-break: break-all;
     font-size: 12px;
@@ -147,6 +172,7 @@ button:disabled {
     overflow-wrap: anywhere;
     max-height: 350px;
     overflow-y: auto;
+    white-space: pre-wrap;
 }
 
 .summary {
@@ -365,6 +391,14 @@ button:disabled {
 <div class="card">
     <h2>Test Log</h2>
 
+    <button
+        type="button"
+        id="copyLogBtn"
+        class="copy-button"
+    >
+        SALIN LOG
+    </button>
+
     <div id="logs" class="log-box">
         Waiting for test...
     </div>
@@ -404,6 +438,7 @@ const $ = id => document.getElementById(id);
 
 const runBtn = $("runBtn");
 const walletBtn = $("walletBtn");
+const copyLogBtn = $("copyLogBtn");
 
 let testResults = [];
 
@@ -436,6 +471,112 @@ function log(message, type = "info") {
 
     $("logs").scrollTop = $("logs").scrollHeight;
 }
+
+/*
+========================================
+COPY TEST LOG
+========================================
+*/
+
+/**
+ * Copies all visible test logs to the clipboard.
+ * Includes a fallback for browsers without Clipboard API access.
+ */
+async function copyTestLogs() {
+
+    const logElement = $("logs");
+
+    const logText = logElement.innerText.trim();
+
+    if (
+        !logText ||
+        logText === "Waiting for test..."
+    ) {
+
+        copyLogBtn.textContent = "BELUM ADA LOG";
+        copyLogBtn.classList.add("copy-failed");
+
+        setTimeout(() => {
+
+            copyLogBtn.textContent = "SALIN LOG";
+            copyLogBtn.classList.remove("copy-failed");
+
+        }, 2000);
+
+        return;
+    }
+
+    try {
+
+        if (navigator.clipboard?.writeText) {
+
+            await navigator.clipboard.writeText(logText);
+
+        } else {
+
+            throw new Error("Clipboard API unavailable.");
+
+        }
+
+        copyLogBtn.textContent = "LOG BERHASIL DISALIN";
+        copyLogBtn.classList.add("copied");
+
+    } catch (error) {
+
+        try {
+
+            const textarea = document.createElement("textarea");
+
+            textarea.value = logText;
+
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            textarea.style.pointerEvents = "none";
+
+            document.body.appendChild(textarea);
+
+            textarea.select();
+            textarea.setSelectionRange(0, textarea.value.length);
+
+            const copied = document.execCommand("copy");
+
+            textarea.remove();
+
+            if (!copied) {
+                throw new Error("Copy command failed.");
+            }
+
+            copyLogBtn.textContent = "LOG BERHASIL DISALIN";
+            copyLogBtn.classList.add("copied");
+
+        } catch (fallbackError) {
+
+            console.error(
+                "Failed to copy test logs:",
+                fallbackError
+            );
+
+            copyLogBtn.textContent = "GAGAL MENYALIN LOG";
+            copyLogBtn.classList.add("copy-failed");
+
+        }
+
+    }
+
+    setTimeout(() => {
+
+        copyLogBtn.textContent = "SALIN LOG";
+
+        copyLogBtn.classList.remove(
+            "copied",
+            "copy-failed"
+        );
+
+    }, 2500);
+
+}
+
+copyLogBtn.addEventListener("click", copyTestLogs);
 
 /*
 ========================================
@@ -934,7 +1075,6 @@ async function testBalances(address) {
 
         recordTest("Wallet Balances", success);
 
-        // Kembalikan saldo agar bisa dipakai Data Manager.
         return balances;
 
     } catch (error) {
@@ -989,9 +1129,6 @@ async function testData(address, suppliedBalances) {
     log("Testing Data Manager...");
 
     try {
-
-        // Gunakan saldo yang sudah dibaca sebelumnya.
-        // Tidak mengulang pembacaan saldo RPC.
 
         const data = await Data.loadDashboardData(
             address,
@@ -1163,10 +1300,8 @@ async function runTests() {
 
         await testTokens();
 
-        // Baca saldo hanya satu kali.
         const balances = await testBalances(address);
 
-        // Gunakan hasil yang sama di Data Manager.
         await testData(address, balances);
 
         testErrorManager();

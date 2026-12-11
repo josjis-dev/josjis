@@ -1,6 +1,7 @@
 
 import { modal } from "../../web3/web3-config.js";
 import { Token } from "./core/index.js";
+import { NETWORK_CONFIG } from "./config/app-config.js";
 
 // =====================================
 // JOSJIS MY ASSETS
@@ -26,7 +27,7 @@ const explorerLink = document.getElementById("explorerLink");
 // CONFIGURATION
 // =====================================
 
-const POLYGON_CHAIN_ID = 137;
+const POLYGON_CHAIN_ID = Number(NETWORK_CONFIG.CHAIN_ID);
 const AUTO_REFRESH_INTERVAL = 15000;
 const RESTORE_ATTEMPTS = 40;
 const RESTORE_DELAY = 250;
@@ -50,7 +51,6 @@ let isInitializing = true;
 // =====================================
 
 function formatBalance(value, decimals = 4) {
-
     if (value === null || value === undefined) {
         return "--";
     }
@@ -79,11 +79,9 @@ function formatBalance(value, decimals = 4) {
 // =====================================
 
 function resetBalances() {
-
     jjsBalance.textContent = "--";
     polBalance.textContent = "--";
     usdt0Balance.textContent = "--";
-
 }
 
 // =====================================
@@ -91,7 +89,6 @@ function resetBalances() {
 // =====================================
 
 function showWallet(address) {
-
     currentAddress = address;
     hasWalletSession = true;
 
@@ -106,7 +103,6 @@ function showWallet(address) {
         `https://polygonscan.com/address/${address}`;
 
     refreshBtn.disabled = false;
-
 }
 
 // =====================================
@@ -114,14 +110,10 @@ function showWallet(address) {
 // =====================================
 
 function stopAutoRefresh() {
-
     if (refreshInterval) {
-
         clearInterval(refreshInterval);
         refreshInterval = null;
-
     }
-
 }
 
 // =====================================
@@ -129,15 +121,11 @@ function stopAutoRefresh() {
 // =====================================
 
 function startAutoRefresh() {
-
     if (refreshInterval) return;
 
     refreshInterval = setInterval(() => {
-
         syncWallet();
-
     }, AUTO_REFRESH_INTERVAL);
-
 }
 
 // =====================================
@@ -145,7 +133,6 @@ function startAutoRefresh() {
 // =====================================
 
 function showDisconnected() {
-
     refreshNumber++;
 
     currentAddress = null;
@@ -167,7 +154,6 @@ function showDisconnected() {
         "Connect your wallet to view your assets.";
 
     stopAutoRefresh();
-
 }
 
 // =====================================
@@ -175,7 +161,6 @@ function showDisconnected() {
 // =====================================
 
 function showWrongNetwork(address) {
-
     refreshNumber++;
 
     currentAddress = null;
@@ -196,7 +181,6 @@ function showWrongNetwork(address) {
         "Please switch to Polygon Mainnet.";
 
     stopAutoRefresh();
-
 }
 
 // =====================================
@@ -209,19 +193,16 @@ function displayAssetBalance(
     symbol,
     failedAssets
 ) {
-
     if (
         result &&
         !result.error &&
         result.formatted !== undefined
     ) {
-
         element.textContent = formatBalance(
             result.formatted
         );
 
         return;
-
     }
 
     element.textContent = "--";
@@ -231,7 +212,6 @@ function displayAssetBalance(
         `${symbol} Balance Error:`,
         result?.error || "Balance data unavailable"
     );
-
 }
 
 // =====================================
@@ -240,7 +220,6 @@ function displayAssetBalance(
 // =====================================
 
 async function refreshAssets() {
-
     if (!currentAddress) return;
 
     if (isRefreshing) {
@@ -258,7 +237,6 @@ async function refreshAssets() {
         "Updating asset balances...";
 
     try {
-
         const balances =
             await Token.getAllBalances(address);
 
@@ -296,24 +274,16 @@ async function refreshAssets() {
         );
 
         if (failedAssets.length === 0) {
-
             assetsMessage.textContent =
                 "Balances successfully updated.";
-
         } else if (failedAssets.length === 3) {
-
             assetsMessage.textContent =
                 "Unable to retrieve balances. Please try again.";
-
         } else {
-
             assetsMessage.textContent =
                 `Some balances could not be updated: ${failedAssets.join(", ")}.`;
-
         }
-
     } catch (error) {
-
         console.error(
             "My Assets Core Error:",
             error
@@ -324,14 +294,10 @@ async function refreshAssets() {
             currentAddress.toLowerCase() === address.toLowerCase() &&
             requestId === refreshNumber
         ) {
-
             assetsMessage.textContent =
                 "Unable to update balances. Please try again.";
-
         }
-
     } finally {
-
         isRefreshing = false;
 
         if (currentAddress) {
@@ -339,17 +305,13 @@ async function refreshAssets() {
         }
 
         if (refreshQueued) {
-
             refreshQueued = false;
 
             if (currentAddress) {
                 refreshAssets();
             }
-
         }
-
     }
-
 }
 
 // =====================================
@@ -357,44 +319,35 @@ async function refreshAssets() {
 // =====================================
 
 function syncWallet(accountAddress = null) {
-
     let address = null;
     let chainId = null;
 
     try {
-
         address = modal.getAddress() || accountAddress;
         chainId = modal.getChainId();
-
     } catch (error) {
-
         console.error(
             "Wallet State Error:",
             error
         );
 
         return;
-
     }
 
     if (!address) return;
 
     if (chainId === undefined || chainId === null) {
-
         walletStatus.textContent = "Checking Network";
 
         assetsMessage.textContent =
             "Checking wallet network...";
 
         return;
-
     }
 
     if (Number(chainId) !== POLYGON_CHAIN_ID) {
-
         showWrongNetwork(address);
         return;
-
     }
 
     const addressChanged =
@@ -402,7 +355,6 @@ function syncWallet(accountAddress = null) {
         currentAddress.toLowerCase() !== address.toLowerCase();
 
     if (addressChanged) {
-
         refreshNumber++;
         refreshQueued = false;
 
@@ -412,16 +364,12 @@ function syncWallet(accountAddress = null) {
 
         assetsMessage.textContent =
             "Wallet connected. Loading assets...";
-
     } else {
-
         hasWalletSession = true;
-
     }
 
     startAutoRefresh();
     refreshAssets();
-
 }
 
 // =====================================
@@ -429,15 +377,11 @@ function syncWallet(accountAddress = null) {
 // =====================================
 
 connectBtn.addEventListener("click", async () => {
-
     try {
-
         await modal.open({
             view: "Connect"
         });
-
     } catch (error) {
-
         console.error(
             "Connect Error:",
             error
@@ -445,9 +389,7 @@ connectBtn.addEventListener("click", async () => {
 
         assetsMessage.textContent =
             "Unable to open wallet connection.";
-
     }
-
 });
 
 // =====================================
@@ -455,20 +397,16 @@ connectBtn.addEventListener("click", async () => {
 // =====================================
 
 copyBtn.addEventListener("click", async () => {
-
     if (!currentAddress) return;
 
     try {
-
         await navigator.clipboard.writeText(
             currentAddress
         );
 
         assetsMessage.textContent =
             "Wallet address copied.";
-
     } catch (error) {
-
         console.error(
             "Copy Error:",
             error
@@ -476,9 +414,7 @@ copyBtn.addEventListener("click", async () => {
 
         assetsMessage.textContent =
             "Unable to copy wallet address.";
-
     }
-
 });
 
 // =====================================
@@ -486,9 +422,7 @@ copyBtn.addEventListener("click", async () => {
 // =====================================
 
 refreshBtn.addEventListener("click", () => {
-
     refreshAssets();
-
 });
 
 // =====================================
@@ -496,13 +430,11 @@ refreshBtn.addEventListener("click", () => {
 // =====================================
 
 modal.subscribeState(() => {
-
     const address = modal.getAddress();
 
     if (address) {
         syncWallet(address);
     }
-
 });
 
 // =====================================
@@ -510,21 +442,15 @@ modal.subscribeState(() => {
 // =====================================
 
 modal.subscribeAccount(account => {
-
     if (account?.address) {
-
         syncWallet(account.address);
-
     } else if (
         !isInitializing &&
         hasWalletSession &&
         account?.isConnected === false
     ) {
-
         showDisconnected();
-
     }
-
 });
 
 // =====================================
@@ -532,13 +458,11 @@ modal.subscribeAccount(account => {
 // =====================================
 
 modal.subscribeNetwork(() => {
-
     const address = modal.getAddress();
 
     if (address) {
         syncWallet(address);
     }
-
 });
 
 // =====================================
@@ -546,7 +470,6 @@ modal.subscribeNetwork(() => {
 // =====================================
 
 async function restoreWalletSession() {
-
     walletStatus.textContent = "Checking...";
 
     assetsMessage.textContent =
@@ -557,48 +480,37 @@ async function restoreWalletSession() {
         attempt < RESTORE_ATTEMPTS;
         attempt++
     ) {
-
         try {
-
             const address = modal.getAddress();
 
             if (address) {
-
                 syncWallet(address);
 
                 isInitializing = false;
 
                 return;
-
             }
-
         } catch (error) {
-
             console.error(
                 "Restore Error:",
                 error
             );
-
         }
 
         await new Promise(resolve => {
             setTimeout(resolve, RESTORE_DELAY);
         });
-
     }
 
     isInitializing = false;
 
     if (!currentAddress) {
-
         walletStatus.textContent =
             "Waiting for wallet";
 
         assetsMessage.textContent =
             "No active wallet session detected. Connect your wallet.";
-
     }
-
 }
 
 // =====================================

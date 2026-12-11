@@ -16,6 +16,8 @@
 │   │   └── usdt0-logo.png
 │   └── js
 │       ├── README.md
+│       ├── components
+│       │   └── footer.js
 │       ├── components.js
 │       ├── config
 │       │   └── app-config.js
@@ -81,4 +83,4 @@
     ├── README.md
     └── web3-config.js
 
-14 directories, 68 files
+15 directories, 69 files

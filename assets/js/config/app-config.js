@@ -6,23 +6,17 @@
  * Network: Polygon Mainnet
  *
  * PURPOSE:
- * Provides a centralized source of configuration for the
- * entire JosJis website and its integrated modules.
+ * Provides centralized configuration for the JosJis website.
  *
  * RESPONSIBILITIES:
  * - Define blockchain network information.
  * - Store public smart contract addresses.
  * - Store supported token information.
- * - Define application-wide blockchain settings.
- * - Provide consistent configuration across all modules.
- *
- * ARCHITECTURE:
- * This module acts as the primary configuration source.
- * Other modules should import configuration from this file
- * instead of defining duplicate contract addresses.
+ * - Store Uniswap V4 liquidity configuration.
+ * - Define application-wide settings.
  *
  * SECURITY:
- * All values in this file are public configuration data.
+ * Only public configuration data belongs in this file.
  * Never store private keys, seed phrases, or API secrets here.
  */
 
@@ -83,6 +77,42 @@ export const TOKEN_CONFIG = Object.freeze({
 
 
 // ============================================================
+// UNISWAP V4 LIQUIDITY CONFIGURATION
+// ============================================================
+
+export const LIQUIDITY_CONFIG = Object.freeze({
+
+    NETWORK_CHAIN_ID: NETWORK_CONFIG.CHAIN_ID,
+
+    POOL_MANAGER:
+        "0x67366782805870060151383f4bbff9dab53e5cd6",
+
+    RESERVES_LENS:
+        "0x0000001b173C3bbF3984D417d8614E3eed34865B",
+
+    EXPECTED_POOL_ID:
+        "0x7bbe48850b54f72c3356f62ef1f2f9edde13d317649c46d6aa94a45c4b89a6aa",
+
+    REFRESH_INTERVAL: 60000,
+
+    POOL_KEY: Object.freeze({
+
+        currency0: TOKEN_CONFIG.JJS.ADDRESS,
+
+        currency1: TOKEN_CONFIG.USDT0.ADDRESS,
+
+        fee: 2500,
+
+        tickSpacing: 25,
+
+        hooks: "0x0000000000000000000000000000000000000000"
+
+    })
+
+});
+
+
+// ============================================================
 // APPLICATION CONFIGURATION
 // ============================================================
 
@@ -105,10 +135,17 @@ export const APP_SETTINGS = Object.freeze({
 // ============================================================
 
 export const APP_CONFIG = Object.freeze({
+
     NETWORK: NETWORK_CONFIG,
+
     CONTRACTS: CONTRACT_ADDRESSES,
+
     TOKENS: TOKEN_CONFIG,
+
+    LIQUIDITY: LIQUIDITY_CONFIG,
+
     SETTINGS: APP_SETTINGS
+
 });
 
 
@@ -123,7 +160,9 @@ export const APP_CONFIG = Object.freeze({
  * @returns {string|null} Registered contract address.
  */
 export function getContractAddress(contractName) {
+
     return CONTRACT_ADDRESSES[contractName] ?? null;
+
 }
 
 
@@ -134,7 +173,9 @@ export function getContractAddress(contractName) {
  * @returns {object|null} Token configuration.
  */
 export function getTokenConfig(symbol) {
+
     return TOKEN_CONFIG[symbol.toUpperCase()] ?? null;
+
 }
 
 
@@ -145,5 +186,7 @@ export function getTokenConfig(symbol) {
  * @returns {boolean} True when an address is configured.
  */
 export function hasContractAddress(contractName) {
+
     return Boolean(getContractAddress(contractName));
+
 }

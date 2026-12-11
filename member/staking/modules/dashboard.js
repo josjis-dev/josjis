@@ -23,6 +23,7 @@
  * - Contracts module handles token and staking reads.
  * - Positions module handles position discovery and summaries.
  * - Helpers module handles display formatting.
+ * - Config module provides centralized staking settings.
  * - JosJis Core manages shared blockchain RPC operations.
  *
  * IMPORTANT:
@@ -32,7 +33,7 @@
  */
 
 // ============================================================
-// IMPORT STAKING CONTRACT READS
+// 1. IMPORT STAKING CONTRACT READS
 // ============================================================
 
 import {
@@ -41,7 +42,7 @@ import {
 } from "./contracts.js";
 
 // ============================================================
-// IMPORT POSITION MANAGEMENT
+// 2. IMPORT POSITION MANAGEMENT
 // ============================================================
 
 import {
@@ -49,7 +50,7 @@ import {
 } from "./positions.js";
 
 // ============================================================
-// IMPORT HELPERS
+// 3. IMPORT HELPERS
 // ============================================================
 
 import {
@@ -58,7 +59,7 @@ import {
 } from "./helpers.js";
 
 // ============================================================
-// IMPORT CONFIGURATION
+// 4. IMPORT CENTRALIZED STAKING CONFIGURATION
 // ============================================================
 
 import {
@@ -66,7 +67,7 @@ import {
 } from "./config.js";
 
 // ============================================================
-// CREATE EMPTY DASHBOARD DATA
+// 5. CREATE EMPTY DASHBOARD DATA
 // ============================================================
 
 /**
@@ -120,7 +121,7 @@ function createEmptyDashboardData(walletAddress) {
 }
 
 // ============================================================
-// LOAD DASHBOARD OVERVIEW
+// 6. LOAD DASHBOARD OVERVIEW
 // ============================================================
 
 /**
@@ -135,7 +136,9 @@ function createEmptyDashboardData(walletAddress) {
  */
 export async function loadDashboardOverview(walletAddress) {
     if (!walletAddress) {
-        throw new Error("Wallet address is required.");
+        throw new Error(
+            "Wallet address is required."
+        );
     }
 
     const data = createEmptyDashboardData(walletAddress);
@@ -227,7 +230,7 @@ export async function loadDashboardOverview(walletAddress) {
 }
 
 // ============================================================
-// LOAD USER POSITIONS
+// 7. LOAD USER POSITIONS
 // ============================================================
 
 /**
@@ -244,7 +247,9 @@ export async function loadDashboardPositions(
     fromBlock = CONFIG.deploymentBlock
 ) {
     if (!walletAddress) {
-        throw new Error("Wallet address is required.");
+        throw new Error(
+            "Wallet address is required."
+        );
     }
 
     return getPositionSummary(
@@ -254,7 +259,7 @@ export async function loadDashboardPositions(
 }
 
 // ============================================================
-// LOAD COMPLETE DASHBOARD
+// 8. LOAD COMPLETE DASHBOARD
 // ============================================================
 
 /**
@@ -326,7 +331,7 @@ export async function loadDashboardData(
 }
 
 // ============================================================
-// RENDER DASHBOARD
+// 9. RENDER DASHBOARD
 // ============================================================
 
 /**
@@ -378,7 +383,7 @@ export function renderDashboard(elements, data) {
 }
 
 // ============================================================
-// CLEAR DASHBOARD
+// 10. CLEAR DASHBOARD
 // ============================================================
 
 /**

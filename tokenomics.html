@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,10 +14,10 @@
     <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer & Components -->
+    <!-- Shared Header, Footer and Components -->
     <script src="assets/js/header.js" defer></script>
-    <script src="assets/js/footer.js" defer></script>
-    <script src="assets/js/components.js" defer></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
 
     <style>
         .tokenomics-hero {
@@ -186,243 +187,277 @@
 
 <body>
 
-<!-- SHARED HEADER LOADED FROM header.js -->
+    <!-- SHARED HEADER LOADED FROM header.js -->
 
-<div class="tokenomics-hero">
+    <div class="tokenomics-hero">
 
-    <div class="tokenomics-tag">JOSJIS TOKEN ECONOMICS</div>
+        <div class="tokenomics-tag">JOSJIS TOKEN ECONOMICS</div>
 
-    <h1>JJS <span>Tokenomics</span></h1>
+        <h1>JJS <span>Tokenomics</span></h1>
 
-    <p>
-        Transparent token information, fixed supply,
-        and verifiable smart contract details.
-    </p>
-
-</div>
-
-<main>
-
-    <section class="tokenomics-section">
-
-        <h2>Token Overview</h2>
-
-        <div class="tokenomics-grid">
-
-            <div class="tokenomics-card">
-                <h3>Token Name</h3>
-                <div class="tokenomics-value">JosJis</div>
-                <div class="tokenomics-description">Official token name</div>
-            </div>
-
-            <div class="tokenomics-card">
-                <h3>Token Symbol</h3>
-                <div class="tokenomics-value">JJS</div>
-                <div class="tokenomics-description">Official ticker symbol</div>
-            </div>
-
-            <div class="tokenomics-card">
-                <h3>Blockchain</h3>
-                <div class="tokenomics-value">Polygon</div>
-                <div class="tokenomics-description">Polygon PoS Network</div>
-            </div>
-
-            <div class="tokenomics-card">
-                <h3>Token Standard</h3>
-                <div class="tokenomics-value">ERC-20</div>
-                <div class="tokenomics-description">Fungible token standard</div>
-            </div>
-
-            <div class="tokenomics-card">
-                <h3>Decimals</h3>
-                <div class="tokenomics-value">18</div>
-                <div class="tokenomics-description">Token decimal precision</div>
-            </div>
-
-            <div class="tokenomics-card">
-                <h3>Supply Model</h3>
-                <div class="tokenomics-value">Fixed</div>
-                <div class="tokenomics-description">No additional minting function</div>
-            </div>
-
-        </div>
-
-    </section>
-
-    <section class="tokenomics-section">
-
-        <h2>Total Supply</h2>
-
-        <div class="tokenomics-supply-box">
-
-            <div class="tokenomics-description">
-                TOTAL FIXED SUPPLY
-            </div>
-
-            <div class="tokenomics-supply-number">
-                10,000,000,000,000,000,000,000,000
-            </div>
-
-            <p>
-                10²⁵ JJS · 10 Septillion JJS
-            </p>
-
-        </div>
-
-        <p style="margin-top:20px;">
-            The official JosJis token contract creates its
-            initial supply during deployment. The contract
-            does not include a public mint function for
-            creating additional JJS tokens.
+        <p>
+            Transparent token information, fixed supply,
+            and verifiable smart contract details.
         </p>
 
-    </section>
+    </div>
 
-    <section class="tokenomics-section">
+    <main>
 
-        <h2>Supply Characteristics</h2>
+        <!-- TOKEN OVERVIEW -->
+        <section class="tokenomics-section">
 
-        <div class="tokenomics-grid">
+            <h2>Token Overview</h2>
 
-            <div class="tokenomics-card">
-                <h3>Fixed Initial Supply</h3>
+            <div class="tokenomics-grid">
+
+                <div class="tokenomics-card">
+                    <h3>Token Name</h3>
+                    <div class="tokenomics-value">JosJis</div>
+                    <div class="tokenomics-description">Official token name</div>
+                </div>
+
+                <div class="tokenomics-card">
+                    <h3>Token Symbol</h3>
+                    <div class="tokenomics-value">JJS</div>
+                    <div class="tokenomics-description">Official ticker symbol</div>
+                </div>
+
+                <div class="tokenomics-card">
+                    <h3>Blockchain</h3>
+                    <div class="tokenomics-value">Polygon</div>
+                    <div class="tokenomics-description">Polygon PoS Network</div>
+                </div>
+
+                <div class="tokenomics-card">
+                    <h3>Token Standard</h3>
+                    <div class="tokenomics-value">ERC-20</div>
+                    <div class="tokenomics-description">Fungible token standard</div>
+                </div>
+
+                <div class="tokenomics-card">
+                    <h3>Decimals</h3>
+                    <div class="tokenomics-value">18</div>
+                    <div class="tokenomics-description">Token decimal precision</div>
+                </div>
+
+                <div class="tokenomics-card">
+                    <h3>Supply Model</h3>
+                    <div class="tokenomics-value">Fixed</div>
+                    <div class="tokenomics-description">No additional minting function</div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- TOTAL SUPPLY -->
+        <section class="tokenomics-section">
+
+            <h2>Total Supply</h2>
+
+            <div class="tokenomics-supply-box">
+
+                <div class="tokenomics-description">
+                    TOTAL FIXED SUPPLY
+                </div>
+
+                <div class="tokenomics-supply-number">
+                    10,000,000,000,000,000,000,000,000
+                </div>
+
                 <p>
-                    The official Polygon JJS contract has
-                    an initial supply of 10²⁵ JJS.
+                    10²⁵ JJS · 10 Septillion JJS
                 </p>
+
             </div>
-
-            <div class="tokenomics-card">
-                <h3>No Additional Minting</h3>
-                <p>
-                    The official contract has no function
-                    that allows additional JJS to be minted.
-                </p>
-            </div>
-
-            <div class="tokenomics-card">
-                <h3>No Burn Function</h3>
-                <p>
-                    The official contract does not include
-                    a dedicated token-burning function.
-                </p>
-            </div>
-
-        </div>
-
-    </section>
-
-    <section class="tokenomics-section">
-
-        <h2>Official Contract</h2>
-
-        <div class="tokenomics-contract-box">
-
-            <p>
-                Always verify the token contract address
-                before interacting with JJS.
-            </p>
-
-            <div class="tokenomics-contract-address" id="contractAddress">
-                0x52C8Ff13ada1431376b3E77E8219b644805122dF
-            </div>
-
-            <button
-                class="tokenomics-copy-btn"
-                type="button"
-                onclick="copyAddress()"
-            >
-                Copy Contract Address
-            </button>
 
             <p style="margin-top:20px;">
-                <a
-                    class="tokenomics-explorer"
-                    href="https://polygonscan.com/token/0x52C8Ff13ada1431376b3E77E8219b644805122dF"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    View JJS on PolygonScan ↗
-                </a>
+                The official JosJis token contract creates its
+                initial supply during deployment. The contract
+                does not include a public mint function for
+                creating additional JJS tokens.
             </p>
 
-        </div>
+        </section>
 
-    </section>
+        <!-- SUPPLY CHARACTERISTICS -->
+        <section class="tokenomics-section">
 
-    <section class="tokenomics-section">
+            <h2>Supply Characteristics</h2>
 
-        <h2>Token Utility</h2>
+            <div class="tokenomics-grid">
 
-        <p>
-            JJS is intended to support the development
-            of the JosJis ecosystem and its future
-            blockchain-based applications.
-        </p>
+                <div class="tokenomics-card">
+                    <h3>Fixed Initial Supply</h3>
+                    <p>
+                        The official Polygon JJS contract has
+                        an initial supply of 10²⁵ JJS.
+                    </p>
+                </div>
 
-        <p>
-            Potential utility areas include digital
-            services, community participation,
-            ecosystem access, and other practical
-            applications as they are developed.
-        </p>
+                <div class="tokenomics-card">
+                    <h3>No Additional Minting</h3>
+                    <p>
+                        The official contract has no function
+                        that allows additional JJS to be minted.
+                    </p>
+                </div>
 
-        <p>
-            Explore the <a class="tokenomics-explorer" href="utility.html">
-            Utility</a> page for more information.
-        </p>
+                <div class="tokenomics-card">
+                    <h3>No Burn Function</h3>
+                    <p>
+                        The official contract does not include
+                        a dedicated token-burning function.
+                    </p>
+                </div>
 
-    </section>
+            </div>
 
-    <section class="tokenomics-section">
+        </section>
 
-        <h2>Important Information</h2>
+        <!-- OFFICIAL CONTRACT -->
+        <section class="tokenomics-section">
 
-        <div class="tokenomics-notice">
-            Token supply information refers to the official
-            Polygon JJS contract listed on this page.
-            Any future wrapped tokens deployed on other
-            networks are separate contracts and must be
-            evaluated independently.
+            <h2>Official Contract</h2>
 
-            Tokenomics information does not represent a
-            promise of price appreciation, profit, or
-            financial returns.
-        </div>
+            <div class="tokenomics-contract-box">
 
-    </section>
+                <p>
+                    Always verify the token contract address
+                    before interacting with JJS.
+                </p>
 
-</main>
+                <div
+                    class="tokenomics-contract-address"
+                    id="contractAddress"
+                >
+                    Loading contract address...
+                </div>
 
-<!-- SHARED FOOTER LOADED FROM footer.js -->
+                <button
+                    class="tokenomics-copy-btn"
+                    id="copyContractButton"
+                    type="button"
+                >
+                    Copy Contract Address
+                </button>
 
-<script>
-    async function copyAddress() {
-        const address =
-            document.getElementById("contractAddress").innerText.trim();
+                <p style="margin-top:20px;">
+                    <a
+                        class="tokenomics-explorer"
+                        id="polygonScanLink"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        View JJS on PolygonScan ↗
+                    </a>
+                </p>
 
-        try {
-            await navigator.clipboard.writeText(address);
+            </div>
 
-            if (typeof showJJSAlert === "function") {
-                showJJSAlert(
-                    "JJS Contract Address copied successfully!",
-                    "success"
-                );
+        </section>
+
+        <!-- TOKEN UTILITY -->
+        <section class="tokenomics-section">
+
+            <h2>Token Utility</h2>
+
+            <p>
+                JJS is intended to support the development
+                of the JosJis ecosystem and its future
+                blockchain-based applications.
+            </p>
+
+            <p>
+                Potential utility areas include digital
+                services, community participation,
+                ecosystem access, and other practical
+                applications as they are developed.
+            </p>
+
+            <p>
+                Explore the
+                <a class="tokenomics-explorer" href="utility.html">
+                    Utility
+                </a>
+                page for more information.
+            </p>
+
+        </section>
+
+        <!-- IMPORTANT INFORMATION -->
+        <section class="tokenomics-section">
+
+            <h2>Important Information</h2>
+
+            <div class="tokenomics-notice">
+                Token supply information refers to the official
+                Polygon JJS contract listed on this page.
+                Any future wrapped tokens deployed on other
+                networks are separate contracts and must be
+                evaluated independently.
+
+                Tokenomics information does not represent a
+                promise of price appreciation, profit, or
+                financial returns.
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- SHARED FOOTER LOADED FROM footer.js -->
+
+    <script type="module">
+        import { CONTRACT_ADDRESSES } from "./assets/js/config/app-config.js";
+
+        // Initialize the official JJS contract information.
+        const jjsContract = CONTRACT_ADDRESSES.JJS_TOKEN;
+
+        const contractAddressElement =
+            document.getElementById("contractAddress");
+
+        const polygonScanLink =
+            document.getElementById("polygonScanLink");
+
+        const copyContractButton =
+            document.getElementById("copyContractButton");
+
+        contractAddressElement.textContent = jjsContract;
+
+        polygonScanLink.href =
+            `https://polygonscan.com/token/${jjsContract}`;
+
+        // Copy the official JJS contract address.
+        copyContractButton.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(jjsContract);
+
+                if (typeof window.showJJSAlert === "function") {
+                    window.showJJSAlert(
+                        "JJS Contract Address copied successfully!",
+                        "success"
+                    );
+                } else {
+                    alert("JJS Contract Address copied successfully!");
+                }
+
+            } catch (error) {
+                console.error("Copy contract error:", error);
+
+                if (typeof window.showJJSAlert === "function") {
+                    window.showJJSAlert(
+                        "Copy failed. Please copy the address manually.",
+                        "error"
+                    );
+                } else {
+                    alert("Copy failed. Please copy the address manually.");
+                }
             }
-
-        } catch (error) {
-            console.error("Copy contract error:", error);
-
-            if (typeof showJJSAlert === "function") {
-                showJJSAlert(
-                    "Copy failed. Please copy the address manually.",
-                    "error"
-                );
-            }
-        }
-    }
-</script>
+        });
+    </script>
 
 </body>
 </html>

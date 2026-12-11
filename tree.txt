@@ -38,6 +38,8 @@
 ├── buy-jjs.html
 ├── community-builders.html
 ├── community-lp.html
+├── config
+│   └── app-config.json
 ├── contact.html
 ├── core-test.html
 ├── crypto-donations.html
@@ -83,4 +85,4 @@
     ├── README.md
     └── web3-config.js
 
-15 directories, 69 files
+16 directories, 70 files

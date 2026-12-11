@@ -5,7 +5,6 @@
  * MODULE: TRANSACTION MANAGER
  * FILE: assets/js/core/transaction-manager.js
  * NETWORK: Polygon Mainnet
- * LIBRARY: Ethers.js 6.15.0
  * ============================================================
  *
  * PURPOSE:
@@ -23,12 +22,11 @@
  * - Generate PolygonScan URLs.
  * - Diagnose wallet signer connectivity.
  *
- * ARCHITECTURE:
- * - AppKit manages wallet connectivity.
- * - BrowserProvider adapts the wallet provider.
- * - WalletSigner authorizes transactions.
- * - RPC Manager handles read-only blockchain operations.
- * - Contract Registry provides addresses, ABI, and decimals.
+ * CONFIGURATION:
+ * - Ethers dependency: Central App Configuration.
+ * - Network information: Contract Registry.
+ * - Wallet connection: Wallet Manager.
+ * - Read-only RPC: RPC Manager.
  *
  * SECURITY:
  * - Validate wallet and recipient addresses.
@@ -39,20 +37,40 @@
  */
 
 // ============================================================
-// 1. IMPORT EXTERNAL DEPENDENCIES
+// 1. CENTRAL CONFIGURATION
 // ============================================================
 
 import {
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+await configReady;
+
+const APP_CONFIG = getConfig();
+
+if (!APP_CONFIG?.dependencies?.ethers?.source) {
+    throw new Error(
+        "Ethers dependency is missing from central configuration."
+    );
+}
+
+// ============================================================
+// 2. EXTERNAL DEPENDENCIES
+// ============================================================
+
+const {
     Contract,
     BrowserProvider,
     parseUnits,
     formatUnits,
-    getAddress as ethersGetAddress
-} from "https://esm.sh/ethers@6.15.0";
-
+    getAddress: ethersGetAddress
+} = await import(
+    APP_CONFIG.dependencies.ethers.source
+);
 
 // ============================================================
-// 2. IMPORT CONTRACT REGISTRY
+// 3. IMPORT CONTRACT REGISTRY
 // ============================================================
 
 import {
@@ -62,9 +80,8 @@ import {
     NATIVE_TOKEN
 } from "./contract-registry.js";
 
-
 // ============================================================
-// 3. IMPORT WALLET MANAGER
+// 4. IMPORT WALLET MANAGER
 // ============================================================
 
 import {
@@ -72,27 +89,24 @@ import {
     getChainId
 } from "./wallet-manager.js";
 
-
 // ============================================================
-// 4. IMPORT RPC MANAGER
+// 5. IMPORT RPC MANAGER
 // ============================================================
 
 import {
     rpcRequest
 } from "./rpc-manager.js";
 
-
 // ============================================================
-// 5. IMPORT SHARED APPKIT INSTANCE
+// 6. IMPORT SHARED APPKIT INSTANCE
 // ============================================================
 
 import {
     modal
 } from "../../../web3/web3-config.js";
 
-
 // ============================================================
-// 6. PROVIDER CONFIGURATION
+// 7. PROVIDER CONFIGURATION
 // ============================================================
 
 /**
@@ -128,9 +142,8 @@ const ADAPTER_MARKER = Symbol.for(
     "JOSJIS_CORE_EIP1193_ADAPTER"
 );
 
-
 // ============================================================
-// 7. WALLET VALIDATION
+// 8. WALLET VALIDATION
 // ============================================================
 
 /**
@@ -143,12 +156,12 @@ function validateWallet() {
     const address = getAddress();
 
     if (!address) {
-        throw new Error("Wallet belum terhubung.");
+        throw new Error("Wallet is not connected.");
     }
 
     if (Number(getChainId()) !== NETWORK.CHAIN_ID) {
         throw new Error(
-            "Silakan gunakan jaringan Polygon Mainnet."
+            "Please switch to Polygon Mainnet."
         );
     }
 
@@ -156,9 +169,8 @@ function validateWallet() {
 
 }
 
-
 // ============================================================
-// 8. ADDRESS VALIDATION
+// 9. ADDRESS VALIDATION
 // ============================================================
 
 /**
@@ -175,7 +187,7 @@ function validateAddress(address) {
     ) {
 
         throw new Error(
-            "Alamat wallet tidak valid."
+            "Invalid wallet address."
         );
 
     }
@@ -187,16 +199,15 @@ function validateAddress(address) {
     } catch {
 
         throw new Error(
-            "Alamat wallet tidak valid."
+            "Invalid wallet address."
         );
 
     }
 
 }
 
-
 // ============================================================
-// 9. PROVIDER DETECTION
+// 10. PROVIDER DETECTION
 // ============================================================
 
 /**
@@ -215,9 +226,8 @@ function isUniversalProvider(provider) {
 
 }
 
-
 // ============================================================
-// 10. CREATE PROVIDER ADAPTER
+// 11. CREATE PROVIDER ADAPTER
 // ============================================================
 
 /**
@@ -236,7 +246,7 @@ function createProviderAdapter(provider) {
     ) {
 
         throw new Error(
-            "Wallet provider tidak valid."
+            "Invalid wallet provider."
         );
 
     }
@@ -269,7 +279,7 @@ function createProviderAdapter(provider) {
             ) {
 
                 throw new Error(
-                    "JSON-RPC request tidak valid."
+                    "Invalid JSON-RPC request."
                 );
 
             }
@@ -359,9 +369,8 @@ function createProviderAdapter(provider) {
 
 }
 
-
 // ============================================================
-// 11. SET WALLET PROVIDER
+// 12. SET WALLET PROVIDER
 // ============================================================
 
 /**
@@ -402,9 +411,8 @@ export function setWalletProvider(provider) {
 
 }
 
-
 // ============================================================
-// 12. GET WALLET PROVIDER
+// 13. GET WALLET PROVIDER
 // ============================================================
 
 /**
@@ -418,9 +426,8 @@ export function getWalletProvider() {
 
 }
 
-
 // ============================================================
-// 13. CLEAR WALLET SESSION
+// 14. CLEAR WALLET SESSION
 // ============================================================
 
 /**
@@ -442,9 +449,8 @@ export function clearWalletSession() {
 
 }
 
-
 // ============================================================
-// 14. FIND WALLET PROVIDER
+// 15. FIND WALLET PROVIDER
 // ============================================================
 
 /**
@@ -537,14 +543,13 @@ async function findWalletProvider() {
     }
 
     throw new Error(
-        "Provider transaksi tidak tersedia. Hubungkan wallet melalui AppKit."
+        "Transaction provider is unavailable. Connect your wallet through AppKit."
     );
 
 }
 
-
 // ============================================================
-// 15. GET BROWSER PROVIDER
+// 16. GET BROWSER PROVIDER
 // ============================================================
 
 /**
@@ -569,9 +574,8 @@ export async function getBrowserProvider() {
 
 }
 
-
 // ============================================================
-// 16. GET WALLET SIGNER
+// 17. GET WALLET SIGNER
 // ============================================================
 
 /**
@@ -601,7 +605,7 @@ export async function getWalletSigner() {
         clearWalletSession();
 
         throw new Error(
-            "Provider wallet tidak menggunakan Polygon Mainnet."
+            "Wallet provider is not connected to Polygon Mainnet."
         );
 
     }
@@ -622,7 +626,7 @@ export async function getWalletSigner() {
         clearWalletSession();
 
         throw new Error(
-            "Akun wallet tidak tersedia."
+            "Wallet account is unavailable."
         );
 
     }
@@ -635,7 +639,7 @@ export async function getWalletSigner() {
         clearWalletSession();
 
         throw new Error(
-            "Alamat wallet berbeda dengan akun AppKit."
+            "Wallet address does not match the active AppKit account."
         );
 
     }
@@ -669,7 +673,7 @@ export async function getWalletSigner() {
         clearWalletSession();
 
         throw new Error(
-            "Signer tidak cocok dengan alamat wallet aktif."
+            "Signer does not match the active wallet address."
         );
 
     }
@@ -678,9 +682,8 @@ export async function getWalletSigner() {
 
 }
 
-
 // ============================================================
-// 17. GET SIGNER SESSION
+// 18. GET SIGNER SESSION
 // ============================================================
 
 /**
@@ -706,9 +709,8 @@ export async function getSignerSession() {
 
 }
 
-
 // ============================================================
-// 18. GET WRITABLE ERC20 CONTRACT
+// 19. GET WRITABLE ERC20 CONTRACT
 // ============================================================
 
 /**
@@ -727,7 +729,7 @@ async function getWritableToken(tokenName) {
     ) {
 
         throw new Error(
-            "Token ERC20 tidak terdaftar."
+            "ERC20 token is not registered."
         );
 
     }
@@ -742,9 +744,8 @@ async function getWritableToken(tokenName) {
 
 }
 
-
 // ============================================================
-// 19. PARSE TOKEN AMOUNT
+// 20. PARSE TOKEN AMOUNT
 // ============================================================
 
 /**
@@ -766,7 +767,7 @@ function parseTokenAmount(tokenName, amount) {
     ) {
 
         throw new Error(
-            "Token ERC20 tidak terdaftar."
+            "ERC20 token is not registered."
         );
 
     }
@@ -777,7 +778,7 @@ function parseTokenAmount(tokenName, amount) {
     ) {
 
         throw new Error(
-            "Jumlah token tidak tersedia."
+            "Token amount is unavailable."
         );
 
     }
@@ -789,7 +790,7 @@ function parseTokenAmount(tokenName, amount) {
     ) {
 
         throw new Error(
-            "Format jumlah token tidak valid."
+            "Invalid token amount format."
         );
 
     }
@@ -802,7 +803,7 @@ function parseTokenAmount(tokenName, amount) {
     if (value <= 0n) {
 
         throw new Error(
-            "Jumlah token harus lebih dari nol."
+            "Token amount must be greater than zero."
         );
 
     }
@@ -811,9 +812,8 @@ function parseTokenAmount(tokenName, amount) {
 
 }
 
-
 // ============================================================
-// 20. PARSE NATIVE POL AMOUNT
+// 21. PARSE NATIVE POL AMOUNT
 // ============================================================
 
 /**
@@ -830,7 +830,7 @@ function parseNativeAmount(amount) {
     ) {
 
         throw new Error(
-            "Jumlah POL tidak tersedia."
+            "POL amount is unavailable."
         );
 
     }
@@ -842,7 +842,7 @@ function parseNativeAmount(amount) {
     ) {
 
         throw new Error(
-            "Format jumlah POL tidak valid."
+            "Invalid POL amount format."
         );
 
     }
@@ -855,7 +855,7 @@ function parseNativeAmount(amount) {
     if (value <= 0n) {
 
         throw new Error(
-            "Jumlah POL harus lebih dari nol."
+            "POL amount must be greater than zero."
         );
 
     }
@@ -864,9 +864,8 @@ function parseNativeAmount(amount) {
 
 }
 
-
 // ============================================================
-// 21. TRANSFER ERC20 TOKEN
+// 22. TRANSFER ERC20 TOKEN
 // ============================================================
 
 /**
@@ -909,9 +908,8 @@ export async function transferToken(
 
 }
 
-
 // ============================================================
-// 22. TRANSFER NATIVE POL
+// 23. TRANSFER NATIVE POL
 // ============================================================
 
 /**
@@ -952,9 +950,8 @@ export async function transferNative(
 
 }
 
-
 // ============================================================
-// 23. APPROVE ERC20 TOKEN
+// 24. APPROVE ERC20 TOKEN
 // ============================================================
 
 /**
@@ -997,9 +994,8 @@ export async function approveToken(
 
 }
 
-
 // ============================================================
-// 24. APPROVE UNLIMITED ERC20 TOKEN
+// 25. APPROVE UNLIMITED ERC20 TOKEN
 // ============================================================
 
 /**
@@ -1007,7 +1003,7 @@ export async function approveToken(
  *
  * This operation explicitly authorizes the maximum uint256 amount.
  *
- * @param {string} tokenName - Registered ERC20 token identifier.
+ * @param {string} tokenName - Registered token identifier.
  * @param {string} spender - Authorized spender address.
  * @returns {Promise<object>} Transaction information.
  */
@@ -1040,9 +1036,8 @@ export async function approveUnlimited(
 
 }
 
-
 // ============================================================
-// 25. CHECK ERC20 ALLOWANCE
+// 26. CHECK ERC20 ALLOWANCE
 // ============================================================
 
 /**
@@ -1069,7 +1064,7 @@ export async function checkAllowance(
     ) {
 
         throw new Error(
-            "Token ERC20 tidak terdaftar."
+            "ERC20 token is not registered."
         );
 
     }
@@ -1106,9 +1101,8 @@ export async function checkAllowance(
 
 }
 
-
 // ============================================================
-// 26. WAIT FOR TRANSACTION
+// 27. WAIT FOR TRANSACTION
 // ============================================================
 
 /**
@@ -1125,7 +1119,7 @@ export async function waitForTransaction(txHash) {
     ) {
 
         throw new Error(
-            "Transaction hash tidak valid."
+            "Invalid transaction hash."
         );
 
     }
@@ -1140,7 +1134,7 @@ export async function waitForTransaction(txHash) {
     if (!receipt) {
 
         throw new Error(
-            "Receipt transaksi belum tersedia."
+            "Transaction receipt is not available yet."
         );
 
     }
@@ -1161,9 +1155,8 @@ export async function waitForTransaction(txHash) {
 
 }
 
-
 // ============================================================
-// 27. GENERATE POLYGONSCAN TRANSACTION URL
+// 28. GENERATE POLYGONSCAN TRANSACTION URL
 // ============================================================
 
 /**
@@ -1180,7 +1173,7 @@ export function getTransactionUrl(txHash) {
     ) {
 
         throw new Error(
-            "Transaction hash tidak valid."
+            "Invalid transaction hash."
         );
 
     }
@@ -1189,9 +1182,8 @@ export function getTransactionUrl(txHash) {
 
 }
 
-
 // ============================================================
-// 28. GENERATE POLYGONSCAN ADDRESS URL
+// 29. GENERATE POLYGONSCAN ADDRESS URL
 // ============================================================
 
 /**
@@ -1208,9 +1200,8 @@ export function getAddressUrl(address) {
 
 }
 
-
 // ============================================================
-// 29. DIAGNOSE WALLET SIGNER
+// 30. DIAGNOSE WALLET SIGNER
 // ============================================================
 
 /**

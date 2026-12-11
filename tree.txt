@@ -28,6 +28,8 @@
 │       │   ├── token-manager.js
 │       │   ├── transaction-manager.js
 │       │   └── wallet-manager.js
+│       ├── diagnostic
+│       │   └── system-diagnostic.js
 │       ├── footer.js
 │       ├── header.js
 │       └── my-assets.js
@@ -79,4 +81,4 @@
     ├── README.md
     └── web3-config.js
 
-13 directories, 67 files
+14 directories, 68 files

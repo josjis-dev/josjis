@@ -1,1 +1,165 @@
 
+{
+  "_comment": {
+    "project": "JOSJIS",
+    "file": "config/app-config.json",
+    "purpose": "Centralized public configuration for all JosJis applications and modules.",
+    "usedBy": [
+      "Main Website",
+      "Core Modules",
+      "Web3 Configuration",
+      "Staking Application",
+      "Liquidity Application"
+    ],
+    "rules": [
+      "Keep public configuration values in this file.",
+      "Never store private keys, seed phrases, or confidential credentials here.",
+      "Keep smart contract ABIs inside JavaScript modules.",
+      "Keys starting with underscore are documentation metadata."
+    ]
+  },
+
+  "schemaVersion": 1,
+  "configVersion": "1.0.0",
+
+  "app": {
+    "_comment": "General JosJis application information.",
+    "name": "JosJis",
+    "description": "Official JosJis Web3 Dashboard",
+    "environment": "production",
+    "tagline": "One token. One community. Many possibilities.",
+    "websiteUrl": "https://josjis-dev.github.io/josjis/",
+    "defaultChainId": 137,
+    "defaultTokenSymbol": "JJS"
+  },
+
+  "network": {
+    "_comment": "Primary blockchain network configuration.",
+    "name": "Polygon Mainnet",
+    "chainId": 137,
+    "chainHex": "0x89",
+    "rpcNetwork": "polygon",
+    "nativeCurrency": {
+      "name": "POL",
+      "symbol": "POL",
+      "decimals": 18
+    },
+    "explorer": {
+      "name": "Polygonscan",
+      "baseUrl": "https://polygonscan.com",
+      "addressUrl": "https://polygonscan.com/address/",
+      "tokenUrl": "https://polygonscan.com/token/",
+      "transactionUrl": "https://polygonscan.com/tx/"
+    }
+  },
+
+  "rpc": {
+    "_comment": "RPC endpoints and connection settings. The order defines failover priority.",
+    "timeout": 8000,
+    "endpoints": [
+      {
+        "name": "PublicNode",
+        "url": "https://polygon-bor-rpc.publicnode.com",
+        "enabled": true
+      },
+      {
+        "name": "dRPC",
+        "url": "https://polygon.drpc.org",
+        "enabled": true
+      },
+      {
+        "name": "Polygon RPC",
+        "url": "https://polygon-rpc.com",
+        "enabled": true
+      }
+    ]
+  },
+
+  "contracts": {
+    "_comment": "JosJis smart contract addresses on Polygon Mainnet.",
+    "JJS_TOKEN": "0x52C8Ff13ada1431376b3E77E8219b644805122dF",
+    "JJS_STAKING": "0x9b196084F6650bf5A1f38d2Abc0f93358Dc31382",
+    "JJS_LOCKER": null,
+    "JJS_LIQUIDITY": null
+  },
+
+  "tokens": {
+    "_comment": "Token metadata used by the JosJis ecosystem.",
+    "JJS": {
+      "name": "JosJis",
+      "symbol": "JJS",
+      "address": "0x52C8Ff13ada1431376b3E77E8219b644805122dF",
+      "decimals": 18,
+      "standard": "ERC20"
+    },
+    "USDT0": {
+      "name": "Tether USD",
+      "symbol": "USDT0",
+      "address": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+      "decimals": 6,
+      "standard": "ERC20"
+    },
+    "POL": {
+      "name": "Polygon Ecosystem Token",
+      "symbol": "POL",
+      "address": null,
+      "decimals": 18,
+      "standard": "NATIVE"
+    }
+  },
+
+  "staking": {
+    "_comment": "Staking application settings. These values are specific to the current staking deployment.",
+    "contractAddress": "0x9b196084F6650bf5A1f38d2Abc0f93358Dc31382",
+    "deploymentBlock": 98053621,
+    "autoRefresh": 15000,
+    "logChunkSize": 10000,
+    "eventScanOverlap": 12,
+    "eventScanConcurrency": 4,
+    "positionBatchSize": 5,
+    "cacheDuration": 15000,
+    "transaction": {
+      "confirmations": 1,
+      "timeout": 180000
+    }
+  },
+
+  "liquidity": {
+    "_comment": "Uniswap V4 liquidity configuration on Polygon.",
+    "chainId": 137,
+    "poolManager": "0x67366782805870060151383f4bbff9dab53e5cd6",
+    "reservesLens": "0x0000001b173C3bbF3984D417d8614E3eed34865B",
+    "expectedPoolId": "0x7bbe48850b54f72c3356f62ef1f2f9edde13d317649c46d6aa94a45c4b89a6aa",
+    "refreshInterval": 60000,
+    "poolKey": {
+      "currency0": "JJS",
+      "currency1": "USDT0",
+      "fee": 2500,
+      "tickSpacing": 25,
+      "hooks": "0x0000000000000000000000000000000000000000"
+    }
+  },
+
+  "appKit": {
+    "_comment": "Reown AppKit public project configuration.",
+    "projectId": "ea2b7e670f2c0331bca41ba7f66f0126",
+    "network": "polygon",
+    "enableReconnect": true,
+    "enableAnalytics": true,
+    "metadata": {
+      "name": "JosJis",
+      "description": "Official JosJis Web3 Dashboard",
+      "url": "https://josjis-dev.github.io/josjis/",
+      "icons": [
+        "https://josjis-dev.github.io/josjis/assets/images/josjis-logo.jpg"
+      ]
+    }
+  },
+
+  "social": {
+    "_comment": "Official JosJis social media links.",
+    "x": "https://x.com/JosJisToken",
+    "telegram": "https://t.me/josjis_token",
+    "tiktok": "https://www.tiktok.com/@josjistoken"
+  }
+}

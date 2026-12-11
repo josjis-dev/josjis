@@ -2,623 +2,623 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0c0914">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0c0914">
 
-<title>JosJis Roadmap | JJS Development</title>
+    <title>JosJis Roadmap | JJS Development</title>
 
-<meta name="description" content="Explore the JosJis development roadmap, from the Polygon token foundation to JJS staking, membership NFTs, multi-chain expansion, and future blockchain infrastructure.">
+    <meta name="description" content="Explore the JosJis development roadmap, from the Polygon token foundation to JJS staking, membership NFTs, multi-chain expansion, and future blockchain infrastructure.">
 
-<!-- Shared CSS -->
-<link rel="stylesheet" href="assets/css/style.css">
+    <!-- Shared CSS -->
+    <link rel="stylesheet" href="assets/css/style.css">
 
-<!-- Shared Header, Footer and Components -->
-<script src="assets/js/header.js" defer></script>
-<script src="assets/js/footer.js" defer></script>
-<script src="assets/js/components.js" defer></script>
+    <!-- Shared Header, Footer and Components -->
+    <script src="assets/js/header.js" defer></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
 
-<!-- Roadmap Specific CSS -->
-<style>
-html {
-    scroll-behavior: smooth;
-}
+    <!-- Roadmap Specific CSS -->
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
 
-/* HERO */
+        /* HERO */
 
-.hero .tag {
-    color: var(--purple-light);
-    letter-spacing: 3px;
-    font-size: 12px;
-    font-weight: bold;
-}
+        .hero .tag {
+            color: var(--purple-light);
+            letter-spacing: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
 
-.hero h1 {
-    line-height: 1.2;
-}
+        .hero h1 {
+            line-height: 1.2;
+        }
 
-.hero h1 span {
-    color: var(--purple-light);
-}
+        .hero h1 span {
+            color: var(--purple-light);
+        }
 
-/* MAIN CONTENT */
+        /* MAIN CONTENT */
 
-.container {
-    max-width: 1050px;
-    margin: auto;
-    padding: 55px 20px;
-}
+        .container {
+            max-width: 1050px;
+            margin: auto;
+            padding: 55px 20px;
+        }
 
-.container section {
-    margin-bottom: 55px;
-}
+        .container section {
+            margin-bottom: 55px;
+        }
 
-.heading {
-    margin-bottom: 25px;
-}
+        .heading {
+            margin-bottom: 25px;
+        }
 
-.heading h2 {
-    color: var(--purple-light);
-    font-size: 27px;
-    margin: 0 0 8px;
-}
+        .heading h2 {
+            color: var(--purple-light);
+            font-size: 27px;
+            margin: 0 0 8px;
+        }
 
-.heading p {
-    color: var(--muted);
-    margin: 0;
-}
+        .heading p {
+            color: var(--muted);
+            margin: 0;
+        }
 
-.intro {
-    color: var(--muted);
-    margin-bottom: 30px;
-}
+        .intro {
+            color: var(--muted);
+            margin-bottom: 30px;
+        }
 
-/* LEGEND */
+        /* LEGEND */
 
-.legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 30px;
-}
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
 
-.legend span {
-    font-size: 11px;
-    padding: 6px 12px;
-    border-radius: 20px;
-    background: var(--card);
-    border: 1px solid var(--border);
-}
+        .legend span {
+            font-size: 11px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background: var(--card);
+            border: 1px solid var(--border);
+        }
 
-/* TIMELINE */
+        /* TIMELINE */
 
-.timeline {
-    border-left: 2px solid var(--purple);
-    margin-left: 12px;
-    padding-left: 30px;
-}
+        .timeline {
+            border-left: 2px solid var(--purple);
+            margin-left: 12px;
+            padding-left: 30px;
+        }
 
-.phase {
-    position: relative;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    padding: 25px;
-    margin-bottom: 28px;
-}
+        .phase {
+            position: relative;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 28px;
+        }
 
-.phase::before {
-    content: "";
-    position: absolute;
-    left: -39px;
-    top: 28px;
-    width: 14px;
-    height: 14px;
-    background: var(--purple);
-    border-radius: 50%;
-    box-shadow: 0 0 15px var(--purple);
-}
+        .phase::before {
+            content: "";
+            position: absolute;
+            left: -39px;
+            top: 28px;
+            width: 14px;
+            height: 14px;
+            background: var(--purple);
+            border-radius: 50%;
+            box-shadow: 0 0 15px var(--purple);
+        }
 
-.phase.completed {
-    border-color: #347d59;
-}
+        .phase.completed {
+            border-color: #347d59;
+        }
 
-.phase.completed::before {
-    background: #64d99b;
-    box-shadow: 0 0 15px #64d99b;
-}
+        .phase.completed::before {
+            background: #64d99b;
+            box-shadow: 0 0 15px #64d99b;
+        }
 
-.phase.in-progress {
-    border-color: rgba(189, 145, 255, 0.55);
-}
+        .phase.in-progress {
+            border-color: rgba(189, 145, 255, 0.55);
+        }
 
-.phase.in-progress::before {
-    background: #bd91ff;
-    box-shadow: 0 0 15px #bd91ff;
-}
+        .phase.in-progress::before {
+            background: #bd91ff;
+            box-shadow: 0 0 15px #bd91ff;
+        }
 
-.phase h3 {
-    color: var(--purple-light);
-    font-size: 20px;
-    margin: 0 0 8px;
-}
+        .phase h3 {
+            color: var(--purple-light);
+            font-size: 20px;
+            margin: 0 0 8px;
+        }
 
-.phase p {
-    color: var(--muted);
-    font-size: 14px;
-    margin: 8px 0;
-}
+        .phase p {
+            color: var(--muted);
+            font-size: 14px;
+            margin: 8px 0;
+        }
 
-.phase ul {
-    padding-left: 20px;
-    color: #ddd;
-    font-size: 14px;
-}
+        .phase ul {
+            padding-left: 20px;
+            color: #ddd;
+            font-size: 14px;
+        }
 
-.phase li {
-    margin-bottom: 7px;
-}
+        .phase li {
+            margin-bottom: 7px;
+        }
 
-.phase-label {
-    font-size: 11px;
-    font-weight: bold;
-    letter-spacing: 1px;
-    margin-bottom: 10px;
-    display: inline-block;
-    padding: 5px 11px;
-    border-radius: 20px;
-}
+        .phase-label {
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            display: inline-block;
+            padding: 5px 11px;
+            border-radius: 20px;
+        }
 
-.done {
-    color: #83e3ad;
-    background: #173d2c;
-}
+        .done {
+            color: #83e3ad;
+            background: #173d2c;
+        }
 
-.progress {
-    color: #d9bdff;
-    background: #30243f;
-}
+        .progress {
+            color: #d9bdff;
+            background: #30243f;
+        }
 
-.planned {
-    color: #d9bdff;
-    background: #30243f;
-}
+        .planned {
+            color: #d9bdff;
+            background: #30243f;
+        }
 
-.research {
-    color: #f0d28b;
-    background: #463719;
-}
+        .research {
+            color: #f0d28b;
+            background: #463719;
+        }
 
-.longterm {
-    color: #b8c9ff;
-    background: #202c49;
-}
+        .longterm {
+            color: #b8c9ff;
+            background: #202c49;
+        }
 
-/* DEVELOPMENT CARDS */
+        /* DEVELOPMENT CARDS */
 
-.roadmap-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    padding: 25px;
-}
+        .roadmap-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 25px;
+        }
 
-.roadmap-card h3 {
-    color: var(--purple-light);
-    margin-top: 0;
-    margin-bottom: 10px;
-}
+        .roadmap-card h3 {
+            color: var(--purple-light);
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
 
-.roadmap-card p {
-    color: var(--muted);
-    font-size: 14px;
-}
+        .roadmap-card p {
+            color: var(--muted);
+            font-size: 14px;
+        }
 
-.roadmap-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 18px;
-}
+        .roadmap-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+        }
 
-/* NOTICE */
+        /* NOTICE */
 
-.notice {
-    border-left: 4px solid var(--purple);
-}
+        .notice {
+            border-left: 4px solid var(--purple);
+        }
 
-/* VISION */
+        /* VISION */
 
-.vision {
-    text-align: center;
-    padding: 40px 25px;
-    border: 1px solid var(--purple-dark);
-    border-radius: 18px;
-    background: linear-gradient(
-        135deg,
-        #241637,
-        #171222
-    );
-}
+        .vision {
+            text-align: center;
+            padding: 40px 25px;
+            border: 1px solid var(--purple-dark);
+            border-radius: 18px;
+            background: linear-gradient(
+                135deg,
+                #241637,
+                #171222
+            );
+        }
 
-.vision h2 {
-    color: var(--purple-light);
-    font-size: clamp(24px, 5vw, 34px);
-    margin-bottom: 12px;
-}
+        .vision h2 {
+            color: var(--purple-light);
+            font-size: clamp(24px, 5vw, 34px);
+            margin-bottom: 12px;
+        }
 
-.vision p {
-    color: var(--muted);
-    max-width: 700px;
-    margin: auto;
-}
+        .vision p {
+            color: var(--muted);
+            max-width: 700px;
+            margin: auto;
+        }
 
-/* MOBILE */
+        /* MOBILE */
 
-@media (max-width: 600px) {
-    .hero {
-        padding-top: 65px;
-    }
+        @media (max-width: 600px) {
+            .hero {
+                padding-top: 65px;
+            }
 
-    .heading h2 {
-        font-size: 25px;
-    }
+            .heading h2 {
+                font-size: 25px;
+            }
 
-    .timeline {
-        padding-left: 23px;
-    }
+            .timeline {
+                padding-left: 23px;
+            }
 
-    .phase {
-        padding: 20px;
-    }
+            .phase {
+                padding: 20px;
+            }
 
-    .phase::before {
-        left: -32px;
-    }
-}
-</style>
+            .phase::before {
+                left: -32px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-<!-- Shared header loaded from header.js -->
+    <!-- Shared header loaded from header.js -->
 
-<!-- HERO -->
+    <!-- HERO -->
 
-<div class="hero">
+    <div class="hero">
 
-    <div class="tag">
-        THE JOSJIS DEVELOPMENT JOURNEY
-    </div>
-
-    <h1>
-        JosJis <span>Roadmap</span>
-    </h1>
-
-    <p>
-        A gradual development journey focused on
-        building a sustainable blockchain ecosystem
-        powered by JosJis ($JJS).
-    </p>
-
-</div>
-
-<main class="container">
-
-    <!-- DEVELOPMENT DIRECTION -->
-
-    <section>
-
-        <div class="heading">
-            <h2>Our Development Direction</h2>
-            <p>Building step by step, with a long-term vision.</p>
+        <div class="tag">
+            THE JOSJIS DEVELOPMENT JOURNEY
         </div>
 
-        <p class="intro">
-            The JosJis roadmap outlines the project's
-            development direction, beginning with the
-            JJS token foundation and progressing toward
-            staking utilities, digital membership,
-            cross-chain expansion, market infrastructure,
-            and future blockchain development.
+        <h1>
+            JosJis <span>Roadmap</span>
+        </h1>
+
+        <p>
+            A gradual development journey focused on
+            building a sustainable blockchain ecosystem
+            powered by JosJis ($JJS).
         </p>
 
-        <div class="legend">
-            <span style="color:#83e3ad;">● Deployed</span>
-            <span style="color:#d9bdff;">● In Progress</span>
-            <span style="color:#f0d28b;">● Research</span>
-            <span style="color:#b8c9ff;">● Long-Term Vision</span>
-        </div>
+    </div>
 
-    </section>
+    <main class="container">
 
-    <!-- DEVELOPMENT PHASES -->
+        <!-- DEVELOPMENT DIRECTION -->
 
-    <section>
+        <section>
 
-        <div class="heading">
-            <h2>Development Phases</h2>
-            <p>The planned evolution of the JosJis ecosystem.</p>
-        </div>
-
-        <div class="timeline">
-
-            <!-- PHASE 1 -->
-
-            <div class="phase completed">
-
-                <span class="phase-label done">
-                    FOUNDATION DEPLOYED
-                </span>
-
-                <h3>Phase 1 — Token Foundation</h3>
-
-                <p>
-                    Establishing the core JosJis token
-                    and its initial blockchain presence.
-                </p>
-
-                <ul>
-                    <li>Deploy JosJis ($JJS) on Polygon.</li>
-                    <li>Establish fixed token supply.</li>
-                    <li>Verify the smart contract on PolygonScan.</li>
-                    <li>Establish official project website.</li>
-                    <li>Establish official community channels.</li>
-                </ul>
-
+            <div class="heading">
+                <h2>Our Development Direction</h2>
+                <p>Building step by step, with a long-term vision.</p>
             </div>
 
-            <!-- PHASE 2 -->
-
-            <div class="phase in-progress">
-
-                <span class="phase-label progress">
-                    IN PROGRESS
-                </span>
-
-                <h3>Phase 2 — Utility Development</h3>
-
-                <p>
-                    Building and testing practical utility
-                    features for JJS holders and community members.
-                </p>
-
-                <ul>
-                    <li>
-                        Deploy the JJS staking smart contract
-                        on Polygon.
-                        <span style="color:#83e3ad;">(Deployed)</span>
-                    </li>
-
-                    <li>
-                        Develop the JosJis staking interface
-                        and dashboard.
-                        <span style="color:#d9bdff;">(Early Access)</span>
-                    </li>
-
-                    <li>
-                        Implement wallet connection
-                        and staking position management.
-                        <span style="color:#d9bdff;">(Available for Testing)</span>
-                    </li>
-
-                    <li>
-                        Continue testing staking operations
-                        and reward tracking.
-                    </li>
-
-                    <li>
-                        Introduce utility-based staking benefits.
-                        <span style="color:#d9bdff;">(Planned)</span>
-                    </li>
-
-                    <li>
-                        Develop seven membership NFT levels.
-                        <span style="color:#d9bdff;">(Planned)</span>
-                    </li>
-                </ul>
-
-            </div>
-
-            <!-- PHASE 3 -->
-
-            <div class="phase">
-
-                <span class="phase-label planned">PLANNED</span>
-
-                <h3>Phase 3 — Multi-Chain Expansion</h3>
-
-                <p>
-                    Exploring the expansion of JJS
-                    to additional EVM-compatible networks.
-                </p>
-
-                <ul>
-                    <li>Research cross-chain architecture.</li>
-                    <li>Develop JosJis Multi-Chain Bridge.</li>
-                    <li>Explore Base integration.</li>
-                    <li>Explore BNB Chain integration.</li>
-                    <li>Explore Arbitrum integration.</li>
-                    <li>Implement cross-chain security mechanisms.</li>
-                </ul>
-
-            </div>
-
-            <!-- PHASE 4 -->
-
-            <div class="phase">
-
-                <span class="phase-label research">RESEARCH</span>
-
-                <h3>Phase 4 — JGPS Development</h3>
-
-                <p>
-                    Researching a global reference system
-                    for JJS market information.
-                </p>
-
-                <ul>
-                    <li>Design JJS Global Price System (JGPS).</li>
-                    <li>Explore market data aggregation.</li>
-                    <li>Research price reference methodology.</li>
-                    <li>Explore multi-market data monitoring.</li>
-                    <li>Develop safeguards for outdated market data.</li>
-                </ul>
-
-            </div>
-
-            <!-- PHASE 5 -->
-
-            <div class="phase">
-
-                <span class="phase-label longterm">
-                    LONG-TERM DEVELOPMENT
-                </span>
-
-                <h3>Phase 5 — DeFi Infrastructure</h3>
-
-                <p>
-                    Exploring additional decentralized
-                    applications and blockchain services
-                    within the JosJis ecosystem.
-                </p>
-
-                <ul>
-                    <li>Research decentralized applications.</li>
-                    <li>Explore additional JJS utility services.</li>
-                    <li>Study blockchain infrastructure.</li>
-                    <li>Evaluate security and scalability requirements.</li>
-                </ul>
-
-            </div>
-
-            <!-- PHASE 6 -->
-
-            <div class="phase">
-
-                <span class="phase-label longterm">
-                    LONG-TERM VISION
-                </span>
-
-                <h3>Phase 6 — JosJis Network</h3>
-
-                <p>
-                    Exploring the possibility of building
-                    an independent JosJis blockchain network.
-                </p>
-
-                <ul>
-                    <li>Research EVM-compatible network architecture.</li>
-                    <li>Study validator and consensus mechanisms.</li>
-                    <li>Explore network economics and infrastructure.</li>
-                    <li>Evaluate the feasibility of an independent network.</li>
-                </ul>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- DEVELOPMENT PRINCIPLES -->
-
-    <section>
-
-        <div class="heading">
-            <h2>Our Development Principles</h2>
-            <p>How we approach the growth of JosJis.</p>
-        </div>
-
-        <div class="roadmap-grid">
-
-            <div class="roadmap-card">
-                <h3>Transparency</h3>
-                <p>
-                    Communicating project progress and
-                    development status clearly.
-                </p>
-            </div>
-
-            <div class="roadmap-card">
-                <h3>Security First</h3>
-                <p>
-                    Prioritizing testing, smart contract
-                    security, and responsible implementation.
-                </p>
-            </div>
-
-            <div class="roadmap-card">
-                <h3>Gradual Development</h3>
-                <p>
-                    Building and testing each component
-                    before expanding into more complex systems.
-                </p>
-            </div>
-
-            <div class="roadmap-card">
-                <h3>Community Participation</h3>
-                <p>
-                    Encouraging community feedback and
-                    participation throughout development.
-                </p>
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- ROADMAP DISCLAIMER -->
-
-    <section>
-
-        <div class="roadmap-card notice">
-
-            <h3>Roadmap Disclaimer</h3>
-
-            <p>
-                This roadmap represents the development
-                direction and long-term vision of JosJis.
-                Planned features and future infrastructure
-                are not necessarily available or operational.
+            <p class="intro">
+                The JosJis roadmap outlines the project's
+                development direction, beginning with the
+                JJS token foundation and progressing toward
+                staking utilities, digital membership,
+                cross-chain expansion, market infrastructure,
+                and future blockchain development.
             </p>
 
-            <p>
-                Development priorities, technical designs,
-                and timelines may change based on testing,
-                resources, security considerations,
-                and project progress.
-            </p>
+            <div class="legend">
+                <span style="color:#83e3ad;">● Deployed</span>
+                <span style="color:#d9bdff;">● In Progress</span>
+                <span style="color:#f0d28b;">● Research</span>
+                <span style="color:#b8c9ff;">● Long-Term Vision</span>
+            </div>
 
-            <p>
-                No specific launch dates or financial
-                returns are guaranteed.
-            </p>
+        </section>
 
-        </div>
+        <!-- DEVELOPMENT PHASES -->
 
-    </section>
+        <section>
 
-    <!-- PROJECT VISION -->
+            <div class="heading">
+                <h2>Development Phases</h2>
+                <p>The planned evolution of the JosJis ecosystem.</p>
+            </div>
 
-    <section>
+            <div class="timeline">
 
-        <div class="vision">
+                <!-- PHASE 1 -->
 
-            <h2>Building the Future of JosJis</h2>
+                <div class="phase completed">
 
-            <p>
-                From a single Polygon token to a connected
-                blockchain ecosystem, JosJis aims to grow
-                through learning, innovation, transparency,
-                and community participation.
-            </p>
+                    <span class="phase-label done">
+                        FOUNDATION DEPLOYED
+                    </span>
 
-        </div>
+                    <h3>Phase 1 — Token Foundation</h3>
 
-    </section>
+                    <p>
+                        Establishing the core JosJis token
+                        and its initial blockchain presence.
+                    </p>
 
-</main>
+                    <ul>
+                        <li>Deploy JosJis ($JJS) on Polygon.</li>
+                        <li>Establish fixed token supply.</li>
+                        <li>Verify the smart contract on PolygonScan.</li>
+                        <li>Establish official project website.</li>
+                        <li>Establish official community channels.</li>
+                    </ul>
 
-<!-- Shared footer loaded from footer.js -->
+                </div>
+
+                <!-- PHASE 2 -->
+
+                <div class="phase in-progress">
+
+                    <span class="phase-label progress">
+                        IN PROGRESS
+                    </span>
+
+                    <h3>Phase 2 — Utility Development</h3>
+
+                    <p>
+                        Building and testing practical utility
+                        features for JJS holders and community members.
+                    </p>
+
+                    <ul>
+                        <li>
+                            Deploy the JJS staking smart contract
+                            on Polygon.
+                            <span style="color:#83e3ad;">(Deployed)</span>
+                        </li>
+
+                        <li>
+                            Develop the JosJis staking interface
+                            and dashboard.
+                            <span style="color:#d9bdff;">(Early Access)</span>
+                        </li>
+
+                        <li>
+                            Implement wallet connection
+                            and staking position management.
+                            <span style="color:#d9bdff;">(Available for Testing)</span>
+                        </li>
+
+                        <li>
+                            Continue testing staking operations
+                            and reward tracking.
+                        </li>
+
+                        <li>
+                            Introduce utility-based staking benefits.
+                            <span style="color:#d9bdff;">(Planned)</span>
+                        </li>
+
+                        <li>
+                            Develop seven membership NFT levels.
+                            <span style="color:#d9bdff;">(Planned)</span>
+                        </li>
+                    </ul>
+
+                </div>
+
+                <!-- PHASE 3 -->
+
+                <div class="phase">
+
+                    <span class="phase-label planned">PLANNED</span>
+
+                    <h3>Phase 3 — Multi-Chain Expansion</h3>
+
+                    <p>
+                        Exploring the expansion of JJS
+                        to additional EVM-compatible networks.
+                    </p>
+
+                    <ul>
+                        <li>Research cross-chain architecture.</li>
+                        <li>Develop JosJis Multi-Chain Bridge.</li>
+                        <li>Explore Base integration.</li>
+                        <li>Explore BNB Chain integration.</li>
+                        <li>Explore Arbitrum integration.</li>
+                        <li>Implement cross-chain security mechanisms.</li>
+                    </ul>
+
+                </div>
+
+                <!-- PHASE 4 -->
+
+                <div class="phase">
+
+                    <span class="phase-label research">RESEARCH</span>
+
+                    <h3>Phase 4 — JGPS Development</h3>
+
+                    <p>
+                        Researching a global reference system
+                        for JJS market information.
+                    </p>
+
+                    <ul>
+                        <li>Design JJS Global Price System (JGPS).</li>
+                        <li>Explore market data aggregation.</li>
+                        <li>Research price reference methodology.</li>
+                        <li>Explore multi-market data monitoring.</li>
+                        <li>Develop safeguards for outdated market data.</li>
+                    </ul>
+
+                </div>
+
+                <!-- PHASE 5 -->
+
+                <div class="phase">
+
+                    <span class="phase-label longterm">
+                        LONG-TERM DEVELOPMENT
+                    </span>
+
+                    <h3>Phase 5 — DeFi Infrastructure</h3>
+
+                    <p>
+                        Exploring additional decentralized
+                        applications and blockchain services
+                        within the JosJis ecosystem.
+                    </p>
+
+                    <ul>
+                        <li>Research decentralized applications.</li>
+                        <li>Explore additional JJS utility services.</li>
+                        <li>Study blockchain infrastructure.</li>
+                        <li>Evaluate security and scalability requirements.</li>
+                    </ul>
+
+                </div>
+
+                <!-- PHASE 6 -->
+
+                <div class="phase">
+
+                    <span class="phase-label longterm">
+                        LONG-TERM VISION
+                    </span>
+
+                    <h3>Phase 6 — JosJis Network</h3>
+
+                    <p>
+                        Exploring the possibility of building
+                        an independent JosJis blockchain network.
+                    </p>
+
+                    <ul>
+                        <li>Research EVM-compatible network architecture.</li>
+                        <li>Study validator and consensus mechanisms.</li>
+                        <li>Explore network economics and infrastructure.</li>
+                        <li>Evaluate the feasibility of an independent network.</li>
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- DEVELOPMENT PRINCIPLES -->
+
+        <section>
+
+            <div class="heading">
+                <h2>Our Development Principles</h2>
+                <p>How we approach the growth of JosJis.</p>
+            </div>
+
+            <div class="roadmap-grid">
+
+                <div class="roadmap-card">
+                    <h3>Transparency</h3>
+                    <p>
+                        Communicating project progress and
+                        development status clearly.
+                    </p>
+                </div>
+
+                <div class="roadmap-card">
+                    <h3>Security First</h3>
+                    <p>
+                        Prioritizing testing, smart contract
+                        security, and responsible implementation.
+                    </p>
+                </div>
+
+                <div class="roadmap-card">
+                    <h3>Gradual Development</h3>
+                    <p>
+                        Building and testing each component
+                        before expanding into more complex systems.
+                    </p>
+                </div>
+
+                <div class="roadmap-card">
+                    <h3>Community Participation</h3>
+                    <p>
+                        Encouraging community feedback and
+                        participation throughout development.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ROADMAP DISCLAIMER -->
+
+        <section>
+
+            <div class="roadmap-card notice">
+
+                <h3>Roadmap Disclaimer</h3>
+
+                <p>
+                    This roadmap represents the development
+                    direction and long-term vision of JosJis.
+                    Planned features and future infrastructure
+                    are not necessarily available or operational.
+                </p>
+
+                <p>
+                    Development priorities, technical designs,
+                    and timelines may change based on testing,
+                    resources, security considerations,
+                    and project progress.
+                </p>
+
+                <p>
+                    No specific launch dates or financial
+                    returns are guaranteed.
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- PROJECT VISION -->
+
+        <section>
+
+            <div class="vision">
+
+                <h2>Building the Future of JosJis</h2>
+
+                <p>
+                    From a single Polygon token to a connected
+                    blockchain ecosystem, JosJis aims to grow
+                    through learning, innovation, transparency,
+                    and community participation.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Shared footer loaded from footer.js -->
 
 </body>
 </html>

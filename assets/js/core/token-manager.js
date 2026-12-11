@@ -6,8 +6,8 @@
  * Network: Polygon Mainnet
  *
  * PURPOSE:
- * Provides read-only access to ERC20 tokens and the native POL asset
- * on the Polygon network.
+ * Provides read-only access to registered ERC20 tokens
+ * and the native POL asset.
  *
  * RESPONSIBILITIES:
  * - Create ERC20 contract instances.
@@ -19,21 +19,15 @@
  * - Retrieve ERC20 spending allowances.
  *
  * RPC HANDLING:
- * All blockchain read operations are executed through rpcRequest().
+ * All blockchain read operations use rpcRequest().
  * The RPC Manager handles provider selection and failover.
  *
- * DEPENDENCIES:
- * - ethers.js: Contract and formatUnits.
- * - contract-registry.js: Token addresses, ABIs, and native metadata.
- * - rpc-manager.js: Managed RPC requests.
- *
  * ARCHITECTURE:
- * Token configuration is obtained through Contract Registry.
- * Contract Registry consumes the centralized app-config.js.
+ * Token addresses, symbols, and decimals are obtained
+ * from the centralized Contract Registry.
  *
  * IMPORTANT:
  * This module performs read-only blockchain operations.
- * It does not send transactions or modify blockchain state.
  */
 
 // ============================================================
@@ -50,52 +44,31 @@ import {
 // 2. CORE DEPENDENCIES
 // ============================================================
 
-/**
- * Imports centralized contract and token information.
- *
- * CONTRACTS:
- * Registered ERC20 token configurations.
- *
- * ABIS:
- * Shared smart contract ABI definitions.
- *
- * NATIVE_TOKEN:
- * Native Polygon POL metadata.
- */
 import {
     CONTRACTS,
     ABIS,
     NATIVE_TOKEN
 } from "./contract-registry.js";
 
-
-/**
- * Imports the centralized RPC request handler.
- *
- * All blockchain read operations must use rpcRequest()
- * instead of creating independent RPC connections.
- */
 import {
     rpcRequest
 } from "./rpc-manager.js";
 
 
 // ============================================================
-// 3. ERC20 CONTRACT CREATION
+// 3. TOKEN CONFIGURATION VALIDATION
 // ============================================================
 
 /**
- * Creates an ERC20 contract instance for the requested token.
+ * Retrieves and validates a registered ERC20 token.
  *
  * @param {string} tokenName - Registered token identifier.
- * @param {object} provider - Ethers-compatible RPC provider.
- * @returns {Contract} Connected ERC20 contract instance.
+ * @returns {object} Registered token configuration.
  *
  * @throws {Error} If the token is not registered.
  * @throws {Error} If the token is not an ERC20 asset.
- * @throws {Error} If the RPC provider is unavailable.
  */
-export function getTokenContract(tokenName, provider) {
+function getErc20TokenConfig(tokenName) {
 
     const token = CONTRACTS[tokenName];
 
@@ -110,6 +83,25 @@ export function getTokenContract(tokenName, provider) {
             `${tokenName} is not an ERC20 token.`
         );
     }
+
+    return token;
+}
+
+
+// ============================================================
+// 4. ERC20 CONTRACT CREATION
+// ============================================================
+
+/**
+ * Creates an ERC20 contract instance.
+ *
+ * @param {string} tokenName - Registered token identifier.
+ * @param {object} provider - Ethers-compatible RPC provider.
+ * @returns {Contract} Connected ERC20 contract instance.
+ */
+export function getTokenContract(tokenName, provider) {
+
+    const token = getErc20TokenConfig(tokenName);
 
     if (!provider) {
         throw new Error(
@@ -126,23 +118,20 @@ export function getTokenContract(tokenName, provider) {
 
 
 // ============================================================
-// 4. TOKEN INFORMATION
+// 5. TOKEN INFORMATION
 // ============================================================
 
 /**
  * Retrieves metadata for a registered token or native asset.
  *
- * Native asset metadata is obtained from NATIVE_TOKEN.
+ * Native asset metadata comes from the Contract Registry.
  * ERC20 metadata is retrieved from the blockchain.
  *
  * @param {string} tokenName - Registered token identifier.
  * @returns {Promise<object>} Token metadata.
- *
- * @throws {Error} If the token is not registered.
  */
 export async function getTokenDetails(tokenName) {
 
-    // Native assets use locally registered metadata.
     if (tokenName === "POL") {
 
         return {
@@ -155,15 +144,8 @@ export async function getTokenDetails(tokenName) {
 
     }
 
-    const token = CONTRACTS[tokenName];
+    const token = getErc20TokenConfig(tokenName);
 
-    if (!token) {
-        throw new Error(
-            `Token ${tokenName} is not registered.`
-        );
-    }
-
-    // ERC20 metadata is retrieved through the managed RPC provider.
     return rpcRequest(async provider => {
 
         const contract = getTokenContract(
@@ -171,14 +153,11 @@ export async function getTokenDetails(tokenName) {
             provider
         );
 
-        // Retrieve token metadata concurrently.
         const [name, symbol, decimals] =
             await Promise.all([
 
                 contract.name(),
-
                 contract.symbol(),
-
                 contract.decimals()
 
             ]);
@@ -197,16 +176,14 @@ export async function getTokenDetails(tokenName) {
 
 
 // ============================================================
-// 5. NATIVE POL BALANCE
+// 6. NATIVE POL BALANCE
 // ============================================================
 
 /**
  * Retrieves the native POL balance of a wallet.
  *
  * @param {string} address - Wallet address.
- * @returns {Promise<object>} Raw and formatted balance with token symbol.
- *
- * @throws {Error} If the wallet address is unavailable.
+ * @returns {Promise<object>} Raw and formatted balance.
  */
 export async function getNativeBalance(address) {
 
@@ -218,7 +195,6 @@ export async function getNativeBalance(address) {
 
     return rpcRequest(async provider => {
 
-        // Retrieve the native balance in its smallest unit.
         const balance = await provider.getBalance(address);
 
         return {
@@ -238,18 +214,18 @@ export async function getNativeBalance(address) {
 
 
 // ============================================================
-// 6. ERC20 TOKEN BALANCE
+// 7. ERC20 TOKEN BALANCE
 // ============================================================
 
 /**
  * Retrieves the balance of a registered ERC20 token.
  *
+ * Token decimals are obtained from the Contract Registry
+ * to avoid unnecessary on-chain decimals() requests.
+ *
  * @param {string} tokenName - Registered token identifier.
  * @param {string} address - Wallet address.
  * @returns {Promise<object>} Raw and formatted token balance.
- *
- * @throws {Error} If the wallet address is unavailable.
- * @throws {Error} If the token is not registered.
  */
 export async function getTokenBalance(tokenName, address) {
 
@@ -259,13 +235,7 @@ export async function getTokenBalance(tokenName, address) {
         );
     }
 
-    const token = CONTRACTS[tokenName];
-
-    if (!token) {
-        throw new Error(
-            `Token ${tokenName} is not registered.`
-        );
-    }
+    const token = getErc20TokenConfig(tokenName);
 
     return rpcRequest(async provider => {
 
@@ -274,22 +244,14 @@ export async function getTokenBalance(tokenName, address) {
             provider
         );
 
-        // Retrieve the wallet balance and token decimals concurrently.
-        const [balance, decimals] =
-            await Promise.all([
-
-                contract.balanceOf(address),
-
-                contract.decimals()
-
-            ]);
+        const balance = await contract.balanceOf(address);
 
         return {
             raw: balance,
 
             formatted: formatUnits(
                 balance,
-                decimals
+                token.decimals
             ),
 
             symbol: token.symbol,
@@ -303,24 +265,22 @@ export async function getTokenBalance(tokenName, address) {
 
 
 // ============================================================
-// 7. ALL SUPPORTED ASSET BALANCES
+// 8. ALL SUPPORTED ASSET BALANCES
 // ============================================================
 
 /**
- * Retrieves balances for all supported JosJis dashboard assets.
+ * Retrieves balances for all supported JosJis assets.
  *
  * Supported assets:
- * - JJS: JosJis ERC20 token.
- * - POL: Polygon native asset.
- * - USDT0: ERC20 stablecoin.
+ * - JJS
+ * - POL
+ * - USDT0
  *
- * Promise.allSettled() allows individual balance requests to fail
- * without preventing the other asset balances from being returned.
+ * Promise.allSettled() allows individual asset requests
+ * to fail without preventing other results from returning.
  *
  * @param {string} address - Wallet address.
- * @returns {Promise<object>} Balance results for JJS, POL, and USDT0.
- *
- * @throws {Error} If the wallet address is unavailable.
+ * @returns {Promise<object>} Balance results.
  */
 export async function getAllBalances(address) {
 
@@ -330,7 +290,6 @@ export async function getAllBalances(address) {
         );
     }
 
-    // Request all supported asset balances concurrently.
     const results = await Promise.allSettled([
 
         getTokenBalance("JJS", address),
@@ -341,21 +300,18 @@ export async function getAllBalances(address) {
 
     ]);
 
-    // Initialize the balance response structure.
     const output = {
         JJS: null,
         POL: null,
         USDT0: null
     };
 
-    // Keep result keys aligned with the request order above.
     const keys = [
         "JJS",
         "POL",
         "USDT0"
     ];
 
-    // Store successful results or individual error messages.
     results.forEach((result, index) => {
 
         const key = keys[index];
@@ -381,19 +337,20 @@ export async function getAllBalances(address) {
 
 
 // ============================================================
-// 8. TOKEN TOTAL SUPPLY
+// 9. TOKEN TOTAL SUPPLY
 // ============================================================
 
 /**
  * Retrieves the total supply of a registered ERC20 token.
  *
- * The raw supply is converted into a human-readable value
- * using the token's on-chain decimal configuration.
+ * Token decimals are obtained from the Contract Registry.
  *
  * @param {string} tokenName - Registered token identifier.
  * @returns {Promise<object>} Raw and formatted total supply.
  */
 export async function getTotalSupply(tokenName) {
+
+    const token = getErc20TokenConfig(tokenName);
 
     return rpcRequest(async provider => {
 
@@ -402,22 +359,14 @@ export async function getTotalSupply(tokenName) {
             provider
         );
 
-        // Retrieve total supply and token decimals concurrently.
-        const [supply, decimals] =
-            await Promise.all([
-
-                contract.totalSupply(),
-
-                contract.decimals()
-
-            ]);
+        const supply = await contract.totalSupply();
 
         return {
             raw: supply,
 
             formatted: formatUnits(
                 supply,
-                decimals
+                token.decimals
             )
         };
 
@@ -427,21 +376,18 @@ export async function getTotalSupply(tokenName) {
 
 
 // ============================================================
-// 9. ERC20 SPENDING ALLOWANCE
+// 10. ERC20 SPENDING ALLOWANCE
 // ============================================================
 
 /**
  * Retrieves the ERC20 allowance granted by an owner to a spender.
  *
  * This function only reads the current allowance.
- * It does not request or submit an approval transaction.
  *
  * @param {string} tokenName - Registered token identifier.
  * @param {string} owner - Token owner's wallet address.
- * @param {string} spender - Address authorized to spend tokens.
+ * @param {string} spender - Authorized spender address.
  * @returns {Promise<object>} Raw and formatted allowance.
- *
- * @throws {Error} If the owner or spender address is unavailable.
  */
 export async function getAllowance(
     tokenName,
@@ -450,12 +396,12 @@ export async function getAllowance(
 ) {
 
     if (!owner || !spender) {
-
         throw new Error(
             "Owner or spender address is not available."
         );
-
     }
+
+    const token = getErc20TokenConfig(tokenName);
 
     return rpcRequest(async provider => {
 
@@ -464,22 +410,17 @@ export async function getAllowance(
             provider
         );
 
-        // Retrieve the allowance and token decimals concurrently.
-        const [allowance, decimals] =
-            await Promise.all([
-
-                contract.allowance(owner, spender),
-
-                contract.decimals()
-
-            ]);
+        const allowance = await contract.allowance(
+            owner,
+            spender
+        );
 
         return {
             raw: allowance,
 
             formatted: formatUnits(
                 allowance,
-                decimals
+                token.decimals
             )
         };
 
@@ -489,14 +430,11 @@ export async function getAllowance(
 
 
 // ============================================================
-// 10. TOKEN CONFIGURATION EXPORTS
+// 11. TOKEN CONFIGURATION EXPORTS
 // ============================================================
 
 /**
  * Re-exports centralized token registry configuration.
- *
- * Other modules can import token configuration through
- * Token Manager without duplicating registry imports.
  */
 export {
     CONTRACTS,

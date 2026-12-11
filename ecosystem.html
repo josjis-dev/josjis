@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,8 +16,8 @@
 
     <!-- Shared Header, Footer & Components -->
     <script src="assets/js/header.js" defer></script>
-    <script src="assets/js/footer.js" defer></script>
-    <script src="assets/js/components.js" defer></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
 
     <style>
         .ecosystem-hero {
@@ -326,6 +327,20 @@
             font-size: 13px;
         }
 
+        .ecosystem-contract {
+            display: block;
+            margin-top: 16px;
+            color: var(--purple-light);
+            font-size: 12px;
+            word-break: break-all;
+        }
+
+        .ecosystem-contract a {
+            color: inherit;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
         @media (max-width: 600px) {
             .ecosystem-hero {
                 padding-top: 75px;
@@ -340,7 +355,7 @@
 
 <body>
 
-<!-- SHARED HEADER LOADED FROM header.js -->
+<!-- Shared header is loaded from header.js -->
 
 <div class="ecosystem-hero">
 
@@ -422,6 +437,18 @@
             <span class="ecosystem-status ecosystem-status-live">
                 Deployed
             </span>
+
+            <div class="ecosystem-contract">
+                <span>JJS Contract:</span>
+                <a
+                    id="jjsContractLink"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Loading contract address...
+                </a>
+            </div>
 
         </div>
 
@@ -733,7 +760,24 @@
 
 </main>
 
-<!-- SHARED FOOTER LOADED FROM footer.js -->
+<!-- Shared footer is loaded from footer.js -->
+
+<script type="module">
+    import { CONTRACT_ADDRESSES } from "./assets/js/config/app-config.js";
+
+    // Load the JJS contract address from the central configuration.
+    const jjsContract = CONTRACT_ADDRESSES.JJS_TOKEN;
+
+    const contractLink = document.getElementById("jjsContractLink");
+
+    if (contractLink && /^0x[a-fA-F0-9]{40}$/.test(jjsContract || "")) {
+        contractLink.textContent = jjsContract;
+        contractLink.href = `https://polygonscan.com/address/${jjsContract}`;
+    } else if (contractLink) {
+        contractLink.textContent = "Contract address unavailable";
+        contractLink.removeAttribute("href");
+    }
+</script>
 
 </body>
 </html>

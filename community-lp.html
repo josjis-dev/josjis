@@ -1,20 +1,24 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>JosJis Community LP Program | JJS</title>
+
     <meta name="description" content="Learn how to provide liquidity to the JosJis community on Polygon. Explore the JJS liquidity pool, follow the Android LP guide, and understand liquidity risks.">
+
     <meta name="theme-color" content="#0c0914">
 
+    <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
     <!-- Shared Header, Footer & Components -->
     <script src="assets/js/header.js" defer></script>
-    <script src="assets/js/footer.js" defer></script>
-    <script src="assets/js/components.js" defer></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
 
     <style>
         .lp-hero {
@@ -325,9 +329,13 @@
             Open Liquidity Center
         </a>
 
-        <a class="lp-button lp-button-secondary"
-           href="https://polygonscan.com/token/0x52C8Ff13ada1431376b3E77E8219b644805122dF"
-           target="_blank" rel="noopener noreferrer">
+        <a
+            class="lp-button lp-button-secondary"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-jjs-contract-link
+        >
             Verify JJS Contract
         </a>
     </div>
@@ -382,7 +390,6 @@
         </div>
     </section>
 
-
     <!-- POOL INFORMATION -->
     <section class="lp-section">
         <div class="lp-section-tag">OFFICIAL JJS INFORMATION</div>
@@ -401,7 +408,9 @@
 
             <div class="lp-token-address">
                 <strong>JJS Contract:</strong><br>
-                0x52C8Ff13ada1431376b3E77E8219b644805122dF
+                <span data-jjs-contract-address>
+                    Loading contract address...
+                </span>
             </div>
 
             <div class="lp-actions" style="justify-content:flex-start;">
@@ -411,7 +420,6 @@
             </div>
         </div>
     </section>
-
 
     <!-- ANDROID LP GUIDE -->
     <section class="lp-section" id="lp-guide">
@@ -567,7 +575,6 @@
         </div>
     </section>
 
-
     <!-- GENERAL PARTICIPATION -->
     <section class="lp-section">
         <div class="lp-section-tag">BEFORE YOU PARTICIPATE</div>
@@ -618,7 +625,6 @@
 
         </div>
     </section>
-
 
     <!-- RISKS -->
     <section class="lp-section">
@@ -682,7 +688,6 @@
         </div>
     </section>
 
-
     <!-- FINAL CTA -->
     <section class="lp-section">
         <div class="lp-final">
@@ -699,8 +704,10 @@
                     Visit Liquidity Center
                 </a>
 
-                <a class="lp-button lp-button-secondary"
-                   href="ecosystem.html">
+                <a
+                    class="lp-button lp-button-secondary"
+                    href="ecosystem.html"
+                >
                     Explore Ecosystem
                 </a>
             </div>
@@ -710,6 +717,41 @@
 </main>
 
 <!-- SHARED FOOTER LOADED FROM footer.js -->
+
+<!-- CENTRALIZED TOKEN CONFIGURATION -->
+<script type="module">
+
+    /**
+     * Loads the official JJS contract address
+     * from the centralized application configuration.
+     */
+    import {
+        CONTRACT_ADDRESSES
+    } from "./assets/js/config/app-config.js";
+
+    const jjsContractAddress =
+        CONTRACT_ADDRESSES.JJS_TOKEN;
+
+    /**
+     * Updates all JJS contract address elements.
+     */
+    document
+        .querySelectorAll("[data-jjs-contract-address]")
+        .forEach((element) => {
+            element.textContent = jjsContractAddress;
+        });
+
+    /**
+     * Updates all PolygonScan token links.
+     */
+    document
+        .querySelectorAll("[data-jjs-contract-link]")
+        .forEach((element) => {
+            element.href =
+                `https://polygonscan.com/token/${jjsContractAddress}`;
+        });
+
+</script>
 
 </body>
 </html>

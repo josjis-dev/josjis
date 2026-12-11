@@ -78,19 +78,16 @@
 
   "dependencies": {
     "_comment": "Centralized external JavaScript library versions and CDN sources. Versions are pinned for compatibility and stability.",
-
     "ethers": {
       "name": "Ethers.js",
       "version": "6.17.0",
       "source": "https://esm.sh/ethers@6.17.0"
     },
-
     "reownAppKit": {
       "name": "Reown AppKit",
       "version": "2.0.0",
       "source": "https://esm.sh/@reown/appkit@2.0.0"
     },
-
     "reownEthersAdapter": {
       "name": "Reown Ethers Adapter",
       "version": "2.0.0",
@@ -115,15 +112,13 @@
       "decimals": 18,
       "standard": "ERC20"
     },
-
     "USDT0": {
       "name": "Tether USD",
       "symbol": "USDT0",
-      "address": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+      "address": "0xc2132D05D31c914a87C6611C10748AeB04B58e8F",
       "decimals": 6,
       "standard": "ERC20"
     },
-
     "POL": {
       "name": "Polygon Ecosystem Token",
       "symbol": "POL",
@@ -143,7 +138,6 @@
     "eventScanConcurrency": 4,
     "positionBatchSize": 5,
     "cacheDuration": 15000,
-
     "transaction": {
       "confirmations": 1,
       "timeout": 180000
@@ -157,10 +151,9 @@
     "reservesLens": "0x0000001b173C3bbF3984D417d8614E3eed34865B",
     "expectedPoolId": "0x7bbe48850b54f72c3356f62ef1f2f9edde13d317649c46d6aa94a45c4b89a6aa",
     "refreshInterval": 60000,
-
     "poolKey": {
-      "currency0": "JJS",
-      "currency1": "USDT0",
+      "currency0": "0x52C8Ff13ada1431376b3E77E8219b644805122dF",
+      "currency1": "0xc2132D05D31c914a87C6611C10748AeB04B58e8F",
       "fee": 2500,
       "tickSpacing": 25,
       "hooks": "0x0000000000000000000000000000000000000000"
@@ -173,7 +166,6 @@
     "network": "polygon",
     "enableReconnect": true,
     "enableAnalytics": true,
-
     "metadata": {
       "name": "JosJis",
       "description": "Official JosJis Web3 Dashboard",

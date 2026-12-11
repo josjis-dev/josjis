@@ -5,41 +5,41 @@
  * MODULE: STAKING ACTIONS
  * FILE: member/staking/modules/staking-actions.js
  * NETWORK: Polygon Mainnet
- * LIBRARY: Ethers.js 6.15.0
  * ============================================================
  *
  * PURPOSE:
  * Handles staking-related blockchain reads and transactions.
  *
- * CORE INTEGRATION:
- * - RPC Manager handles public blockchain read operations.
+ * ARCHITECTURE:
+ * - Ethers.js is loaded from central dependency configuration.
+ * - RPC Manager handles public blockchain reads.
  * - Token Manager handles JJS balance and allowance reads.
  * - Transaction Manager handles wallet signing and approval.
- *
- * RESPONSIBILITIES:
- * - Read JJS wallet balance and staking allowance.
- * - Validate wallet, network, token, and staking contracts.
- * - Submit JJS approval through JosJis Core.
- * - Submit staking transactions.
- * - Withdraw staking principal.
- * - Claim staking rewards.
- * - Validate transaction results and staking positions.
- *
- * IMPORTANT:
- * Staking-specific business logic remains in this module.
- * Shared blockchain infrastructure is delegated to JosJis Core.
+ * - Staking-specific business logic remains in this module.
+ * ============================================================
  */
 
 // ============================================================
-// 1. IMPORT EXTERNAL LIBRARIES
+// 1. LOAD CENTRAL CONFIGURATION AND ETHERS
 // ============================================================
 
 import {
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+await configReady;
+
+const APP_CONFIG = getConfig();
+
+const {
     Contract,
     Interface,
     parseUnits,
     formatUnits
-} from "https://esm.sh/ethers@6.15.0";
+} = await import(
+    APP_CONFIG.dependencies.ethers.source
+);
 
 // ============================================================
 // 2. IMPORT STAKING CONFIGURATION
@@ -67,9 +67,6 @@ import {
 
 /**
  * Creates an ABI interface for encoding ERC20 transactions.
- *
- * This interface does not create another RPC provider
- * or manage blockchain connections.
  */
 const tokenInterface = new Interface(TOKEN_ABI);
 
@@ -78,14 +75,12 @@ const tokenInterface = new Interface(TOKEN_ABI);
 // ============================================================
 
 /**
- * Creates staking contract instances connected to the
- * validated JosJis Core wallet signer.
+ * Creates staking contract instances using the Core wallet signer.
  *
  * @returns {Promise<object>} Signer and writable contracts.
  */
 async function getSignerContracts() {
     const signer = await Transaction.getWalletSigner();
-
     const address = await signer.getAddress();
 
     const tokenContract = new Contract(
@@ -115,8 +110,8 @@ async function getSignerContracts() {
 /**
  * Executes a staking contract read through JosJis Core RPC.
  *
- * @param {Function} callback - Staking contract read operation.
- * @returns {Promise<*>} Result returned by the callback.
+ * @param {Function} callback - Contract read operation.
+ * @returns {Promise<*>} Callback result.
  */
 async function readStaking(callback) {
     return RPC.rpcRequest(async provider => {
@@ -226,9 +221,7 @@ function serializeError(error) {
         return JSON.stringify(clean(error));
     } catch (serializationError) {
         return JSON.stringify({
-            message:
-                error?.message || String(error),
-
+            message: error?.message || String(error),
             serializationError:
                 serializationError?.message ||
                 String(serializationError)
@@ -243,20 +236,15 @@ function serializeError(error) {
 /**
  * Validates and converts a human-readable JJS amount.
  *
- * The allowed decimal precision follows the centralized
- * token configuration.
- *
  * @param {string|number} amount - JJS amount.
- * @returns {bigint} Amount in the smallest token unit.
+ * @returns {bigint} Amount in base units.
  */
 function validateAmount(amount) {
     if (
         typeof amount !== "string" &&
         typeof amount !== "number"
     ) {
-        throw new Error(
-            "Invalid JJS amount."
-        );
+        throw new Error("Invalid JJS amount.");
     }
 
     const value = String(amount).trim();
@@ -277,9 +265,7 @@ function validateAmount(amount) {
     );
 
     if (!amountPattern.test(value)) {
-        throw new Error(
-            "Enter a valid JJS amount."
-        );
+        throw new Error("Enter a valid JJS amount.");
     }
 
     const parsedAmount = parseUnits(
@@ -312,9 +298,7 @@ function validatePositionId(positionId) {
     try {
         id = BigInt(positionId);
     } catch {
-        throw new Error(
-            "Invalid staking position ID."
-        );
+        throw new Error("Invalid staking position ID.");
     }
 
     if (id < 0n) {
@@ -385,7 +369,6 @@ export async function getJJSWalletStatus() {
         stage = "GET_WALLET_SIGNER";
 
         const signer = await Transaction.getWalletSigner();
-
         const address = await signer.getAddress();
 
         stage = "CHECK_NETWORK";
@@ -506,7 +489,6 @@ export async function approveJJS(amount) {
         stage = "GET_SIGNER";
 
         const signer = await Transaction.getWalletSigner();
-
         const signerAddress = await signer.getAddress();
 
         stage = "GET_CORE_PROVIDER";
@@ -533,9 +515,7 @@ export async function approveJJS(amount) {
             BigInt(walletChainId)
         );
 
-        if (
-            chainId !== Number(CONFIG.chainId)
-        ) {
+        if (chainId !== Number(CONFIG.chainId)) {
             throw new Error(
                 "Wallet is not connected to Polygon Mainnet."
             );
@@ -669,7 +649,8 @@ export async function approveJJS(amount) {
                 amount
             );
 
-        const transactionHash = approvalTransaction.hash;
+        const transactionHash =
+            approvalTransaction.hash;
 
         if (
             typeof transactionHash !== "string" ||
@@ -693,13 +674,13 @@ export async function approveJJS(amount) {
         const receipt =
             await receiptProvider.waitForTransaction(
                 transactionHash,
-                1,
-                180000
+                CONFIG.transactionConfirmations,
+                CONFIG.transactionTimeout
             );
 
         if (!receipt) {
             throw new Error(
-                "Approval receipt was not found within 180 seconds. Check the transaction hash before retrying."
+                "Approval receipt was not found within the configured timeout. Check the transaction hash before retrying."
             );
         }
 
@@ -790,9 +771,7 @@ export async function stakeJJS(amount, duration) {
     try {
         parsedDuration = BigInt(duration);
     } catch {
-        throw new Error(
-            "Invalid staking duration."
-        );
+        throw new Error("Invalid staking duration.");
     }
 
     if (parsedDuration <= 0n) {
@@ -890,9 +869,9 @@ export async function stakeJJS(amount, duration) {
 // ============================================================
 
 /**
- * Withdraws the principal from an eligible staking position.
+ * Withdraws principal from an eligible staking position.
  *
- * @param {string|number|bigint} positionId - Staking position ID.
+ * @param {string|number|bigint} positionId - Position ID.
  * @returns {Promise<object>} Withdrawal transaction result.
  */
 export async function withdrawPrincipal(positionId) {
@@ -959,7 +938,7 @@ export async function withdrawPrincipal(positionId) {
 /**
  * Claims the reward from an eligible staking position.
  *
- * @param {string|number|bigint} positionId - Staking position ID.
+ * @param {string|number|bigint} positionId - Position ID.
  * @returns {Promise<object>} Reward claim transaction result.
  */
 export async function claimReward(positionId) {

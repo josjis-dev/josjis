@@ -122,7 +122,6 @@ const diagnosticResults = [];
 
 /**
  * Tracks asynchronous provider synchronization requests.
- * Prevents outdated provider results from replacing newer state.
  */
 let providerSyncSequence = 0;
 
@@ -157,7 +156,9 @@ function addResult(section, name, status, detail) {
  * @returns {string} Error message.
  */
 function getErrorMessage(error) {
-    return error?.message || String(error || "Unknown error");
+    return error?.shortMessage ||
+        error?.message ||
+        String(error || "Unknown error");
 }
 
 /**
@@ -177,8 +178,6 @@ function formatInteger(value) {
 /**
  * Updates the diagnostic summary counters.
  *
- * Counts PASS, WARNING, FAIL, and SKIPPED results.
- *
  * @returns {void}
  */
 function updateSummary() {
@@ -190,7 +189,8 @@ function updateSummary() {
     };
 
     for (const result of diagnosticResults) {
-        counts[result.status] = (counts[result.status] || 0) + 1;
+        counts[result.status] =
+            (counts[result.status] || 0) + 1;
     }
 
     elements.passed.textContent = counts.PASS;
@@ -201,8 +201,6 @@ function updateSummary() {
 
 /**
  * Escapes text before inserting it into diagnostic HTML.
- *
- * Prevents HTML injection from dynamic diagnostic values.
  *
  * @param {*} value - Text value.
  * @returns {string} Safe HTML text.
@@ -218,9 +216,6 @@ function escapeHtml(value) {
 
 /**
  * Renders all diagnostic results grouped by section.
- *
- * Creates one result card for each diagnostic section
- * and refreshes the summary counters.
  *
  * @returns {void}
  */
@@ -273,7 +268,7 @@ function renderResults() {
 }
 
 /**
- * Adds a result and immediately refreshes the diagnostic interface.
+ * Adds a result and immediately refreshes the interface.
  *
  * @param {string} section - Diagnostic section.
  * @param {string} name - Check name.
@@ -293,8 +288,6 @@ function report(section, name, status, detail) {
 
 /**
  * Checks RPC endpoint health, active endpoint, chain ID, and block.
- *
- * Uses RPC Manager for all blockchain network reads.
  *
  * @async
  * @returns {Promise<void>}
@@ -352,7 +345,9 @@ async function runRpcDiagnostic() {
         report(
             section,
             "RPC chain ID",
-            actualChainId === Number(NETWORK.CHAIN_ID) ? "PASS" : "FAIL",
+            actualChainId === Number(NETWORK.CHAIN_ID)
+                ? "PASS"
+                : "FAIL",
             `Expected ${NETWORK.CHAIN_ID}; received ${actualChainId}.`
         );
 
@@ -373,8 +368,6 @@ async function runRpcDiagnostic() {
 
 /**
  * Validates centralized network, token, ABI, and liquidity settings.
- *
- * Checks configuration values without modifying the registry.
  *
  * @returns {void}
  */
@@ -432,7 +425,9 @@ function runRegistryDiagnostic() {
         isAddress(LIQUIDITY.POOL_MANAGER) &&
         LIQUIDITY.RESERVES_LENS &&
         isAddress(LIQUIDITY.RESERVES_LENS) &&
-        /^0x[a-fA-F0-9]{64}$/.test(LIQUIDITY.EXPECTED_POOL_ID || "") &&
+        /^0x[a-fA-F0-9]{64}$/.test(
+            LIQUIDITY.EXPECTED_POOL_ID || ""
+        ) &&
         ABIS.UNISWAP_V4_RESERVES_LENS?.length
     );
 
@@ -445,7 +440,9 @@ function runRegistryDiagnostic() {
             : "Pool ID, contract address, or Reserves Lens ABI is missing or invalid."
     );
 
-    const registeredJjs = isRegisteredContract(CONTRACTS.JJS?.address);
+    const registeredJjs = isRegisteredContract(
+        CONTRACTS.JJS?.address
+    );
 
     report(
         section,
@@ -504,6 +501,7 @@ function runWalletDiagnostic() {
                 status.isPolygon ? "PASS" : "WARNING",
                 `Active Chain ID: ${status.chainId ?? "Unavailable"}; expected ${NETWORK.CHAIN_ID}.`
             );
+
         } else {
             report(
                 section,
@@ -539,22 +537,17 @@ function runWalletDiagnostic() {
  * Reads token metadata, total supply, and wallet balances
  * through Data Manager.
  *
- * Data Manager delegates blockchain reads to Token Manager
- * and stores successful results in its centralized cache.
- *
  * @async
  * @returns {Promise<void>}
  */
 async function runTokenDiagnostic() {
     const section = "Token Manager";
 
-    // --------------------------------------------------------
-    // STEP 1: LOAD TOKEN METADATA THROUGH DATA MANAGER
-    // --------------------------------------------------------
-
     for (const tokenName of ["JJS", "USDT0", "POL"]) {
         try {
-            const details = await Core.Data.loadTokenDetails(tokenName);
+            const details = await Core.Data.loadTokenDetails(
+                tokenName
+            );
 
             report(
                 section,
@@ -573,13 +566,11 @@ async function runTokenDiagnostic() {
         }
     }
 
-    // --------------------------------------------------------
-    // STEP 2: LOAD TOTAL SUPPLY THROUGH DATA MANAGER
-    // --------------------------------------------------------
-
     for (const tokenName of ["JJS", "USDT0"]) {
         try {
-            const supply = await Core.Data.loadTotalSupply(tokenName);
+            const supply = await Core.Data.loadTotalSupply(
+                tokenName
+            );
 
             report(
                 section,
@@ -598,10 +589,6 @@ async function runTokenDiagnostic() {
         }
     }
 
-    // --------------------------------------------------------
-    // STEP 3: CHECK WALLET CONNECTION
-    // --------------------------------------------------------
-
     const walletStatus = Core.Wallet.getConnectionStatus();
 
     if (!walletStatus.connected) {
@@ -614,10 +601,6 @@ async function runTokenDiagnostic() {
 
         return;
     }
-
-    // --------------------------------------------------------
-    // STEP 4: LOAD WALLET BALANCES THROUGH DATA MANAGER
-    // --------------------------------------------------------
 
     try {
         const walletResult = await Core.Data.loadWalletData(
@@ -843,8 +826,6 @@ function runErrorDiagnostic() {
 /**
  * Extracts an EIP-1193 provider from AppKit provider data.
  *
- * Supports direct providers and common nested EVM provider shapes.
- *
  * @param {*} providers - AppKit provider collection.
  * @returns {object|null} EVM provider or null.
  */
@@ -887,9 +868,6 @@ function getEvmProvider(providers) {
 /**
  * Synchronizes an existing AppKit provider with Transaction Manager.
  *
- * Does not request accounts, create a signer, request signatures,
- * or submit blockchain transactions.
- *
  * @param {*} providers - AppKit provider collection.
  * @returns {void}
  */
@@ -930,9 +908,6 @@ function syncTransactionProvider(providers) {
 
 /**
  * Retrieves the initial provider from the shared AppKit instance.
- *
- * AppKit's getWalletProvider method is called without a namespace
- * argument. The returned provider is then validated before use.
  *
  * @async
  * @returns {Promise<void>}
@@ -1087,6 +1062,9 @@ function runTransactionDiagnostic() {
 /**
  * Reads the configured Uniswap V4 pool through RPC Manager.
  *
+ * Uses the explicit ABI function signature to ensure that
+ * the intended overloaded function is selected.
+ *
  * @async
  * @returns {Promise<void>}
  */
@@ -1102,43 +1080,121 @@ async function runLiquidityDiagnostic() {
             hooks: LIQUIDITY.POOL_KEY.hooks
         };
 
+        const expectedPoolId = LIQUIDITY.EXPECTED_POOL_ID;
+
+        const validPoolId =
+            /^0x[a-fA-F0-9]{64}$/.test(expectedPoolId || "");
+
+        if (!validPoolId) {
+            throw new Error(
+                "The configured Uniswap V4 Pool ID is not a valid bytes32 value."
+            );
+        }
+
+        if (
+            !isAddress(LIQUIDITY.RESERVES_LENS) ||
+            !isAddress(LIQUIDITY.POOL_MANAGER)
+        ) {
+            throw new Error(
+                "The configured Reserve Lens or Pool Manager address is invalid."
+            );
+        }
+
+        if (
+            !isAddress(poolKey.currency0) ||
+            !isAddress(poolKey.currency1) ||
+            !isAddress(poolKey.hooks)
+        ) {
+            throw new Error(
+                "The configured Uniswap V4 Pool Key contains an invalid address."
+            );
+        }
+
         const audit = await Core.RPC.rpcRequest(async provider => {
+            const network = await provider.getNetwork();
+
+            if (
+                Number(network.chainId) !==
+                Number(NETWORK.CHAIN_ID)
+            ) {
+                throw new Error(
+                    `Wrong network. Expected ${NETWORK.CHAIN_ID}, received ${network.chainId}.`
+                );
+            }
+
             const readOnlyLens = new Contract(
                 LIQUIDITY.RESERVES_LENS,
                 ABIS.UNISWAP_V4_RESERVES_LENS,
                 provider
             );
 
-            return readOnlyLens.getPoolTVL(
+            const functionSignature =
+                "getPoolTVL(address,(address,address,uint24,int24,address))";
+
+            return await readOnlyLens[functionSignature](
                 LIQUIDITY.POOL_MANAGER,
                 poolKey
             );
         });
 
-        const expectedPoolId = LIQUIDITY.EXPECTED_POOL_ID;
+        if (!audit) {
+            throw new Error(
+                "Reserve Lens returned an empty result."
+            );
+        }
 
-        const validPoolId =
-            /^0x[a-fA-F0-9]{64}$/.test(expectedPoolId || "");
+        const requiredFields = [
+            "coreAmount0",
+            "coreAmount1",
+            "hookReserves0",
+            "hookReserves1",
+            "hookEffective0",
+            "hookEffective1",
+            "sqrtPriceX96",
+            "tick",
+            "activeLiquidity",
+            "blockNumber",
+            "statsProvider",
+            "hookPermissions",
+            "hasCustomAccounting",
+            "statsStatus"
+        ];
+
+        const missingFields = requiredFields.filter(
+            field =>
+                audit[field] === undefined ||
+                audit[field] === null
+        );
+
+        if (missingFields.length > 0) {
+            throw new Error(
+                "Reserve Lens returned incomplete data: " +
+                missingFields.join(", ")
+            );
+        }
 
         report(
             section,
             "Reserves Lens read",
-            audit ? "PASS" : "FAIL",
-            `Read-only getPoolTVL call completed at block ${audit.blockNumber?.toString?.() || "unknown"}.`
+            "PASS",
+            `Read-only getPoolTVL call completed at block ${audit.blockNumber.toString()}.`
         );
 
         report(
             section,
             "Pool ID configuration",
-            validPoolId ? "PASS" : "FAIL",
-            `Configured Pool ID format: ${validPoolId ? "valid bytes32" : "invalid"}. ${expectedPoolId}`
+            "PASS",
+            `Configured Pool ID format: valid bytes32. ${expectedPoolId}`
         );
+
+        const hasActivePrice =
+            BigInt(audit.sqrtPriceX96) > 0n;
 
         report(
             section,
             "Pool state",
-            BigInt(audit.sqrtPriceX96 || 0) > 0n ? "PASS" : "WARNING",
-            `Tick ${audit.tick?.toString?.() ?? "unknown"} · Active liquidity ${audit.activeLiquidity?.toString?.() ?? "unknown"}.`
+            hasActivePrice ? "PASS" : "WARNING",
+            `Tick ${audit.tick.toString()} · Active liquidity ${audit.activeLiquidity.toString()}.`
         );
 
         report(
@@ -1151,6 +1207,11 @@ async function runLiquidityDiagnostic() {
         );
 
     } catch (error) {
+        console.error(
+            "[JosJis] Liquidity diagnostic failed:",
+            error
+        );
+
         report(
             section,
             "Uniswap V4 pool read",
@@ -1237,7 +1298,9 @@ function buildReport() {
  * @returns {Promise<void>}
  */
 async function runAllDiagnostics() {
-    if (elements.runButton.disabled) return;
+    if (elements.runButton.disabled) {
+        return;
+    }
 
     diagnosticResults.length = 0;
     renderResults();
@@ -1303,7 +1366,7 @@ async function runAllDiagnostics() {
 // 17. INITIALIZE PROVIDER LISTENER
 // ============================================================
 
-// Register the listener before the user starts diagnostic checks.
+// Register the listener before diagnostic checks begin.
 initializeTransactionProviderListener();
 
 
@@ -1322,20 +1385,23 @@ elements.runButton.addEventListener(
 /**
  * Copies the current diagnostic report to the clipboard.
  */
-elements.copyButton.addEventListener("click", async () => {
-    const reportText = buildReport();
+elements.copyButton.addEventListener(
+    "click",
+    async () => {
+        const reportText = buildReport();
 
-    try {
-        await navigator.clipboard.writeText(reportText);
+        try {
+            await navigator.clipboard.writeText(reportText);
 
-        elements.runState.textContent =
-            "Diagnostic report copied.";
+            elements.runState.textContent =
+                "Diagnostic report copied.";
 
-    } catch {
-        elements.runState.textContent =
-            "Clipboard unavailable. Please use a secure HTTPS page and try again.";
+        } catch {
+            elements.runState.textContent =
+                "Clipboard unavailable. Please use a secure HTTPS page and try again.";
+        }
     }
-});
+);
 
 // Disable report export until diagnostic results are available.
 elements.copyButton.disabled = true;

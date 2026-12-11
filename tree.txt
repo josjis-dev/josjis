@@ -70,6 +70,7 @@
 ├── member.html
 ├── roadmap.html
 ├── smart-account.html
+├── system-diagnostic.html
 ├── tokenomics.html
 ├── tree.txt
 ├── txcard.html
@@ -78,4 +79,4 @@
     ├── README.md
     └── web3-config.js
 
-13 directories, 66 files
+13 directories, 67 files

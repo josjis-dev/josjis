@@ -1,15 +1,18 @@
 
 /**
- * JosJis Ecosystem
- * Module: RPC Manager
- * File: assets/js/core/rpc-manager.js
- * Network: Polygon Mainnet
- * Library: Ethers.js 6.15.0
+ * ============================================================
+ * PROJECT: JOSJIS
+ * MODULE: RPC MANAGER
+ * FILE: assets/js/core/rpc-manager.js
+ * NETWORK: Polygon Mainnet
+ * LIBRARY: Ethers.js (Centralized Version)
+ * ============================================================
  *
  * PURPOSE:
  * Manages public read-only RPC connections for the JosJis ecosystem.
  *
  * RESPONSIBILITIES:
+ * - Load Ethers.js from the centralized dependency configuration.
  * - Configure multiple Polygon RPC endpoints.
  * - Initialize shared ethers.js providers.
  * - Verify RPC endpoint availability and network identity.
@@ -19,7 +22,8 @@
  * - Handle concurrent RPC requests safely.
  *
  * ARCHITECTURE:
- * - Network settings come from app-config.js.
+ * - Network settings come from config/app-config.json.
+ * - Dependency versions come from config/app-config.json.
  * - RPC Manager owns public read-only providers.
  * - Wallet connections and transaction signing belong
  *   to Wallet Manager and Transaction Manager.
@@ -29,35 +33,71 @@
  */
 
 // ============================================================
-// 1. EXTERNAL DEPENDENCIES
+// 1. CENTRAL CONFIGURATION
 // ============================================================
 
 import {
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+// Wait until the central configuration is loaded.
+await configReady;
+
+// Retrieve the application configuration.
+const APP_CONFIG = getConfig();
+
+
+// ============================================================
+// 2. EXTERNAL DEPENDENCIES
+// ============================================================
+
+/**
+ * Load Ethers.js using the centralized dependency source.
+ *
+ * The version is controlled through:
+ * config/app-config.json
+ */
+const ETHERS_SOURCE = APP_CONFIG.dependencies?.ethers?.source;
+
+if (
+    typeof ETHERS_SOURCE !== "string" ||
+    !ETHERS_SOURCE.startsWith("https://")
+) {
+    throw new Error(
+        "Invalid Ethers.js dependency source in app-config.json."
+    );
+}
+
+const {
     FetchRequest,
     JsonRpcProvider
-} from "https://esm.sh/ethers@6.15.0";
-
-
-// ============================================================
-// 2. CENTRAL CONFIGURATION
-// ============================================================
-
-import {
-    NETWORK_CONFIG
-} from "../config/app-config.js";
+} = await import(ETHERS_SOURCE);
 
 
 // ============================================================
 // 3. RPC CONFIGURATION
 // ============================================================
 
-const CHAIN_ID = Number(NETWORK_CONFIG.CHAIN_ID);
+const NETWORK_CONFIG = APP_CONFIG.network;
+const RPC_CONFIG_DATA = APP_CONFIG.rpc;
 
-const RPC_TIMEOUT = 8000;
+const CHAIN_ID = Number(NETWORK_CONFIG.chainId);
+
+const RPC_TIMEOUT = Number(RPC_CONFIG_DATA.timeout);
 
 if (!Number.isInteger(CHAIN_ID) || CHAIN_ID <= 0) {
     throw new Error(
-        "Invalid blockchain chain ID in app-config.js."
+        "Invalid blockchain chain ID in app-config.json."
+    );
+}
+
+if (
+    !Number.isFinite(RPC_TIMEOUT) ||
+    RPC_TIMEOUT <= 0
+) {
+    throw new Error(
+        "Invalid RPC timeout in app-config.json."
     );
 }
 
@@ -66,28 +106,46 @@ if (!Number.isInteger(CHAIN_ID) || CHAIN_ID <= 0) {
 // 4. RPC ENDPOINT CONFIGURATION
 // ============================================================
 
-const RPC_ENDPOINTS = Object.freeze([
+/**
+ * Load enabled RPC endpoints from the central configuration.
+ *
+ * Endpoint order determines failover priority.
+ */
+const RPC_ENDPOINTS = Object.freeze(
 
-    {
-        name: "PublicNode",
-        url: "https://polygon-bor-rpc.publicnode.com"
-    },
+    RPC_CONFIG_DATA.endpoints
 
-    {
-        name: "dRPC",
-        url: "https://polygon.drpc.org"
-    },
+        .filter(endpoint =>
+            endpoint.enabled === true
+        )
 
-    {
-        name: "Polygon RPC",
-        url: "https://polygon-rpc.com"
-    }
+        .map(endpoint => {
 
-]);
+            if (
+                typeof endpoint.name !== "string" ||
+                typeof endpoint.url !== "string" ||
+                !endpoint.url.startsWith("https://")
+            ) {
+                throw new Error(
+                    "Invalid RPC endpoint configuration."
+                );
+            }
+
+            return Object.freeze({
+
+                name: endpoint.name,
+
+                url: endpoint.url
+
+            });
+
+        })
+
+);
 
 if (RPC_ENDPOINTS.length === 0) {
     throw new Error(
-        "No RPC endpoints are configured."
+        "No enabled RPC endpoints are configured."
     );
 }
 
@@ -120,9 +178,13 @@ const providers = RPC_ENDPOINTS.map(endpoint => {
     );
 
     return {
+
         name: endpoint.name,
+
         url: endpoint.url,
+
         provider
+
     };
 
 });
@@ -712,6 +774,8 @@ export const RPC_CONFIG = Object.freeze({
 
     timeout: RPC_TIMEOUT,
 
-    totalEndpoints: providers.length
+    totalEndpoints: providers.length,
+
+    ethersVersion: APP_CONFIG.dependencies.ethers.version
 
 });

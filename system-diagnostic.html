@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10121b">
+    <title>JosJis System Diagnostic</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #10121b;
+            --panel: #191c29;
+            --panel-soft: #202436;
+            --border: #30364b;
+            --text: #f3f4f8;
+            --muted: #a2a9bd;
+            --gold: #f4c45e;
+            --green: #43d39e;
+            --yellow: #f3c969;
+            --red: #ff737d;
+            --blue: #83aaff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: radial-gradient(circle at top, #20243a 0, var(--bg) 42%);
+            color: var(--text);
+            font: 14px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        .wrap { width: min(1100px, 100% - 28px); margin: 0 auto; padding: 28px 0 48px; }
+        header { margin-bottom: 22px; }
+        .eyebrow { color: var(--gold); font-weight: 700; letter-spacing: .14em; font-size: 11px; }
+        h1 { margin: 6px 0; font-size: clamp(27px, 5vw, 40px); line-height: 1.15; }
+        .subtitle { margin: 0; color: var(--muted); max-width: 720px; }
+        .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 20px 0; }
+        button {
+            border: 1px solid #d9ad4f;
+            border-radius: 10px;
+            padding: 11px 16px;
+            background: var(--gold);
+            color: #17130a;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        button:disabled { opacity: .55; cursor: wait; }
+        .secondary {
+            background: var(--panel-soft);
+            color: var(--text);
+            border-color: var(--border);
+        }
+        .run-state { color: var(--muted); font-size: 12px; }
+        .notice {
+            padding: 13px 15px;
+            border: 1px solid #66532e;
+            background: #292315;
+            border-radius: 12px;
+            color: #f5dfae;
+            margin: 16px 0 20px;
+        }
+        .overview {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .metric, .card {
+            background: linear-gradient(160deg, var(--panel), #171a26);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+        .metric { padding: 14px; }
+        .metric-label { color: var(--muted); font-size: 12px; }
+        .metric-value { font-size: 25px; font-weight: 800; margin-top: 3px; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .card { padding: 16px; min-width: 0; }
+        .card h2 { font-size: 16px; margin: 0 0 4px; }
+        .card p { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+        .result-list { display: grid; gap: 8px; }
+        .result {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255,255,255,.07);
+        }
+        .result:first-child { border-top: 0; padding-top: 0; }
+        .result-name { min-width: 0; overflow-wrap: anywhere; }
+        .detail { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+        .status {
+            flex: 0 0 auto;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: .06em;
+            border-radius: 99px;
+            padding: 3px 8px;
+            background: #34394a;
+            color: #d5d9e5;
+        }
+        .status.pass { background: rgba(67,211,158,.13); color: var(--green); }
+        .status.warning { background: rgba(243,201,105,.13); color: var(--yellow); }
+        .status.fail { background: rgba(255,115,125,.13); color: var(--red); }
+        .status.skip { background: rgba(131,170,255,.13); color: var(--blue); }
+        .wide { grid-column: 1 / -1; }
+        .footer { margin-top: 22px; color: var(--muted); font-size: 11px; text-align: center; }
+        code { color: #f5d68f; overflow-wrap: anywhere; }
+        @media (max-width: 760px) {
+            .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .grid { grid-template-columns: 1fr; }
+            .wide { grid-column: auto; }
+        }
+    </style>
+</head>
+<body>
+<main class="wrap">
+    <header>
+        <div class="eyebrow">JOSJIS ECOSYSTEM · INTERNAL TOOL</div>
+        <h1>System Diagnostic</h1>
+        <p class="subtitle">Read-only health checks for JosJis Core, Polygon contracts, wallet state, token data, and Uniswap V4 liquidity configuration.</p>
+    </header>
+
+    <div class="toolbar">
+        <button id="runDiagnostic" type="button">Run Diagnostic</button>
+        <button id="copyReport" class="secondary" type="button">Copy Report</button>
+        <span id="runState" class="run-state" role="status" aria-live="polite">Ready. Run the checks when you are ready.</span>
+    </div>
+
+    <div class="notice">
+        <strong>Safety mode:</strong> This page performs read-only checks. It does not connect a wallet, request signatures, send transactions, approve tokens, or clear application caches. Wallet signer verification is intentionally not triggered automatically.
+    </div>
+
+    <section class="overview" aria-label="Diagnostic summary">
+        <div class="metric"><div class="metric-label">Passed</div><div class="metric-value" id="passedCount">—</div></div>
+        <div class="metric"><div class="metric-label">Warnings</div><div class="metric-value" id="warningCount">—</div></div>
+        <div class="metric"><div class="metric-label">Failed</div><div class="metric-value" id="failedCount">—</div></div>
+        <div class="metric"><div class="metric-label">Skipped</div><div class="metric-value" id="skippedCount">—</div></div>
+    </section>
+
+    <section id="results" class="grid" aria-live="polite">
+        <article class="card wide">
+            <h2>Waiting for diagnostic</h2>
+            <p>Press “Run Diagnostic” to begin. Results will appear here.</p>
+        </article>
+    </section>
+
+    <div class="footer">JosJis System Diagnostic · Polygon Mainnet · Read-only mode</div>
+</main>
+<script type="module" src="./assets/js/diagnostic/system-diagnostic.js"></script>
+</body>
+</html>

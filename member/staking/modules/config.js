@@ -11,17 +11,17 @@
  * Provides staking-specific configuration and ABI definitions.
  *
  * RESPONSIBILITIES:
- * 1. Import shared network and token configuration.
- * 2. Define staking deployment and application settings.
+ * 1. Import centralized network and token configuration.
+ * 2. Load staking deployment and application settings.
  * 3. Provide ERC-20 and staking contract ABIs.
  * 4. Define supported staking duration labels.
  * 5. Provide token unit conversion.
  *
  * ARCHITECTURE:
- * - Shared configuration comes from app-config.js.
+ * - Shared configuration comes from config/app-config.json.
  * - Blockchain read operations use JosJis Core.
  * - Wallet transactions use JosJis Core.
- * - Staking-specific settings remain in this module.
+ * - Staking-specific settings are managed centrally.
  * - Contract ABIs remain available to staking modules.
  *
  * IMPORTANT:
@@ -31,42 +31,113 @@
  */
 
 // ============================================================
-// 1. IMPORT CENTRALIZED APPLICATION CONFIGURATION
+// 1. IMPORT CENTRAL CONFIGURATION
 // ============================================================
 
 import {
-    NETWORK_CONFIG,
-    CONTRACT_ADDRESSES,
-    TOKEN_CONFIG
-} from "../../../assets/js/config/app-config.js";
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+/**
+ * Wait until the central configuration is available.
+ */
+await configReady;
+
+/**
+ * Retrieve the centralized application configuration.
+ */
+const APP_CONFIG = getConfig();
+
 
 // ============================================================
 // 2. STAKING CONFIGURATION
 // ============================================================
 
 /**
+ * Retrieve shared configuration sections.
+ */
+const NETWORK_CONFIG = APP_CONFIG.network;
+const TOKEN_CONFIG = APP_CONFIG.tokens;
+const CONTRACT_CONFIG = APP_CONFIG.contracts;
+const STAKING_CONFIG = APP_CONFIG.staking;
+
+/**
+ * Validate required configuration sections.
+ */
+if (
+    !NETWORK_CONFIG ||
+    !TOKEN_CONFIG?.JJS ||
+    !CONTRACT_CONFIG?.JJS_STAKING ||
+    !STAKING_CONFIG
+) {
+    throw new Error(
+        "Incomplete staking configuration in app-config.json."
+    );
+}
+
+/**
  * General configuration for the staking application.
  *
- * Shared values are imported from the central application
- * configuration to prevent duplicate network and address data.
- *
- * Staking-specific values remain locally defined.
+ * Shared values are retrieved from the central configuration.
+ * No deployed contract settings are duplicated here.
  */
-export const CONFIG = {
+export const CONFIG = Object.freeze({
 
     // Shared network configuration.
-    chainId: NETWORK_CONFIG.CHAIN_ID,
+    chainId: NETWORK_CONFIG.chainId,
 
-    // Staking-specific deployment settings.
-    deploymentBlock: 98053621,
-    autoRefresh: 15000,
-    logChunkSize: 10000,
+    // Staking deployment settings.
+    deploymentBlock: STAKING_CONFIG.deploymentBlock,
 
-    // Shared token precision and contract addresses.
-    decimals: TOKEN_CONFIG.JJS.DECIMALS,
-    tokenAddress: TOKEN_CONFIG.JJS.ADDRESS,
-    stakingAddress: CONTRACT_ADDRESSES.JJS_STAKING
-};
+    // Application refresh settings.
+    autoRefresh: STAKING_CONFIG.autoRefresh,
+
+    // Blockchain event scanning settings.
+    logChunkSize: STAKING_CONFIG.logChunkSize,
+    eventScanOverlap: STAKING_CONFIG.eventScanOverlap,
+    eventScanConcurrency: STAKING_CONFIG.eventScanConcurrency,
+    positionBatchSize: STAKING_CONFIG.positionBatchSize,
+
+    // Local data cache duration.
+    cacheDuration: STAKING_CONFIG.cacheDuration,
+
+    // Transaction settings.
+    confirmations:
+        STAKING_CONFIG.transaction?.confirmations,
+
+    transactionTimeout:
+        STAKING_CONFIG.transaction?.timeout,
+
+    // Shared token configuration.
+    decimals: TOKEN_CONFIG.JJS.decimals,
+    tokenAddress: TOKEN_CONFIG.JJS.address,
+
+    // Shared staking contract address.
+    stakingAddress: CONTRACT_CONFIG.JJS_STAKING
+
+});
+
+/**
+ * Validate essential staking configuration values.
+ */
+if (
+    !Number.isInteger(CONFIG.chainId) ||
+    !Number.isInteger(CONFIG.deploymentBlock) ||
+    !Number.isInteger(CONFIG.decimals) ||
+    CONFIG.decimals < 0 ||
+    CONFIG.decimals > 255 ||
+    !Number.isFinite(CONFIG.autoRefresh) ||
+    !Number.isFinite(CONFIG.logChunkSize) ||
+    !Number.isFinite(CONFIG.eventScanOverlap) ||
+    !Number.isFinite(CONFIG.eventScanConcurrency) ||
+    !Number.isFinite(CONFIG.positionBatchSize)
+) {
+    throw new Error(
+        "Invalid staking configuration values in app-config.json."
+    );
+}
+
 
 // ============================================================
 // 3. ERC-20 TOKEN ABI
@@ -83,6 +154,7 @@ export const TOKEN_ABI = [
     "function allowance(address,address) view returns (uint256)",
     "function approve(address,uint256) returns (bool)"
 ];
+
 
 // ============================================================
 // 4. STAKING CONTRACT ABI
@@ -169,6 +241,7 @@ export const STAKING_ABI = [
     "error SafeERC20FailedOperation(address token)"
 ];
 
+
 // ============================================================
 // 5. STAKING DURATION LABELS
 // ============================================================
@@ -179,7 +252,8 @@ export const STAKING_ABI = [
  * Defining a duration label does not automatically enable
  * that duration in the staking smart contract.
  */
-export const DURATION_LABELS = {
+export const DURATION_LABELS = Object.freeze({
+
     "60": "1 Minute",
     "300": "5 Minutes",
     "86400": "1 Day",
@@ -188,7 +262,9 @@ export const DURATION_LABELS = {
     "7776000": "90 Days",
     "15552000": "180 Days",
     "31536000": "365 Days"
-};
+
+});
+
 
 // ============================================================
 // 6. TOKEN UNIT MULTIPLIER
@@ -199,4 +275,5 @@ export const DURATION_LABELS = {
  *
  * BigInt preserves integer precision for token calculations.
  */
-export const UNIT = 10n ** BigInt(CONFIG.decimals);
+export const UNIT =
+    10n ** BigInt(CONFIG.decimals);

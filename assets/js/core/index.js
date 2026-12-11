@@ -27,12 +27,14 @@
  * functions and constants grouped under a dedicated module name.
  *
  * CONFIGURATION FLOW:
- * app-config.js
- *      |
- * contract-registry.js
- *      |
+ * config/version.json
+ *       |
+ * config/app-config.json
+ *       |
+ * config/config-loader.js
+ *       |
  * JosJis Core
- *      |
+ *       |
  * Application Modules
  *
  * IMPORTANT:
@@ -54,7 +56,6 @@
  */
 export * as RPC from "./rpc-manager.js";
 
-
 // ============================================================
 // 2. CONTRACT REGISTRY
 // ============================================================
@@ -64,10 +65,10 @@ export * as RPC from "./rpc-manager.js";
  * registered contract addresses, token metadata,
  * and shared smart contract ABIs.
  *
- * Contract configuration is obtained from app-config.js.
+ * Contract configuration is obtained through
+ * the Central Configuration Loader.
  */
 export * as Registry from "./contract-registry.js";
-
 
 // ============================================================
 // 3. WALLET MANAGER
@@ -79,7 +80,6 @@ export * as Registry from "./contract-registry.js";
  */
 export * as Wallet from "./wallet-manager.js";
 
-
 // ============================================================
 // 4. TOKEN MANAGER
 // ============================================================
@@ -89,7 +89,6 @@ export * as Wallet from "./wallet-manager.js";
  * and ERC20 allowance read operations.
  */
 export * as Token from "./token-manager.js";
-
 
 // ============================================================
 // 5. DATA MANAGER
@@ -101,7 +100,6 @@ export * as Token from "./token-manager.js";
  */
 export * as Data from "./data-manager.js";
 
-
 // ============================================================
 // 6. TRANSACTION MANAGER
 // ============================================================
@@ -111,7 +109,6 @@ export * as Data from "./data-manager.js";
  * blockchain transaction methods.
  */
 export * as Transaction from "./transaction-manager.js";
-
 
 // ============================================================
 // 7. ERROR MANAGER

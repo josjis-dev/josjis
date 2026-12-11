@@ -12,14 +12,25 @@
 
 <link rel="stylesheet" href="assets/css/style.css">
 
+<!-- ============================================================
+     SHARED PROJECT MODULES
+     ============================================================ -->
+
+<!-- Load the shared header using a classic deferred script. -->
 <script src="assets/js/header.js" defer></script>
-<script src="assets/js/footer.js" defer></script>
-<script src="assets/js/components.js" defer></script>
+
+<!-- Load shared modules that use ES module imports. -->
+<script type="module" src="assets/js/footer.js"></script>
+<script type="module" src="assets/js/components.js"></script>
 
 <style>
-/* =====================================
-   JOSJIS PREMIUM HOMEPAGE
-===================================== */
+/* ============================================================
+   PROJECT: JOSJIS
+   MODULE: HOMEPAGE STYLES
+   PURPOSE:
+   Defines the visual layout and responsive styling
+   for the JosJis official homepage.
+   ============================================================ */
 
 :root {
     --home-glow: rgba(155, 92, 255, 0.22);
@@ -188,7 +199,7 @@
     letter-spacing: 1px;
 }
 
-/* SECTIONS */
+/* SECTION LAYOUT */
 
 .home-section {
     margin: 0 auto;
@@ -222,7 +233,7 @@
     background: linear-gradient(90deg, #7138c7, #bd91ff);
 }
 
-/* CARDS */
+/* CARD COMPONENTS */
 
 .home-grid {
     display: grid;
@@ -301,7 +312,7 @@
     border-color: rgba(91, 210, 145, 0.2);
 }
 
-/* ABOUT */
+/* ABOUT SECTION */
 
 .home-about-card {
     max-width: 850px;
@@ -315,7 +326,7 @@
     margin-right: auto;
 }
 
-/* CONTRACT */
+/* CONTRACT SECTION */
 
 .home-address {
     background: #0b0811;
@@ -380,7 +391,7 @@
     margin-top: 15px;
 }
 
-/* NOTICE */
+/* NOTICE SECTION */
 
 .home-notice {
     border-left: 4px solid var(--purple);
@@ -401,7 +412,7 @@
     padding: 15px 20px 30px;
 }
 
-/* MOBILE */
+/* MOBILE RESPONSIVENESS */
 
 @media (max-width: 600px) {
     .home-hero {
@@ -458,6 +469,8 @@
     }
 }
 
+/* ACCESSIBILITY */
+
 @media (prefers-reduced-motion: reduce) {
     .home-card,
     .home-btn {
@@ -469,11 +482,15 @@
 
 <body>
 
-<!-- Shared header loaded from header.js -->
+<!-- ============================================================
+     SHARED HEADER
+     Rendered by assets/js/header.js
+     ============================================================ -->
 
-<!-- =====================================
-     HERO
-===================================== -->
+
+<!-- ============================================================
+     HERO SECTION
+     ============================================================ -->
 
 <div class="home-hero">
     <div class="home-hero-content">
@@ -506,7 +523,8 @@
 
             <a
                 class="home-btn"
-                href="https://link.metamask.io/asset?assetId=eip155%3A137%2Ferc20%3A0x52C8Ff13ada1431376b3E77E8219b644805122dF"
+                href="#"
+                data-jjs-metamask-link
                 target="_blank"
                 rel="noopener noreferrer"
             >
@@ -515,7 +533,8 @@
 
             <a
                 class="home-btn home-btn-outline"
-                href="https://polygonscan.com/token/0x52C8Ff13ada1431376b3E77E8219b644805122dF"
+                href="#"
+                data-jjs-explorer-link
                 target="_blank"
                 rel="noopener noreferrer"
             >
@@ -531,11 +550,12 @@
     </div>
 </div>
 
+
 <main class="container">
 
-    <!-- =====================================
+    <!-- ========================================================
          ABOUT JOSJIS
-    ====================================== -->
+         ======================================================== -->
 
     <section class="home-section">
 
@@ -566,9 +586,10 @@
 
     </section>
 
-    <!-- =====================================
+
+    <!-- ========================================================
          TOKEN OVERVIEW
-    ====================================== -->
+         ======================================================== -->
 
     <section class="home-section">
 
@@ -621,9 +642,10 @@
 
     </section>
 
-    <!-- =====================================
+
+    <!-- ========================================================
          OFFICIAL CONTRACT
-    ====================================== -->
+         ======================================================== -->
 
     <section class="home-section">
 
@@ -637,8 +659,12 @@
 
             <h3>JosJis ($JJS) · Polygon</h3>
 
-            <div class="home-address" id="contract">
-                0x52C8Ff13ada1431376b3E77E8219b644805122dF
+            <div
+                class="home-address"
+                id="contract"
+                data-jjs-contract-address
+            >
+                Loading official contract address...
             </div>
 
             <div class="home-contract-actions">
@@ -653,7 +679,8 @@
 
                 <a
                     class="home-btn home-btn-outline"
-                    href="https://polygonscan.com/token/0x52C8Ff13ada1431376b3E77E8219b644805122dF"
+                    href="#"
+                    data-jjs-explorer-link
                     target="_blank"
                     rel="noopener noreferrer"
                 >
@@ -668,9 +695,10 @@
 
     </section>
 
-    <!-- =====================================
+
+    <!-- ========================================================
          JOSJIS UTILITY
-    ====================================== -->
+         ======================================================== -->
 
     <section class="home-section">
 
@@ -713,9 +741,10 @@
 
     </section>
 
-    <!-- =====================================
+
+    <!-- ========================================================
          JJS STAKING
-    ====================================== -->
+         ======================================================== -->
 
     <section class="home-section" id="jjs-staking">
 
@@ -757,9 +786,10 @@
 
     </section>
 
-    <!-- =====================================
+
+    <!-- ========================================================
          JOSJIS ECOSYSTEM
-    ====================================== -->
+         ======================================================== -->
 
     <section class="home-section">
 
@@ -849,9 +879,10 @@
 
     </section>
 
-    <!-- =====================================
+
+    <!-- ========================================================
          JOSJIS DEVELOPER TOOLS
-    ====================================== -->
+         ======================================================== -->
 
     <section class="home-section">
 
@@ -891,9 +922,10 @@
 
     </section>
 
-    <!-- =====================================
-         ROADMAP
-    ====================================== -->
+
+    <!-- ========================================================
+         DEVELOPMENT ROADMAP
+         ======================================================== -->
 
     <section class="home-section">
 
@@ -922,9 +954,10 @@
 
     </section>
 
-    <!-- =====================================
+
+    <!-- ========================================================
          CONTRACT MIGRATION NOTICE
-    ====================================== -->
+         ======================================================== -->
 
     <section class="home-section">
 
@@ -940,7 +973,9 @@
 
             <p>
                 <b>New Official Contract:</b><br>
-                0x52C8Ff13ada1431376b3E77E8219b644805122dF
+                <span data-jjs-contract-address>
+                    Loading official contract address...
+                </span>
             </p>
 
             <p>
@@ -957,9 +992,10 @@
 
     </section>
 
-    <!-- =====================================
+
+    <!-- ========================================================
          COMMUNITY
-    ====================================== -->
+         ======================================================== -->
 
     <section class="home-section">
 
@@ -1039,18 +1075,113 @@
 
 </main>
 
-<!-- Project disclaimer -->
+
+<!-- ============================================================
+     PROJECT DISCLAIMER
+     ============================================================ -->
 
 <div class="home-disclaimer">
     This website does not promise profits or investment returns.
     Cryptocurrency participation involves risks.
 </div>
 
-<!-- Shared footer loaded from footer.js -->
 
-<!-- =====================================
-     COPY CONTRACT SCRIPT
-===================================== -->
+<!-- ============================================================
+     SHARED FOOTER
+     Rendered by assets/js/footer.js
+     ============================================================ -->
+
+
+<!-- ============================================================
+     HOMEPAGE CONFIGURATION
+     PURPOSE:
+     Loads the official JJS contract address from the central
+     application configuration and updates homepage references.
+     ============================================================ -->
+
+<script type="module">
+/**
+ * Import the official contract configuration.
+ */
+import { CONTRACT_ADDRESSES } from "./assets/js/config/app-config.js";
+
+/**
+ * Initialize official JJS contract references.
+ */
+function initializeHomeContract() {
+    const contractAddress = CONTRACT_ADDRESSES?.JJS_TOKEN;
+
+    if (
+        typeof contractAddress !== "string" ||
+        !/^0x[a-fA-F0-9]{40}$/.test(contractAddress)
+    ) {
+        console.error("Invalid JJS contract address in app-config.js");
+        return;
+    }
+
+    /**
+     * Update all visible JJS contract addresses.
+     */
+    document.querySelectorAll("[data-jjs-contract-address]").forEach(
+        (element) => {
+            element.textContent = contractAddress;
+        }
+    );
+
+    /**
+     * Build the official PolygonScan token URL.
+     */
+    const explorerUrl =
+        `https://polygonscan.com/token/${contractAddress}`;
+
+    /**
+     * Update all PolygonScan links.
+     */
+    document.querySelectorAll("[data-jjs-explorer-link]").forEach(
+        (element) => {
+            element.href = explorerUrl;
+        }
+    );
+
+    /**
+     * Build the MetaMask asset URL for Polygon.
+     */
+    const assetId = `eip155:137/erc20:${contractAddress}`;
+
+    const metamaskUrl =
+        `https://link.metamask.io/asset?assetId=${encodeURIComponent(assetId)}`;
+
+    /**
+     * Update the MetaMask token link.
+     */
+    document.querySelectorAll("[data-jjs-metamask-link]").forEach(
+        (element) => {
+            element.href = metamaskUrl;
+        }
+    );
+}
+
+/**
+ * Run homepage configuration after the DOM is ready.
+ */
+if (document.readyState === "loading") {
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeHomeContract,
+        { once: true }
+    );
+} else {
+    initializeHomeContract();
+}
+</script>
+
+
+<!-- ============================================================
+     CONTRACT COPY FUNCTION
+     PURPOSE:
+     Copies the official JJS contract address to the clipboard
+     and displays the operation result.
+     ============================================================ -->
 
 <script>
 /**
@@ -1068,11 +1199,12 @@ async function copyContract() {
         await navigator.clipboard.writeText(address);
 
         if (messageElement) {
-            messageElement.textContent = "Contract address copied successfully!";
+            messageElement.textContent =
+                "Contract address copied successfully!";
         }
 
-        if (typeof showJJSAlert === "function") {
-            showJJSAlert(
+        if (typeof window.showJJSAlert === "function") {
+            window.showJJSAlert(
                 "JJS Contract Address copied successfully!",
                 "success"
             );
@@ -1086,8 +1218,8 @@ async function copyContract() {
                 "Copy failed. Please copy the address manually.";
         }
 
-        if (typeof showJJSAlert === "function") {
-            showJJSAlert(
+        if (typeof window.showJJSAlert === "function") {
+            window.showJJSAlert(
                 "Copy failed. Please copy the contract address manually.",
                 "error"
             );

@@ -21,7 +21,7 @@
   },
 
   "schemaVersion": 1,
-  "configVersion": "1.0.0",
+  "configVersion": "1.0.1",
 
   "app": {
     "_comment": "General JosJis application information.",
@@ -115,7 +115,7 @@
     "USDT0": {
       "name": "Tether USD",
       "symbol": "USDT0",
-      "address": "0xc2132D05D31c914a87C6611C10748AeB04B58e8F",
+      "address": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
       "decimals": 6,
       "standard": "ERC20"
     },
@@ -153,7 +153,7 @@
     "refreshInterval": 60000,
     "poolKey": {
       "currency0": "0x52C8Ff13ada1431376b3E77E8219b644805122dF",
-      "currency1": "0xc2132D05D31c914a87C6611C10748AeB04B58e8F",
+      "currency1": "0xc2132d05d31c914a87c6611c10748aeb04b58e8f",
       "fee": 2500,
       "tickSpacing": 25,
       "hooks": "0x0000000000000000000000000000000000000000"

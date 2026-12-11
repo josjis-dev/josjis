@@ -1,12 +1,37 @@
 
-/* ========================================
-   JOSJIS LIQUIDITY CENTER
-   Centralized Polygon RPC - Uniswap V4
-   Automatic Pool ID Verification
-   Visible Reserve Audit Diagnostics
-   Full Precision JJS Reserve Display
-   No DexPaprika API key required
-======================================== */
+/**
+ * ============================================================
+ * PROJECT: JOSJIS
+ * MODULE: LIQUIDITY CENTER
+ * FILE: liquidity.js
+ * NETWORK: Polygon Mainnet
+ * PROTOCOL: Uniswap V4
+ * ============================================================
+ *
+ * PURPOSE:
+ * Displays JosJis liquidity pool information and reserve data.
+ *
+ * RESPONSIBILITIES:
+ * - Load centralized liquidity configuration.
+ * - Verify the expected Uniswap V4 Pool ID.
+ * - Retrieve on-chain pool reserve information.
+ * - Calculate approximate JJS price and total liquidity.
+ * - Display reserve audit diagnostics.
+ * - Support Pool ID copying.
+ * - Refresh pool information automatically.
+ *
+ * ARCHITECTURE:
+ * - RPC Manager handles blockchain read requests.
+ * - Contract Registry provides contract configuration and ABIs.
+ * - Application Config remains the primary configuration source.
+ *
+ * SECURITY:
+ * All blockchain operations in this module are read-only.
+ */
+
+// ============================================================
+// 1. IMPORTS
+// ============================================================
 
 import {
     Contract,
@@ -19,46 +44,22 @@ import {
     rpcRequest
 } from "../assets/js/core/rpc-manager.js";
 
+import {
+    LIQUIDITY,
+    CONTRACTS,
+    ABIS
+} from "../assets/js/core/contract-registry.js";
+
+
+// ============================================================
+// 2. INITIALIZATION
+// ============================================================
 
 document.addEventListener("DOMContentLoaded", async () => {
 
-    // ====================================
-    // 1. CONFIGURATION
-    // ====================================
-
-    const CONFIG = {
-
-        poolManager:
-            "0x67366782805870060151383f4bbff9dab53e5cd6",
-
-        reservesLens:
-            "0x0000001b173C3bbF3984D417d8614E3eed34865B",
-
-        expectedPoolId:
-            "0x7bbe48850b54f72c3356f62ef1f2f9edde13d317649c46d6aa94a45c4b89a6aa",
-
-        refreshInterval: 60000,
-
-        poolKey: {
-
-            currency0:
-                "0x52C8Ff13ada1431376b3E77E8219b644805122dF",
-
-            currency1:
-                "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
-
-            fee: 2500,
-            tickSpacing: 25,
-
-            hooks:
-                "0x0000000000000000000000000000000000000000"
-        }
-    };
-
-
-    // ====================================
-    // 2. HTML ELEMENTS
-    // ====================================
+    // ========================================================
+    // 3. HTML ELEMENTS
+    // ========================================================
 
     const ELEMENTS = {
 
@@ -84,24 +85,26 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         lastUpdated:
             document.getElementById("lastUpdated")
+
     };
 
 
-    // ====================================
-    // 3. CONSTANTS
-    // ====================================
+    // ========================================================
+    // 4. TOKEN PRECISION
+    // ========================================================
 
-    const JJS_DECIMALS = 18;
-    const USDT_DECIMALS = 6;
+    const JJS_DECIMALS = CONTRACTS.JJS.decimals;
+
+    const USDT_DECIMALS = CONTRACTS.USDT0.decimals;
 
     const Q96 = 2n ** 96n;
 
     let isLoading = false;
 
 
-    // ====================================
-    // 4. FOOTER YEAR
-    // ====================================
+    // ========================================================
+    // 5. FOOTER YEAR
+    // ========================================================
 
     if (ELEMENTS.year) {
 
@@ -111,9 +114,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
 
-    // ====================================
-    // 5. CREATE VISIBLE RESERVE AUDIT
-    // ====================================
+    // ========================================================
+    // 6. CREATE VISIBLE RESERVE AUDIT
+    // ========================================================
 
     const auditPanel = document.createElement("section");
 
@@ -131,6 +134,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         overflow: hidden;
     `;
 
+
     const auditTitle = document.createElement("h3");
 
     auditTitle.textContent = "JOSJIS RESERVE AUDIT";
@@ -140,6 +144,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         font-size: 17px;
         color: #facc15;
     `;
+
 
     const auditDescription = document.createElement("p");
 
@@ -151,6 +156,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         font-size: 12px;
         color: #9ca3af;
     `;
+
 
     const auditContent = document.createElement("pre");
 
@@ -174,9 +180,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         overflow-x: auto;
     `;
 
+
     auditPanel.appendChild(auditTitle);
+
     auditPanel.appendChild(auditDescription);
+
     auditPanel.appendChild(auditContent);
+
 
     if (ELEMENTS.lastUpdated?.parentElement) {
 
@@ -192,9 +202,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
 
-    // ====================================
-    // 6. UPDATE AUDIT PANEL
-    // ====================================
+    // ========================================================
+    // 7. UPDATE AUDIT PANEL
+    // ========================================================
 
     function displayReserveAudit(data) {
 
@@ -212,11 +222,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
 
-    // ====================================
-    // 7. POOL ID VERIFICATION
-    // ====================================
+    // ========================================================
+    // 8. POOL ID VERIFICATION
+    // ========================================================
 
     function verifyPoolId() {
+
+        const poolKey = LIQUIDITY.POOL_KEY;
 
         const encodedPoolKey =
             AbiCoder.defaultAbiCoder().encode(
@@ -230,11 +242,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ],
 
                 [
-                    CONFIG.poolKey.currency0,
-                    CONFIG.poolKey.currency1,
-                    CONFIG.poolKey.fee,
-                    CONFIG.poolKey.tickSpacing,
-                    CONFIG.poolKey.hooks
+                    poolKey.currency0,
+                    poolKey.currency1,
+                    poolKey.fee,
+                    poolKey.tickSpacing,
+                    poolKey.hooks
                 ]
 
             );
@@ -246,13 +258,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const isMatch =
             calculatedPoolId.toLowerCase() ===
-            CONFIG.expectedPoolId.toLowerCase();
+            LIQUIDITY.EXPECTED_POOL_ID.toLowerCase();
 
 
         console.log("JOSJIS POOL ID VERIFICATION", {
 
             expectedPoolId:
-                CONFIG.expectedPoolId,
+                LIQUIDITY.EXPECTED_POOL_ID,
 
             calculatedPoolId,
 
@@ -266,7 +278,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             throw new Error(
 
                 "Pool ID mismatch! Expected: " +
-                CONFIG.expectedPoolId +
+                LIQUIDITY.EXPECTED_POOL_ID +
                 " | Calculated: " +
                 calculatedPoolId
 
@@ -280,14 +292,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
 
-    // ====================================
-    // 8. COPY POOL ID
-    // ====================================
+    // ========================================================
+    // 9. COPY POOL ID
+    // ========================================================
 
     if (ELEMENTS.copyButton && ELEMENTS.poolId) {
 
         const originalText =
             ELEMENTS.copyButton.textContent;
+
 
         ELEMENTS.copyButton.addEventListener(
             "click",
@@ -323,6 +336,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     textarea.value = poolId;
 
                     textarea.style.position = "fixed";
+
                     textarea.style.opacity = "0";
 
                     document.body.appendChild(textarea);
@@ -339,6 +353,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 }
 
+
                 setTimeout(() => {
 
                     ELEMENTS.copyButton.textContent =
@@ -352,14 +367,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
 
-    // ====================================
-    // 9. FORMAT NUMBERS
-    // ====================================
+    // ========================================================
+    // 10. NUMBER FORMATTING
+    // ========================================================
 
     function formatNumber(value, decimals = 4) {
 
         if (!Number.isFinite(value)) {
+
             return "—";
+
         }
 
         return new Intl.NumberFormat("en-US", {
@@ -371,9 +388,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
 
-    // ====================================
-    // 10. PRECISION-SAFE TOKEN FORMAT
-    // ====================================
+    // ========================================================
+    // 11. PRECISION-SAFE TOKEN FORMATTING
+    // ========================================================
 
     function formatTokenAmount(rawValue, maxFraction = 18) {
 
@@ -391,28 +408,42 @@ document.addEventListener("DOMContentLoaded", async () => {
                 .slice(0, maxFraction)
                 .replace(/0+$/, "");
 
+
         return formattedFraction
+
             ? formattedInteger + "." + formattedFraction
+
             : formattedInteger;
 
     }
 
 
+    // ========================================================
+    // 12. USD FORMATTING
+    // ========================================================
+
     function formatUSD(value) {
 
         if (!Number.isFinite(value)) {
+
             return "—";
+
         }
 
         return "$" + new Intl.NumberFormat("en-US", {
 
             minimumFractionDigits: 2,
+
             maximumFractionDigits: 2
 
         }).format(value);
 
     }
 
+
+    // ========================================================
+    // 13. STATUS MANAGEMENT
+    // ========================================================
 
     function setStatus(message) {
 
@@ -425,26 +456,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
 
-    // ====================================
-    // 11. RESERVES LENS ABI
-    // ====================================
-
-    const lensABI = [
-
-        "function getPoolTVL(address poolManager, (address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key) view returns ((uint256 coreAmount0,uint256 coreAmount1,uint256 hookReserves0,uint256 hookReserves1,uint256 hookEffective0,uint256 hookEffective1,uint160 sqrtPriceX96,int24 tick,uint128 activeLiquidity,uint256 blockNumber,address statsProvider,uint16 hookPermissions,bool hasCustomAccounting,uint8 statsStatus))"
-
-    ];
-
-
-    // ====================================
-    // 12. FETCH POOL DATA
-    // ====================================
+    // ========================================================
+    // 14. FETCH POOL DATA
+    // ========================================================
 
     async function fetchPoolData() {
 
         if (isLoading) return;
 
         isLoading = true;
+
 
         try {
 
@@ -457,17 +478,17 @@ document.addEventListener("DOMContentLoaded", async () => {
                 "Fetching on-chain reserve data...";
 
 
-            // ====================================
-            // 13. VERIFY POOL ID
-            // ====================================
+            // =================================================
+            // 15. VERIFY POOL ID
+            // =================================================
 
             const verifiedPoolId =
                 verifyPoolId();
 
 
-            // ====================================
-            // 14. CENTRALIZED RPC REQUEST
-            // ====================================
+            // =================================================
+            // 16. CENTRALIZED RPC REQUEST
+            // =================================================
 
             setStatus(
                 "Pool ID verified. Connecting to Polygon..."
@@ -480,7 +501,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                     const network =
                         await provider.getNetwork();
 
-                    if (Number(network.chainId) !== 137) {
+
+                    if (
+                        Number(network.chainId) !==
+                        LIQUIDITY.NETWORK_CHAIN_ID
+                    ) {
 
                         throw new Error(
                             "Wrong network. Polygon required."
@@ -491,9 +516,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                     const lens = new Contract(
 
-                        CONFIG.reservesLens,
+                        LIQUIDITY.RESERVES_LENS,
 
-                        lensABI,
+                        ABIS.UNISWAP_V4_RESERVES_LENS,
 
                         provider
 
@@ -504,9 +529,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                         "getPoolTVL(address,(address,address,uint24,int24,address))"
                     ](
 
-                        CONFIG.poolManager,
+                        LIQUIDITY.POOL_MANAGER,
 
-                        CONFIG.poolKey
+                        LIQUIDITY.POOL_KEY
 
                     );
 
@@ -514,9 +539,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             );
 
 
-            // ====================================
-            // 15. READ CORE RESERVES
-            // ====================================
+            // =================================================
+            // 17. READ CORE RESERVES
+            // =================================================
 
             const rawJJS =
                 result.coreAmount0;
@@ -531,14 +556,13 @@ document.addEventListener("DOMContentLoaded", async () => {
                     JJS_DECIMALS
                 );
 
+
             const usdtAmountRaw =
                 formatUnits(
                     rawUSDT,
                     USDT_DECIMALS
                 );
 
-
-            // Numeric values retained for USD calculation
 
             const jjsAmount =
                 Number(jjsAmountRaw);
@@ -547,15 +571,17 @@ document.addEventListener("DOMContentLoaded", async () => {
                 Number(usdtAmountRaw);
 
 
-            // ====================================
-            // 16. CALCULATE CURRENT PRICE
-            // ====================================
+            // =================================================
+            // 18. CALCULATE CURRENT PRICE
+            // =================================================
 
             const sqrtPriceX96 =
                 result.sqrtPriceX96;
 
+
             const sqrtRatio =
                 Number(sqrtPriceX96) / Number(Q96);
+
 
             const priceRaw =
                 sqrtRatio * sqrtRatio;
@@ -568,20 +594,21 @@ document.addEventListener("DOMContentLoaded", async () => {
                 );
 
 
-            // ====================================
-            // 17. CALCULATE TOTAL LIQUIDITY
-            // ====================================
+            // =================================================
+            // 19. CALCULATE TOTAL LIQUIDITY
+            // =================================================
 
             const jjsValueUSD =
                 jjsAmount * jjsPriceUSDT;
+
 
             const totalLiquidity =
                 jjsValueUSD + usdtAmount;
 
 
-            // ====================================
-            // 18. DISPLAY JJS RESERVE
-            // ====================================
+            // =================================================
+            // 20. DISPLAY JJS RESERVE
+            // =================================================
 
             if (ELEMENTS.jjsReserve) {
 
@@ -594,9 +621,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
 
-            // ====================================
-            // 19. DISPLAY USDT RESERVE
-            // ====================================
+            // =================================================
+            // 21. DISPLAY USDT RESERVE
+            // =================================================
 
             if (ELEMENTS.usdtReserve) {
 
@@ -609,9 +636,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
 
-            // ====================================
-            // 20. DISPLAY TOTAL LIQUIDITY
-            // ====================================
+            // =================================================
+            // 22. DISPLAY TOTAL LIQUIDITY
+            // =================================================
 
             if (ELEMENTS.totalLiquidity) {
 
@@ -621,9 +648,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
 
-            // ====================================
-            // 21. VOLUME 24H
-            // ====================================
+            // =================================================
+            // 23. VOLUME 24H
+            // =================================================
 
             if (ELEMENTS.volume24h) {
 
@@ -632,15 +659,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
 
-            // ====================================
-            // 22. UPDATE STATUS
-            // ====================================
+            // =================================================
+            // 24. UPDATE STATUS
+            // =================================================
 
             const blockNumber =
                 result.blockNumber.toString();
 
+
             const approximate =
                 result.hasCustomAccounting;
+
 
             setStatus(
 
@@ -663,9 +692,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             );
 
 
-            // ====================================
-            // 23. VISIBLE RESERVE AUDIT
-            // ====================================
+            // =================================================
+            // 25. VISIBLE RESERVE AUDIT
+            // =================================================
 
             const reserveAudit = {
 
@@ -730,8 +759,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 usdtReserve:
                     usdtAmountRaw,
 
-                jjsPriceUSDT:
-                    jjsPriceUSDT,
+                jjsPriceUSDT,
 
                 totalLiquidityUSD:
                     totalLiquidity
@@ -774,6 +802,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 error
             );
 
+
             setStatus(
 
                 "Blockchain data unavailable: " +
@@ -785,6 +814,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 )
 
             );
+
 
             auditContent.textContent =
                 "AUDIT ERROR\n\n" +
@@ -803,22 +833,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
 
-    // ====================================
-    // 24. INITIALIZE
-    // ====================================
+    // ========================================================
+    // 26. INITIALIZE
+    // ========================================================
 
     await fetchPoolData();
 
 
-    // ====================================
-    // 25. AUTO REFRESH EVERY 60 SECONDS
-    // ====================================
+    // ========================================================
+    // 27. AUTOMATIC REFRESH
+    // ========================================================
 
     setInterval(
 
         fetchPoolData,
 
-        CONFIG.refreshInterval
+        LIQUIDITY.REFRESH_INTERVAL
 
     );
 

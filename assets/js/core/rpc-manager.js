@@ -1,3 +1,4 @@
+
 /**
  * JosJis Ecosystem
  * Module: RPC Manager
@@ -6,257 +7,453 @@
  * Library: Ethers.js 6.15.0
  *
  * PURPOSE:
- * Manages public RPC connections for the JosJis ecosystem.
+ * Manages public read-only RPC connections for the JosJis ecosystem.
  *
  * RESPONSIBILITIES:
  * - Configure multiple Polygon RPC endpoints.
- * - Initialize ethers.js JSON-RPC providers.
- * - Monitor RPC connection availability.
- * - Verify the connected blockchain network.
+ * - Initialize shared ethers.js providers.
+ * - Verify RPC endpoint availability and network identity.
  * - Manage the active RPC provider.
- * - Switch to backup RPC endpoints when requests fail.
- * - Apply request timeout protection.
- * - Provide shared RPC access to other modules.
- *
- * DEPENDENCIES:
- * - ethers.js 6.15.0
- * - app-config.js
+ * - Automatically fail over to backup endpoints.
+ * - Apply transport and operation timeout protection.
+ * - Handle concurrent RPC requests safely.
  *
  * ARCHITECTURE:
- * - Network settings are obtained from the central configuration.
- * - RPC Manager owns public read-only RPC connections.
- * - Wallet connections and transaction signing are handled
- *   by the Wallet Manager and Transaction Manager.
+ * - Network settings come from app-config.js.
+ * - RPC Manager owns public read-only providers.
+ * - Wallet connections and transaction signing belong
+ *   to Wallet Manager and Transaction Manager.
  *
  * IMPORTANT:
- * This module does not manage wallet connections or sign transactions.
+ * This module does not connect wallets or sign transactions.
  */
 
 // ============================================================
-// 1. IMPORT EXTERNAL LIBRARIES
+// 1. EXTERNAL DEPENDENCIES
 // ============================================================
 
 import {
+    FetchRequest,
     JsonRpcProvider
 } from "https://esm.sh/ethers@6.15.0";
 
+
 // ============================================================
-// 2. IMPORT CENTRAL CONFIGURATION
+// 2. CENTRAL CONFIGURATION
 // ============================================================
 
 import {
     NETWORK_CONFIG
 } from "../config/app-config.js";
 
+
 // ============================================================
-// 3. RPC MANAGER CONFIGURATION
+// 3. RPC CONFIGURATION
 // ============================================================
 
-/**
- * Polygon Mainnet chain identifier.
- *
- * Source:
- * assets/js/config/app-config.js
- */
-const CHAIN_ID = NETWORK_CONFIG.CHAIN_ID;
+const CHAIN_ID = Number(NETWORK_CONFIG.CHAIN_ID);
 
-/**
- * Maximum allowed duration for an RPC operation.
- *
- * Unit: Milliseconds
- * Value: 8000 ms (8 seconds)
- */
 const RPC_TIMEOUT = 8000;
+
+if (!Number.isInteger(CHAIN_ID) || CHAIN_ID <= 0) {
+    throw new Error(
+        "Invalid blockchain chain ID in app-config.js."
+    );
+}
+
 
 // ============================================================
 // 4. RPC ENDPOINT CONFIGURATION
 // ============================================================
 
-/**
- * List of available Polygon RPC endpoints.
- *
- * Endpoint order determines the initial provider priority.
- */
-const RPC_ENDPOINTS = [
+const RPC_ENDPOINTS = Object.freeze([
+
     {
         name: "PublicNode",
         url: "https://polygon-bor-rpc.publicnode.com"
     },
+
     {
         name: "dRPC",
         url: "https://polygon.drpc.org"
     },
+
     {
         name: "Polygon RPC",
         url: "https://polygon-rpc.com"
     }
-];
+
+]);
+
+if (RPC_ENDPOINTS.length === 0) {
+    throw new Error(
+        "No RPC endpoints are configured."
+    );
+}
+
 
 // ============================================================
 // 5. INITIALIZE RPC PROVIDERS
 // ============================================================
 
 /**
- * Creates an ethers.js provider for every configured endpoint.
+ * Creates one shared provider for each configured endpoint.
  *
- * Each provider uses:
- * - The configured RPC endpoint URL.
- * - The central Polygon chain ID.
- * - Static network configuration.
+ * FetchRequest.timeout applies timeout protection to the
+ * underlying HTTP transport.
+ *
+ * staticNetwork avoids unnecessary network detection requests.
+ * Actual network identity is checked using eth_chainId.
  */
-const providers = RPC_ENDPOINTS.map(endpoint => ({
-    name: endpoint.name,
-    url: endpoint.url,
-    provider: new JsonRpcProvider(
-        endpoint.url,
+const providers = RPC_ENDPOINTS.map(endpoint => {
+
+    const request = new FetchRequest(endpoint.url);
+
+    request.timeout = RPC_TIMEOUT;
+
+    const provider = new JsonRpcProvider(
+        request,
         CHAIN_ID,
         {
             staticNetwork: true
         }
-    )
-}));
+    );
+
+    return {
+        name: endpoint.name,
+        url: endpoint.url,
+        provider
+    };
+
+});
+
 
 // ============================================================
 // 6. RPC MANAGER STATE
 // ============================================================
 
-/**
- * Stores the index of the currently active RPC provider.
- *
- * Default:
- * The first configured endpoint (PublicNode).
- */
 let activeProviderIndex = 0;
 
-/**
- * Stores an ongoing RPC health-check operation.
- *
- * Prevents multiple simultaneous checkRPC executions.
- */
 let checkingPromise = null;
 
+let nextRequestId = 0;
+
+let latestProviderUpdateRequestId = 0;
+
+
 // ============================================================
-// 7. REQUEST TIMEOUT HANDLER
+// 7. OPERATION TIMEOUT HANDLER
 // ============================================================
 
 /**
- * Executes a Promise with a maximum allowed duration.
+ * Applies a maximum execution time to an asynchronous operation.
+ *
+ * The underlying transport timeout is also configured separately
+ * through FetchRequest.
  *
  * @param {Promise} promise - Operation to execute.
- * @param {number} timeout - Maximum execution time in milliseconds.
- * @returns {Promise} Original result or timeout rejection.
+ * @param {number} timeout - Maximum duration in milliseconds.
+ * @returns {Promise<*>} Operation result.
  */
-function withTimeout(promise, timeout = RPC_TIMEOUT) {
+function withTimeout(
+    promise,
+    timeout = RPC_TIMEOUT
+) {
+
     let timer;
 
+    const timeoutPromise = new Promise((_, reject) => {
+
+        timer = setTimeout(() => {
+
+            const error = new Error(
+                `RPC operation timed out after ${timeout} ms.`
+            );
+
+            error.code = "TIMEOUT";
+
+            reject(error);
+
+        }, timeout);
+
+    });
+
     return Promise.race([
+
         Promise.resolve(promise),
 
-        new Promise((_, reject) => {
-            timer = setTimeout(() => {
-                reject(new Error("RPC request timeout"));
-            }, timeout);
-        })
+        timeoutPromise
 
     ]).finally(() => {
+
         clearTimeout(timer);
+
     });
+
 }
 
+
 // ============================================================
-// 8. GET ACTIVE RPC PROVIDER
+// 8. ERROR CLASSIFICATION
+// ============================================================
+
+/**
+ * Determines whether an error is likely caused by an RPC failure.
+ *
+ * Contract reverts, invalid arguments, and application errors
+ * should not trigger unnecessary endpoint retries.
+ *
+ * @param {Error} error - Error returned by an RPC operation.
+ * @returns {boolean} True when retrying another endpoint is useful.
+ */
+function isRetryableRpcError(error) {
+
+    if (!error) return false;
+
+    const code = error.code;
+
+    const nonRetryableCodes = new Set([
+
+        "CALL_EXCEPTION",
+        "INVALID_ARGUMENT",
+        "MISSING_ARGUMENT",
+        "UNEXPECTED_ARGUMENT",
+        "BAD_DATA",
+        "BUFFER_OVERRUN",
+        "NUMERIC_FAULT",
+        "ACTION_REJECTED",
+        "INSUFFICIENT_FUNDS",
+        "NONCE_EXPIRED",
+        "REPLACEMENT_UNDERPRICED",
+        "UNSUPPORTED_OPERATION"
+
+    ]);
+
+    if (nonRetryableCodes.has(code)) {
+        return false;
+    }
+
+    const retryableCodes = new Set([
+
+        "NETWORK_ERROR",
+        "SERVER_ERROR",
+        "TIMEOUT",
+        "ECONNRESET",
+        "ECONNREFUSED",
+        "ENOTFOUND",
+        "EAI_AGAIN",
+        "ETIMEDOUT",
+        "UND_ERR_CONNECT_TIMEOUT",
+        "UND_ERR_SOCKET"
+
+    ]);
+
+    if (retryableCodes.has(code)) {
+        return true;
+    }
+
+    const message = String(
+        error.shortMessage ||
+        error.message ||
+        ""
+    ).toLowerCase();
+
+    const retryableMessages = [
+
+        "timeout",
+        "timed out",
+        "failed to fetch",
+        "fetch failed",
+        "network error",
+        "network request failed",
+        "connection refused",
+        "connection reset",
+        "connection closed",
+        "socket hang up",
+        "socket disconnected",
+        "server error",
+        "service unavailable",
+        "too many requests",
+        "rate limit",
+        "gateway timeout",
+        "bad gateway",
+        "internal server error",
+        "temporarily unavailable",
+        "503",
+        "502",
+        "504",
+        "429"
+
+    ];
+
+    return retryableMessages.some(pattern =>
+        message.includes(pattern)
+    );
+
+}
+
+
+// ============================================================
+// 9. GET ACTIVE RPC PROVIDER
 // ============================================================
 
 /**
  * Returns the currently active ethers.js provider.
  *
- * @returns {JsonRpcProvider} Active RPC provider instance.
+ * @returns {JsonRpcProvider} Active RPC provider.
  */
 export function getProvider() {
+
     return providers[activeProviderIndex].provider;
+
 }
 
+
 // ============================================================
-// 9. GET ACTIVE RPC INFORMATION
+// 10. GET ACTIVE RPC INFORMATION
 // ============================================================
 
 /**
- * Returns information about the currently active RPC endpoint.
+ * Returns information about the active RPC endpoint.
  *
- * @returns {Object} Active RPC information.
+ * @returns {object} Active endpoint information.
  */
 export function getActiveRPC() {
+
     const endpoint = providers[activeProviderIndex];
 
     return {
+
         name: endpoint.name,
+
         url: endpoint.url,
+
         index: activeProviderIndex
+
     };
+
 }
 
+
 // ============================================================
-// 10. GET ALL RPC ENDPOINTS
+// 11. GET ALL RPC ENDPOINTS
 // ============================================================
 
 /**
- * Returns information about all configured RPC endpoints.
+ * Returns information about all configured endpoints.
  *
- * @returns {Array<Object>} List of RPC endpoint information.
+ * @returns {Array<object>} RPC endpoint information.
  */
 export function getRPCList() {
+
     return providers.map((endpoint, index) => ({
+
         name: endpoint.name,
+
         url: endpoint.url,
+
         active: index === activeProviderIndex
+
     }));
+
 }
 
+
 // ============================================================
-// 11. SET ACTIVE RPC PROVIDER
+// 12. SET ACTIVE RPC PROVIDER
 // ============================================================
 
 /**
- * Changes the currently active RPC provider.
+ * Changes the active RPC provider.
+ *
+ * Request identifiers prevent an older concurrent request
+ * from overwriting a newer successful provider selection.
  *
  * @param {number} index - Target provider index.
- * @throws {Error} If the index is outside the configured range.
+ * @param {number|null} requestId - Optional request identifier.
  */
-function setActiveProvider(index) {
+function setActiveProvider(index, requestId = null) {
+
     if (
+        !Number.isInteger(index) ||
         index < 0 ||
         index >= providers.length
     ) {
-        throw new Error("Invalid RPC provider index");
+
+        throw new Error(
+            "Invalid RPC provider index."
+        );
+
     }
+
+    if (
+        requestId !== null &&
+        requestId < latestProviderUpdateRequestId
+    ) {
+        return;
+    }
+
+    if (requestId !== null) {
+        latestProviderUpdateRequestId = requestId;
+    }
+
+    const changed = activeProviderIndex !== index;
 
     activeProviderIndex = index;
 
-    console.info(
-        `[JosJis RPC] Active: ${providers[index].name}`
-    );
+    if (changed) {
+
+        console.info(
+            `[JosJis RPC] Active: ${providers[index].name}`
+        );
+
+    }
+
 }
 
+
 // ============================================================
-// 12. CHECK SINGLE RPC PROVIDER
+// 13. CHECK SINGLE RPC PROVIDER
 // ============================================================
 
 /**
- * Checks whether a specific RPC endpoint is operational.
+ * Checks whether an RPC endpoint is operational.
  *
- * @param {number} index - Provider index to check.
- * @returns {Promise<boolean>} True if the provider is healthy.
+ * The actual remote chain ID is retrieved using eth_chainId.
+ * This avoids relying only on the provider's static network.
+ *
+ * @param {number} index - Provider index.
+ * @returns {Promise<boolean>} Endpoint health status.
  */
 async function checkProvider(index) {
+
     const endpoint = providers[index];
 
+    if (!endpoint) {
+        return false;
+    }
+
     try {
-        const network = await withTimeout(
-            endpoint.provider.getNetwork()
+
+        const remoteChainId = await withTimeout(
+
+            endpoint.provider.send(
+                "eth_chainId",
+                []
+            )
+
         );
 
-        if (Number(network.chainId) !== CHAIN_ID) {
-            throw new Error("Incorrect blockchain network");
+        const actualChainId = Number(
+            BigInt(remoteChainId)
+        );
+
+        if (actualChainId !== CHAIN_ID) {
+
+            throw new Error(
+                `Incorrect network. Expected ${CHAIN_ID}, received ${actualChainId}.`
+            );
+
         }
 
         await withTimeout(
@@ -266,40 +463,59 @@ async function checkProvider(index) {
         return true;
 
     } catch (error) {
+
         console.warn(
-            `[JosJis RPC] ${endpoint.name} failed:`,
+            `[JosJis RPC] ${endpoint.name} health check failed:`,
             error.message
         );
 
         return false;
+
     }
+
 }
 
+
 // ============================================================
-// 13. CHECK ALL RPC ENDPOINTS
+// 14. CHECK ALL RPC ENDPOINTS
 // ============================================================
 
 /**
- * Checks the availability of configured RPC endpoints.
+ * Checks configured endpoints sequentially.
  *
- * @returns {Promise<boolean>} True if an available endpoint exists.
+ * Concurrent health checks share the same running operation.
+ *
+ * @returns {Promise<boolean>} True if an endpoint is available.
  */
 export async function checkRPC() {
+
     if (checkingPromise) {
         return checkingPromise;
     }
 
+    const startingIndex = activeProviderIndex;
+
     checkingPromise = (async () => {
-        for (let i = 0; i < providers.length; i++) {
+
+        for (
+            let i = 0;
+            i < providers.length;
+            i++
+        ) {
+
             const index =
-                (activeProviderIndex + i) % providers.length;
+                (startingIndex + i) % providers.length;
 
             const available = await checkProvider(index);
 
             if (available) {
+
                 setActiveProvider(index);
+
                 return true;
+
             }
+
         }
 
         console.error(
@@ -307,106 +523,156 @@ export async function checkRPC() {
         );
 
         return false;
+
     })();
 
     try {
+
         return await checkingPromise;
+
     } finally {
+
         checkingPromise = null;
+
     }
+
 }
 
+
 // ============================================================
-// 14. GET HEALTHY RPC PROVIDER
+// 15. GET HEALTHY RPC PROVIDER
 // ============================================================
 
 /**
  * Returns a verified healthy RPC provider.
  *
- * @returns {Promise<JsonRpcProvider>} Healthy RPC provider.
- * @throws {Error} If no configured RPC endpoint is available.
+ * @returns {Promise<JsonRpcProvider>} Healthy provider.
+ * @throws {Error} If all endpoints are unavailable.
  */
 export async function getHealthyProvider() {
-    const available = await checkProvider(
-        activeProviderIndex
-    );
+
+    const currentIndex = activeProviderIndex;
+
+    const available = await checkProvider(currentIndex);
 
     if (available) {
-        return getProvider();
+        return providers[currentIndex].provider;
     }
 
     console.warn(
-        "[JosJis RPC] Active RPC unavailable. Trying backup..."
+        "[JosJis RPC] Active RPC unavailable. Trying backup endpoints..."
     );
 
     const connected = await checkRPC();
 
     if (!connected) {
+
         throw new Error(
             "All Polygon RPC endpoints are unavailable."
         );
+
     }
 
     return getProvider();
+
 }
 
+
 // ============================================================
-// 15. RPC REQUEST WITH AUTOMATIC FAILOVER
+// 16. RPC REQUEST WITH AUTOMATIC FAILOVER
 // ============================================================
 
 /**
- * Executes a blockchain operation using available RPC endpoints.
+ * Executes a read operation using available RPC endpoints.
+ *
+ * Each endpoint receives an independent timeout.
+ *
+ * Non-retryable errors are immediately propagated.
  *
  * @param {Function} callback - Operation receiving an RPC provider.
- * @returns {Promise<*>} Result returned by the callback.
- *
- * The callback is retried on the next endpoint when an operation fails.
+ * @returns {Promise<*>} Operation result.
  */
 export async function rpcRequest(callback) {
+
+    if (typeof callback !== "function") {
+
+        throw new TypeError(
+            "RPC request callback must be a function."
+        );
+
+    }
+
+    const requestId = ++nextRequestId;
+
+    const startingIndex = activeProviderIndex;
+
     let lastError = null;
 
-    for (let i = 0; i < providers.length; i++) {
+    for (
+        let i = 0;
+        i < providers.length;
+        i++
+    ) {
+
         const index =
-            (activeProviderIndex + i) % providers.length;
+            (startingIndex + i) % providers.length;
 
         const endpoint = providers[index];
 
         try {
+
             const result = await withTimeout(
+
                 Promise.resolve().then(() =>
                     callback(endpoint.provider)
                 )
+
             );
 
-            setActiveProvider(index);
+            setActiveProvider(
+                index,
+                requestId
+            );
 
             return result;
 
         } catch (error) {
+
             lastError = error;
 
             console.warn(
                 `[JosJis RPC] ${endpoint.name} request failed:`,
                 error.message
             );
+
+            if (!isRetryableRpcError(error)) {
+
+                throw error;
+
+            }
+
         }
+
     }
 
     throw lastError || new Error(
-        "All RPC endpoints failed."
+        "All Polygon RPC endpoints failed."
     );
+
 }
 
+
 // ============================================================
-// 16. INITIALIZE RPC MANAGER
+// 17. INITIALIZE RPC MANAGER
 // ============================================================
 
 /**
- * Initializes the RPC Manager and checks network availability.
+ * Initializes the RPC Manager.
  *
  * @returns {Promise<boolean>} Initialization status.
  */
 export async function initializeRPC() {
+
     console.info(
         "[JosJis RPC] Initializing..."
     );
@@ -414,32 +680,38 @@ export async function initializeRPC() {
     const connected = await checkRPC();
 
     if (connected) {
+
         console.info(
             "[JosJis RPC] Connection established:",
             getActiveRPC().name
         );
+
     } else {
+
         console.error(
             "[JosJis RPC] Initialization failed."
         );
+
     }
 
     return connected;
+
 }
 
+
 // ============================================================
-// 17. EXPORT RPC CONFIGURATION
+// 18. EXPORT RPC CONFIGURATION
 // ============================================================
 
 /**
  * Exposes the RPC Manager configuration.
- *
- * @property {number} chainId - Configured blockchain chain ID.
- * @property {number} timeout - Maximum RPC timeout in milliseconds.
- * @property {number} totalEndpoints - Number of configured endpoints.
  */
-export const RPC_CONFIG = {
+export const RPC_CONFIG = Object.freeze({
+
     chainId: CHAIN_ID,
+
     timeout: RPC_TIMEOUT,
+
     totalEndpoints: providers.length
-};
+
+});

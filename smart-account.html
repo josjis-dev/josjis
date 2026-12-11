@@ -14,10 +14,10 @@
     <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer & Components -->
+    <!-- Shared Header, Footer and Components -->
     <script src="assets/js/header.js" defer></script>
-    <script src="assets/js/footer.js" defer></script>
-    <script src="assets/js/components.js" defer></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
 
     <style>
         .smart-hero {
@@ -272,526 +272,446 @@
 
 <body>
 
-<!-- SHARED HEADER LOADED FROM header.js -->
+    <!-- SHARED HEADER LOADED FROM header.js -->
 
-<div class="smart-hero">
+    <div class="smart-hero">
 
-    <div class="smart-hero-tag">
-        JOSJIS ECOSYSTEM
+        <div class="smart-hero-tag">
+            JOSJIS ECOSYSTEM
+        </div>
+
+        <h1>
+            Smart <span>Account</span>
+        </h1>
+
+        <p>
+            A planned smart account solution designed to provide
+            flexible asset management, controller permissions,
+            and read-only access on the Polygon network.
+        </p>
+
+        <div class="smart-status">
+            PLANNING PHASE · NOT DEPLOYED
+        </div>
+
     </div>
 
-    <h1>
-        Smart <span>Account</span>
-    </h1>
+    <main>
 
-    <p>
-        A planned smart account solution designed to provide
-        flexible asset management, controller permissions,
-        and read-only access on the Polygon network.
-    </p>
+        <!-- INTRODUCTION -->
+        <section class="smart-section">
 
-    <div class="smart-status">
-        PLANNING PHASE · NOT DEPLOYED
-    </div>
-
-</div>
-
-<main>
-
-    <!-- INTRODUCTION -->
-    <section class="smart-section">
-
-        <h2>What Is JosJis Smart Account?</h2>
-
-        <p>
-            JosJis Smart Account is a planned blockchain account
-            based on smart contract technology. Unlike a regular
-            wallet, its permissions can be managed through
-            programmable rules.
-        </p>
-
-        <p>
-            The goal is to allow users to manage assets through
-            an authorized Controller while keeping the Smart
-            Account address and its assets unchanged when the
-            Controller is replaced.
-        </p>
-
-    </section>
-
-    <!-- NETWORK AND CONFIGURATION -->
-    <section class="smart-section">
-
-        <h2>Account Configuration</h2>
-
-        <div class="smart-info-box">
-
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Network
-                </span>
-
-                <span class="smart-info-value">
-                    Polygon
-                </span>
-            </div>
-
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Controller Model
-                </span>
-
-                <span class="smart-info-value">
-                    Single Controller
-                </span>
-            </div>
-
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Read-Only Access
-                </span>
-
-                <span class="smart-info-value smart-tag smart-tag-green">
-                    Planned
-                </span>
-            </div>
-
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Recovery
-                </span>
-
-                <span class="smart-info-value smart-tag smart-tag-gold">
-                    Later
-                </span>
-            </div>
-
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Smart Contract
-                </span>
-
-                <span class="smart-info-value">
-                    Not Deployed
-                </span>
-            </div>
-
-            <div class="smart-address">
-                <strong>Smart Account Address</strong><br><br>
-                Not available yet. The address will be generated
-                after smart contract deployment.
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- PERMISSION MODES -->
-    <section class="smart-section">
-
-        <h2>Permission Modes</h2>
-
-        <p>
-            The Smart Account is planned with two active access
-            levels and a possible future recovery feature.
-        </p>
-
-        <div class="smart-grid">
-
-            <div class="smart-card">
-
-                <div class="smart-icon">🔐</div>
-
-                <h3>Owner / Controller</h3>
-
-                <p>
-                    The authorized wallet can send assets,
-                    manage account operations, and authorize
-                    a replacement Controller.
-                </p>
-
-                <br>
-
-                <span class="smart-tag smart-tag-green">
-                    PRIMARY ACCESS
-                </span>
-
-            </div>
-
-            <div class="smart-card">
-
-                <div class="smart-icon">👁️</div>
-
-                <h3>Read-Only</h3>
-
-                <p>
-                    Allows users to view the Smart Account
-                    address, token balances, and transaction
-                    history without permission to execute
-                    transactions or change account settings.
-                </p>
-
-                <br>
-
-                <span class="smart-tag">
-                    VIEW ACCESS
-                </span>
-
-            </div>
-
-            <div class="smart-card">
-
-                <div class="smart-icon">🛡️</div>
-
-                <h3>Recovery</h3>
-
-                <p>
-                    A possible future feature for restoring
-                    account control through a separately
-                    designed recovery mechanism.
-                </p>
-
-                <br>
-
-                <span class="smart-tag smart-tag-gold">
-                    COMING LATER
-                </span>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- CONTROLLER MANAGEMENT -->
-    <section class="smart-section">
-
-        <h2>Controller Management</h2>
-
-        <p>
-            The Smart Account is designed to use one active
-            Controller at a time.
-        </p>
-
-        <div class="smart-info-box">
-
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Controller Slots
-                </span>
-
-                <span class="smart-info-value">
-                    1
-                </span>
-            </div>
-
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Active Controller
-                </span>
-
-                <span class="smart-info-value">
-                    Not Assigned
-                </span>
-            </div>
-
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Controller Replacement
-                </span>
-
-                <span class="smart-info-value smart-tag">
-                    Planned
-                </span>
-            </div>
-
-            <div class="smart-address">
-                The Controller wallet address will appear here
-                after the Smart Account has been created and
-                configured.
-            </div>
-
-        </div>
-
-        <p>
-            When a Controller replacement is successfully
-            confirmed on-chain, the previous Controller will
-            lose its management permissions. The Smart Account
-            address and assets will remain unchanged.
-        </p>
-
-    </section>
-
-    <!-- ASSET OVERVIEW -->
-    <section class="smart-section">
-
-        <h2>Asset Management</h2>
-
-        <p>
-            The Smart Account is planned to support assets
-            available on the Polygon network.
-        </p>
-
-        <div class="smart-info-box">
-
-            <div class="smart-asset">
-                <div>
-                    <div class="smart-asset-name">
-                        JosJis
-                    </div>
-
-                    <div class="smart-asset-symbol">
-                        JJS · Polygon
-                    </div>
-                </div>
-
-                <div class="smart-asset-balance">
-                    0.00 JJS
-                </div>
-            </div>
-
-            <div class="smart-asset">
-                <div>
-                    <div class="smart-asset-name">
-                        POL
-                    </div>
-
-                    <div class="smart-asset-symbol">
-                        Polygon Gas Token
-                    </div>
-                </div>
-
-                <div class="smart-asset-balance">
-                    0.00 POL
-                </div>
-            </div>
-
-            <div class="smart-asset">
-                <div>
-                    <div class="smart-asset-name">
-                        USDT
-                    </div>
-
-                    <div class="smart-asset-symbol">
-                        Tether USD · Polygon
-                    </div>
-                </div>
-
-                <div class="smart-asset-balance">
-                    0.00 USDT
-                </div>
-            </div>
-
-        </div>
-
-        <p class="smart-disclaimer">
-            These are placeholder balances for the planning
-            interface. No live blockchain data is displayed.
-        </p>
-
-    </section>
-
-    <!-- HOW IT WORKS -->
-    <section class="smart-section">
-
-        <h2>How It Works</h2>
-
-        <div class="smart-grid">
-
-            <div class="smart-card">
-                <h3>01. Connect Wallet</h3>
-
-                <p>
-                    Connect a compatible wallet such as MetaMask.
-                    The wallet signs requests without sharing
-                    its seed phrase with the website.
-                </p>
-            </div>
-
-            <div class="smart-card">
-                <h3>02. Verify Permissions</h3>
-
-                <p>
-                    The Smart Account checks whether the
-                    connected wallet is authorized as its
-                    active Controller.
-                </p>
-            </div>
-
-            <div class="smart-card">
-                <h3>03. Manage Account</h3>
-
-                <p>
-                    An authorized Controller can perform
-                    permitted operations according to the
-                    Smart Account rules.
-                </p>
-            </div>
-
-            <div class="smart-card">
-                <h3>04. Replace Controller</h3>
-
-                <p>
-                    The current Controller can authorize
-                    a new wallet to take over account
-                    management, subject to contract rules.
-                </p>
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- RECOVERY -->
-    <section class="smart-section">
-
-        <h2>Future Recovery System</h2>
-
-        <div class="smart-empty">
-
-            <h3>Recovery Is Not Available Yet</h3>
+            <h2>What Is JosJis Smart Account?</h2>
 
             <p>
-                Recovery is intentionally postponed for the
-                initial version. Its permissions and security
-                rules will be designed separately before
-                implementation.
+                JosJis Smart Account is a planned blockchain account
+                based on smart contract technology. Unlike a regular
+                wallet, its permissions can be managed through
+                programmable rules.
             </p>
-
-        </div>
-
-    </section>
-
-    <!-- SECURITY -->
-    <section class="smart-section">
-
-        <h2>Security Considerations</h2>
-
-        <div class="smart-warning">
-
-            <strong>Important Security Notice</strong>
 
             <p>
-                The Smart Account will depend on its Controller
-                permissions. If the Controller loses access to
-                its private key and no recovery mechanism exists,
-                the account may become permanently inaccessible.
+                The goal is to allow users to manage assets through
+                an authorized Controller while keeping the Smart
+                Account address and its assets unchanged when the
+                Controller is replaced.
             </p>
 
-        </div>
+        </section>
 
-        <div class="smart-grid">
+        <!-- NETWORK AND CONFIGURATION -->
+        <section class="smart-section">
 
-            <div class="smart-card">
-                <h3>Seed Phrase Protection</h3>
+            <h2>Account Configuration</h2>
+
+            <div class="smart-info-box">
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Network</span>
+                    <span class="smart-info-value">Polygon</span>
+                </div>
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Controller Model</span>
+                    <span class="smart-info-value">Single Controller</span>
+                </div>
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Read-Only Access</span>
+                    <span class="smart-info-value smart-tag smart-tag-green">
+                        Planned
+                    </span>
+                </div>
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Recovery</span>
+                    <span class="smart-info-value smart-tag smart-tag-gold">
+                        Later
+                    </span>
+                </div>
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Smart Contract</span>
+                    <span class="smart-info-value">Not Deployed</span>
+                </div>
+
+                <div class="smart-address">
+                    <strong>Smart Account Address</strong><br><br>
+                    Not available yet. The address will be generated
+                    after smart contract deployment.
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- PERMISSION MODES -->
+        <section class="smart-section">
+
+            <h2>Permission Modes</h2>
+
+            <p>
+                The Smart Account is planned with two active access
+                levels and a possible future recovery feature.
+            </p>
+
+            <div class="smart-grid">
+
+                <div class="smart-card">
+
+                    <div class="smart-icon">🔐</div>
+
+                    <h3>Owner / Controller</h3>
+
+                    <p>
+                        The authorized wallet can send assets,
+                        manage account operations, and authorize
+                        a replacement Controller.
+                    </p>
+
+                    <br>
+
+                    <span class="smart-tag smart-tag-green">
+                        PRIMARY ACCESS
+                    </span>
+
+                </div>
+
+                <div class="smart-card">
+
+                    <div class="smart-icon">👁️</div>
+
+                    <h3>Read-Only</h3>
+
+                    <p>
+                        Allows users to view the Smart Account
+                        address, token balances, and transaction
+                        history without permission to execute
+                        transactions or change account settings.
+                    </p>
+
+                    <br>
+
+                    <span class="smart-tag">
+                        VIEW ACCESS
+                    </span>
+
+                </div>
+
+                <div class="smart-card">
+
+                    <div class="smart-icon">🛡️</div>
+
+                    <h3>Recovery</h3>
+
+                    <p>
+                        A possible future feature for restoring
+                        account control through a separately
+                        designed recovery mechanism.
+                    </p>
+
+                    <br>
+
+                    <span class="smart-tag smart-tag-gold">
+                        COMING LATER
+                    </span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- CONTROLLER MANAGEMENT -->
+        <section class="smart-section">
+
+            <h2>Controller Management</h2>
+
+            <p>
+                The Smart Account is designed to use one active
+                Controller at a time.
+            </p>
+
+            <div class="smart-info-box">
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Controller Slots</span>
+                    <span class="smart-info-value">1</span>
+                </div>
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Active Controller</span>
+                    <span class="smart-info-value">Not Assigned</span>
+                </div>
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Controller Replacement</span>
+                    <span class="smart-info-value smart-tag">
+                        Planned
+                    </span>
+                </div>
+
+                <div class="smart-address">
+                    The Controller wallet address will appear here
+                    after the Smart Account has been created and
+                    configured.
+                </div>
+
+            </div>
+
+            <p>
+                When a Controller replacement is successfully
+                confirmed on-chain, the previous Controller will
+                lose its management permissions. The Smart Account
+                address and assets will remain unchanged.
+            </p>
+
+        </section>
+
+        <!-- ASSET OVERVIEW -->
+        <section class="smart-section">
+
+            <h2>Asset Management</h2>
+
+            <p>
+                The Smart Account is planned to support assets
+                available on the Polygon network.
+            </p>
+
+            <div class="smart-info-box">
+
+                <div class="smart-asset">
+                    <div>
+                        <div class="smart-asset-name">JosJis</div>
+                        <div class="smart-asset-symbol">JJS · Polygon</div>
+                    </div>
+
+                    <div class="smart-asset-balance">0.00 JJS</div>
+                </div>
+
+                <div class="smart-asset">
+                    <div>
+                        <div class="smart-asset-name">POL</div>
+                        <div class="smart-asset-symbol">Polygon Gas Token</div>
+                    </div>
+
+                    <div class="smart-asset-balance">0.00 POL</div>
+                </div>
+
+                <div class="smart-asset">
+                    <div>
+                        <div class="smart-asset-name">USDT</div>
+                        <div class="smart-asset-symbol">Tether USD · Polygon</div>
+                    </div>
+
+                    <div class="smart-asset-balance">0.00 USDT</div>
+                </div>
+
+            </div>
+
+            <p class="smart-disclaimer">
+                These are placeholder balances for the planning
+                interface. No live blockchain data is displayed.
+            </p>
+
+        </section>
+
+        <!-- HOW IT WORKS -->
+        <section class="smart-section">
+
+            <h2>How It Works</h2>
+
+            <div class="smart-grid">
+
+                <div class="smart-card">
+                    <h3>01. Connect Wallet</h3>
+
+                    <p>
+                        Connect a compatible wallet such as MetaMask.
+                        The wallet signs requests without sharing
+                        its seed phrase with the website.
+                    </p>
+                </div>
+
+                <div class="smart-card">
+                    <h3>02. Verify Permissions</h3>
+
+                    <p>
+                        The Smart Account checks whether the
+                        connected wallet is authorized as its
+                        active Controller.
+                    </p>
+                </div>
+
+                <div class="smart-card">
+                    <h3>03. Manage Account</h3>
+
+                    <p>
+                        An authorized Controller can perform
+                        permitted operations according to the
+                        Smart Account rules.
+                    </p>
+                </div>
+
+                <div class="smart-card">
+                    <h3>04. Replace Controller</h3>
+
+                    <p>
+                        The current Controller can authorize
+                        a new wallet to take over account
+                        management, subject to contract rules.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- RECOVERY -->
+        <section class="smart-section">
+
+            <h2>Future Recovery System</h2>
+
+            <div class="smart-empty">
+
+                <h3>Recovery Is Not Available Yet</h3>
 
                 <p>
-                    JosJis will never ask users to enter their
-                    wallet seed phrase into the website.
+                    Recovery is intentionally postponed for the
+                    initial version. Its permissions and security
+                    rules will be designed separately before
+                    implementation.
                 </p>
+
             </div>
 
-            <div class="smart-card">
-                <h3>Wallet Authorization</h3>
+        </section>
+
+        <!-- SECURITY -->
+        <section class="smart-section">
+
+            <h2>Security Considerations</h2>
+
+            <div class="smart-warning">
+
+                <strong>Important Security Notice</strong>
 
                 <p>
-                    Account operations will require valid
-                    authorization from the connected wallet.
+                    The Smart Account will depend on its Controller
+                    permissions. If the Controller loses access to
+                    its private key and no recovery mechanism exists,
+                    the account may become permanently inaccessible.
                 </p>
+
             </div>
 
-            <div class="smart-card">
-                <h3>Permission Verification</h3>
+            <div class="smart-grid">
 
-                <p>
-                    Controller permissions must be verified
-                    before any protected operation is executed.
-                </p>
+                <div class="smart-card">
+                    <h3>Seed Phrase Protection</h3>
+
+                    <p>
+                        JosJis will never ask users to enter their
+                        wallet seed phrase into the website.
+                    </p>
+                </div>
+
+                <div class="smart-card">
+                    <h3>Wallet Authorization</h3>
+
+                    <p>
+                        Account operations will require valid
+                        authorization from the connected wallet.
+                    </p>
+                </div>
+
+                <div class="smart-card">
+                    <h3>Permission Verification</h3>
+
+                    <p>
+                        Controller permissions must be verified
+                        before any protected operation is executed.
+                    </p>
+                </div>
+
             </div>
 
-        </div>
+        </section>
 
-    </section>
+        <!-- DEVELOPMENT -->
+        <section class="smart-section">
 
-    <!-- DEVELOPMENT -->
-    <section class="smart-section">
+            <h2>Development Roadmap</h2>
 
-        <h2>Development Roadmap</h2>
+            <div class="smart-info-box">
 
-        <div class="smart-info-box">
+                <div class="smart-info-row">
+                    <span class="smart-info-label">HTML Interface</span>
+                    <span class="smart-tag smart-tag-green">Planning</span>
+                </div>
 
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    HTML Interface
-                </span>
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Wallet Integration</span>
+                    <span class="smart-tag">Upcoming</span>
+                </div>
 
-                <span class="smart-tag smart-tag-green">
-                    Planning
-                </span>
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Smart Contract</span>
+                    <span class="smart-tag">Upcoming</span>
+                </div>
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Polygon Testing</span>
+                    <span class="smart-tag">Upcoming</span>
+                </div>
+
+                <div class="smart-info-row">
+                    <span class="smart-info-label">Mainnet Deployment</span>
+                    <span class="smart-tag smart-tag-gold">Future</span>
+                </div>
+
             </div>
 
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Wallet Integration
-                </span>
+        </section>
 
-                <span class="smart-tag">
-                    Upcoming
-                </span>
-            </div>
+        <!-- DISCLAIMER -->
+        <section class="smart-section">
 
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Smart Contract
-                </span>
+            <h2>Disclaimer</h2>
 
-                <span class="smart-tag">
-                    Upcoming
-                </span>
-            </div>
+            <p class="smart-disclaimer">
+                JosJis Smart Account is currently a development
+                concept. The interface does not currently provide
+                wallet connectivity, asset custody, transactions,
+                or account recovery. Features and implementation
+                details may change during development.
+            </p>
 
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Polygon Testing
-                </span>
+        </section>
 
-                <span class="smart-tag">
-                    Upcoming
-                </span>
-            </div>
+    </main>
 
-            <div class="smart-info-row">
-                <span class="smart-info-label">
-                    Mainnet Deployment
-                </span>
-
-                <span class="smart-tag smart-tag-gold">
-                    Future
-                </span>
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- DISCLAIMER -->
-    <section class="smart-section">
-
-        <h2>Disclaimer</h2>
-
-        <p class="smart-disclaimer">
-            JosJis Smart Account is currently a development
-            concept. The interface does not currently provide
-            wallet connectivity, asset custody, transactions,
-            or account recovery. Features and implementation
-            details may change during development.
-        </p>
-
-    </section>
-
-</main>
-
-<!-- SHARED FOOTER LOADED FROM footer.js -->
+    <!-- SHARED FOOTER LOADED FROM footer.js -->
 
 </body>
 </html>

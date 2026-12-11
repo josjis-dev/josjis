@@ -23,6 +23,7 @@
  * - Report staking configuration availability.
  *
  * ARCHITECTURE:
+ * - Central Configuration Loader: Dependency configuration.
  * - Wallet Manager: AppKit wallet state and provider subscription.
  * - Transaction Manager: Wallet provider configuration.
  * - RPC Manager: Read-only blockchain communication.
@@ -51,7 +52,34 @@
  */
 
 // ============================================================
-// 1. IMPORT CORE MODULES
+// 1. LOAD CENTRAL CONFIGURATION
+// ============================================================
+
+import {
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+await configReady;
+
+const APP_CONFIG = getConfig();
+
+if (!APP_CONFIG?.dependencies?.ethers?.source) {
+    throw new Error(
+        "Ethers dependency source is missing from the central configuration."
+    );
+}
+
+const {
+    Contract,
+    isAddress
+} = await import(
+    APP_CONFIG.dependencies.ethers.source
+);
+
+
+// ============================================================
+// 2. IMPORT CORE MODULES
 // ============================================================
 
 import * as Core from "../core/index.js";
@@ -66,14 +94,9 @@ import {
     isRegisteredContract
 } from "../core/contract-registry.js";
 
-import {
-    Contract,
-    isAddress
-} from "https://esm.sh/ethers@6.15.0";
-
 
 // ============================================================
-// 2. DOM REFERENCES AND STATE
+// 3. DOM REFERENCES AND STATE
 // ============================================================
 
 /**
@@ -105,7 +128,7 @@ let providerSyncSequence = 0;
 
 
 // ============================================================
-// 3. GENERAL HELPERS
+// 4. GENERAL HELPERS
 // ============================================================
 
 /**
@@ -265,7 +288,7 @@ function report(section, name, status, detail) {
 
 
 // ============================================================
-// 4. RPC MANAGER DIAGNOSTIC
+// 5. RPC MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -345,7 +368,7 @@ async function runRpcDiagnostic() {
 
 
 // ============================================================
-// 5. CONTRACT REGISTRY DIAGNOSTIC
+// 6. CONTRACT REGISTRY DIAGNOSTIC
 // ============================================================
 
 /**
@@ -436,7 +459,7 @@ function runRegistryDiagnostic() {
 
 
 // ============================================================
-// 6. WALLET MANAGER DIAGNOSTIC
+// 7. WALLET MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -509,7 +532,7 @@ function runWalletDiagnostic() {
 
 
 // ============================================================
-// 7. TOKEN MANAGER DIAGNOSTIC
+// 8. TOKEN MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -627,7 +650,7 @@ async function runTokenDiagnostic() {
 
 
 // ============================================================
-// 8. DATA MANAGER DIAGNOSTIC
+// 9. DATA MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -666,10 +689,6 @@ function runDataDiagnostic() {
                 : "No wallet data request is currently loading."
         );
 
-        // ----------------------------------------------------
-        // CACHED WALLET BALANCES
-        // ----------------------------------------------------
-
         const hasBalances = Boolean(cache?.balances);
 
         report(
@@ -680,10 +699,6 @@ function runDataDiagnostic() {
                 ? "Cached wallet balances are available."
                 : "No wallet balance cache is currently populated."
         );
-
-        // ----------------------------------------------------
-        // CACHED TOKEN METADATA
-        // ----------------------------------------------------
 
         const metadataCount = Object.keys(
             cache?.tokenDetails || {}
@@ -696,10 +711,6 @@ function runDataDiagnostic() {
             `${metadataCount} token metadata item(s) cached.`
         );
 
-        // ----------------------------------------------------
-        // CACHED TOTAL SUPPLY
-        // ----------------------------------------------------
-
         const supplyCount = Object.keys(
             cache?.totalSupply || {}
         ).length;
@@ -710,10 +721,6 @@ function runDataDiagnostic() {
             supplyCount > 0 ? "PASS" : "WARNING",
             `${supplyCount} token total supply item(s) cached.`
         );
-
-        // ----------------------------------------------------
-        // LAST SUCCESSFUL WALLET DATA UPDATE
-        // ----------------------------------------------------
 
         const lastUpdated = Core.Data.getLastUpdated();
 
@@ -738,7 +745,7 @@ function runDataDiagnostic() {
 
 
 // ============================================================
-// 9. ERROR MANAGER DIAGNOSTIC
+// 10. ERROR MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -830,7 +837,7 @@ function runErrorDiagnostic() {
 
 
 // ============================================================
-// 10. TRANSACTION PROVIDER SYNCHRONIZATION
+// 11. TRANSACTION PROVIDER SYNCHRONIZATION
 // ============================================================
 
 /**
@@ -1003,7 +1010,7 @@ function initializeTransactionProviderListener() {
 
 
 // ============================================================
-// 11. TRANSACTION MANAGER DIAGNOSTIC
+// 12. TRANSACTION MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -1074,7 +1081,7 @@ function runTransactionDiagnostic() {
 
 
 // ============================================================
-// 12. LIQUIDITY DIAGNOSTIC
+// 13. LIQUIDITY DIAGNOSTIC
 // ============================================================
 
 /**
@@ -1155,7 +1162,7 @@ async function runLiquidityDiagnostic() {
 
 
 // ============================================================
-// 13. STAKING DIAGNOSTIC
+// 14. STAKING DIAGNOSTIC
 // ============================================================
 
 /**
@@ -1175,7 +1182,7 @@ function runStakingDiagnostic() {
 
 
 // ============================================================
-// 14. REPORT EXPORT
+// 15. REPORT EXPORT
 // ============================================================
 
 /**
@@ -1220,7 +1227,7 @@ function buildReport() {
 
 
 // ============================================================
-// 15. RUN ALL DIAGNOSTICS
+// 16. RUN ALL DIAGNOSTICS
 // ============================================================
 
 /**
@@ -1248,15 +1255,12 @@ async function runAllDiagnostics() {
 
         runWalletDiagnostic();
 
-        // Data Manager now handles token reads and cache population.
         await runTokenDiagnostic();
 
-        // Inspect cache after token data has been loaded.
         runDataDiagnostic();
 
         runErrorDiagnostic();
 
-        // Synchronize the provider before checking Transaction Manager.
         await syncInitialTransactionProvider();
 
         runTransactionDiagnostic();
@@ -1296,7 +1300,7 @@ async function runAllDiagnostics() {
 
 
 // ============================================================
-// 16. INITIALIZE PROVIDER LISTENER
+// 17. INITIALIZE PROVIDER LISTENER
 // ============================================================
 
 // Register the listener before the user starts diagnostic checks.
@@ -1304,7 +1308,7 @@ initializeTransactionProviderListener();
 
 
 // ============================================================
-// 17. EVENT LISTENERS
+// 18. EVENT LISTENERS
 // ============================================================
 
 /**

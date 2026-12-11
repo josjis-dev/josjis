@@ -26,6 +26,7 @@
  * - JosJis Core RPC Manager handles blockchain reads.
  * - Staking configuration provides contract settings and ABI.
  * - Helpers provide formatting and address validation.
+ * - Ethers.js version comes from centralized dependencies.
  *
  * IMPORTANT:
  * This module performs read-only blockchain operations.
@@ -34,15 +35,46 @@
  */
 
 // ============================================================
-// EXTERNAL DEPENDENCIES
+// 1. CENTRALIZED DEPENDENCIES
 // ============================================================
 
 import {
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+/**
+ * Wait until the central configuration is available.
+ */
+await configReady;
+
+/**
+ * Retrieve the centralized application configuration.
+ */
+const APP_CONFIG = getConfig();
+
+/**
+ * Load Ethers.js from the centralized dependency source.
+ */
+const ETHERS_SOURCE =
+    APP_CONFIG.dependencies?.ethers?.source;
+
+if (
+    typeof ETHERS_SOURCE !== "string" ||
+    !ETHERS_SOURCE.startsWith("https://")
+) {
+    throw new Error(
+        "Invalid Ethers.js dependency configuration."
+    );
+}
+
+const {
     Contract
-} from "https://esm.sh/ethers@6.15.0";
+} = await import(ETHERS_SOURCE);
+
 
 // ============================================================
-// STAKING CONFIGURATION
+// 2. STAKING CONFIGURATION
 // ============================================================
 
 import {
@@ -50,16 +82,18 @@ import {
     STAKING_ABI
 } from "./config.js";
 
+
 // ============================================================
-// JOSJIS CORE
+// 3. JOSJIS CORE
 // ============================================================
 
 import {
     RPC
 } from "../../../assets/js/core/index.js";
 
+
 // ============================================================
-// STAKING HELPERS
+// 4. STAKING HELPERS
 // ============================================================
 
 import {
@@ -69,15 +103,22 @@ import {
     isValidAddress
 } from "./helpers.js";
 
+
 // ============================================================
-// SCAN CONFIGURATION
+// 5. SCAN CONFIGURATION
 // ============================================================
 
+/**
+ * Maximum number of blocks queried per event scan request.
+ */
 const EVENT_SCAN_CHUNK_SIZE = Math.max(
     1,
     Number(CONFIG.logChunkSize) || 10000
 );
 
+/**
+ * Default block where the staking contract was deployed.
+ */
 const DEFAULT_FROM_BLOCK = Number(
     CONFIG.deploymentBlock
 );
@@ -85,22 +126,34 @@ const DEFAULT_FROM_BLOCK = Number(
 /**
  * Number of previous blocks included in incremental scans.
  */
-const EVENT_SCAN_OVERLAP = 12;
+const EVENT_SCAN_OVERLAP = Math.max(
+    0,
+    Number(CONFIG.eventScanOverlap) || 0
+);
 
 /**
  * Maximum concurrent event scan requests.
  */
-const EVENT_SCAN_CONCURRENCY = 4;
+const EVENT_SCAN_CONCURRENCY = Math.max(
+    1,
+    Number(CONFIG.eventScanConcurrency) || 1
+);
 
 /**
  * Maximum concurrent position detail requests.
  */
-const POSITION_BATCH_SIZE = 5;
+const POSITION_BATCH_SIZE = Math.max(
+    1,
+    Number(CONFIG.positionBatchSize) || 1
+);
 
 /**
  * Cache validity duration in milliseconds.
  */
-const CACHE_DURATION = 15000;
+const CACHE_DURATION = Math.max(
+    0,
+    Number(CONFIG.cacheDuration) || 0
+);
 
 /**
  * Persistent cache identifier.
@@ -117,8 +170,9 @@ const positionIdsCache = new Map();
  */
 const positionScanPromises = new Map();
 
+
 // ============================================================
-// CACHE STORAGE
+// 6. CACHE STORAGE
 // ============================================================
 
 /**
@@ -206,8 +260,9 @@ function writePersistentCache(cacheKey, data) {
     }
 }
 
+
 // ============================================================
-// ADDRESS VALIDATION
+// 7. ADDRESS VALIDATION
 // ============================================================
 
 /**
@@ -221,8 +276,9 @@ function validateAddress(address) {
     }
 }
 
+
 // ============================================================
-// STARTING BLOCK VALIDATION
+// 8. STARTING BLOCK VALIDATION
 // ============================================================
 
 /**
@@ -244,8 +300,9 @@ function validateStartingBlock(fromBlock) {
     return startBlock;
 }
 
+
 // ============================================================
-// POSITION ID VALIDATION
+// 9. POSITION ID VALIDATION
 // ============================================================
 
 /**
@@ -270,8 +327,9 @@ function validatePositionId(positionId) {
     return id;
 }
 
+
 // ============================================================
-// READ POSITION DETAILS
+// 10. READ POSITION DETAILS
 // ============================================================
 
 /**
@@ -304,8 +362,9 @@ export async function getPositionDetails(positionId) {
     };
 }
 
+
 // ============================================================
-// FORMAT POSITION
+// 11. FORMAT POSITION
 // ============================================================
 
 /**
@@ -352,8 +411,9 @@ export function formatPosition(position) {
     };
 }
 
+
 // ============================================================
-// EVENT SCANNING
+// 12. EVENT SCANNING
 // ============================================================
 
 /**
@@ -473,8 +533,9 @@ async function scanPositionRange(
     }
 }
 
+
 // ============================================================
-// GET USER POSITION IDS
+// 13. GET USER POSITION IDS
 // ============================================================
 
 /**
@@ -611,8 +672,9 @@ export async function getUserPositionIds(
     }
 }
 
+
 // ============================================================
-// LIMITED CONCURRENT EXECUTION
+// 14. LIMITED CONCURRENT EXECUTION
 // ============================================================
 
 /**
@@ -650,8 +712,9 @@ async function processInBatches(
     return results;
 }
 
+
 // ============================================================
-// GET USER POSITIONS
+// 15. GET USER POSITIONS
 // ============================================================
 
 /**
@@ -686,8 +749,9 @@ export async function getUserPositions(
         .map(formatPosition);
 }
 
+
 // ============================================================
-// GET ACTIVE POSITIONS
+// 16. GET ACTIVE POSITIONS
 // ============================================================
 
 /**
@@ -712,8 +776,9 @@ export async function getActivePositions(
     );
 }
 
+
 // ============================================================
-// GET WITHDRAWABLE POSITIONS
+// 17. GET WITHDRAWABLE POSITIONS
 // ============================================================
 
 /**
@@ -737,8 +802,9 @@ export async function getWithdrawablePositions(
     );
 }
 
+
 // ============================================================
-// GET CLAIMABLE POSITIONS
+// 18. GET CLAIMABLE POSITIONS
 // ============================================================
 
 /**
@@ -762,8 +828,9 @@ export async function getClaimablePositions(
     );
 }
 
+
 // ============================================================
-// GET COMPLETED POSITIONS
+// 19. GET COMPLETED POSITIONS
 // ============================================================
 
 /**
@@ -789,8 +856,9 @@ export async function getCompletedPositions(
     );
 }
 
+
 // ============================================================
-// GET POSITION SUMMARY
+// 20. GET POSITION SUMMARY
 // ============================================================
 
 /**

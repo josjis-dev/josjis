@@ -17,7 +17,7 @@
  * - Retrieve on-chain pool reserve information.
  * - Calculate approximate JJS price and total liquidity.
  * - Display reserve audit diagnostics.
- * - Support Pool ID copying.
+ * - Support Pool ID and Reserve Audit copying.
  * - Refresh pool information automatically.
  *
  * ARCHITECTURE:
@@ -115,7 +115,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 6. CREATE VISIBLE RESERVE AUDIT
+    // 6. CREATE RESERVE AUDIT PANEL
     // ========================================================
 
     const auditPanel = document.createElement("section");
@@ -135,16 +135,63 @@ document.addEventListener("DOMContentLoaded", async () => {
     `;
 
 
+    // ========================================================
+    // 7. CREATE AUDIT HEADER
+    // ========================================================
+
+    const auditHeader = document.createElement("div");
+
+    auditHeader.style.cssText = `
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 8px;
+    `;
+
+
     const auditTitle = document.createElement("h3");
 
     auditTitle.textContent = "JOSJIS RESERVE AUDIT";
 
     auditTitle.style.cssText = `
-        margin: 0 0 8px;
+        margin: 0;
         font-size: 17px;
         color: #facc15;
     `;
 
+
+    // ========================================================
+    // 8. CREATE AUDIT COPY BUTTON
+    // ========================================================
+
+    const copyAuditButton = document.createElement("button");
+
+    copyAuditButton.type = "button";
+
+    copyAuditButton.textContent = "Copy Audit";
+
+    copyAuditButton.style.cssText = `
+        padding: 8px 14px;
+        border: 1px solid #4b5563;
+        border-radius: 7px;
+        background: #1f2937;
+        color: #f9fafb;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    `;
+
+
+    auditHeader.appendChild(auditTitle);
+
+    auditHeader.appendChild(copyAuditButton);
+
+
+    // ========================================================
+    // 9. AUDIT DESCRIPTION
+    // ========================================================
 
     const auditDescription = document.createElement("p");
 
@@ -157,6 +204,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         color: #9ca3af;
     `;
 
+
+    // ========================================================
+    // 10. AUDIT CONTENT
+    // ========================================================
 
     const auditContent = document.createElement("pre");
 
@@ -181,7 +232,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     `;
 
 
-    auditPanel.appendChild(auditTitle);
+    auditPanel.appendChild(auditHeader);
 
     auditPanel.appendChild(auditDescription);
 
@@ -203,7 +254,131 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 7. UPDATE AUDIT PANEL
+    // 11. CLIPBOARD HELPER
+    // ========================================================
+
+    async function copyText(text) {
+
+        if (!text) {
+
+            throw new Error("Nothing to copy.");
+
+        }
+
+
+        if (navigator.clipboard?.writeText) {
+
+            try {
+
+                await navigator.clipboard.writeText(text);
+
+                return true;
+
+            } catch (error) {
+
+                console.warn(
+                    "Clipboard API failed. Trying fallback.",
+                    error
+                );
+
+            }
+
+        }
+
+
+        const textarea = document.createElement("textarea");
+
+        textarea.value = text;
+
+        textarea.setAttribute("readonly", "");
+
+        textarea.style.position = "fixed";
+
+        textarea.style.left = "-9999px";
+
+        textarea.style.top = "0";
+
+        document.body.appendChild(textarea);
+
+        textarea.select();
+
+        textarea.setSelectionRange(
+            0,
+            textarea.value.length
+        );
+
+
+        let copied = false;
+
+        try {
+
+            copied = document.execCommand("copy");
+
+        } finally {
+
+            document.body.removeChild(textarea);
+
+        }
+
+
+        if (!copied) {
+
+            throw new Error("Clipboard copy failed.");
+
+        }
+
+
+        return true;
+
+    }
+
+
+    // ========================================================
+    // 12. COPY BUTTON FEEDBACK
+    // ========================================================
+
+    async function handleCopy(button, text, originalText) {
+
+        if (!button) return;
+
+        try {
+
+            await copyText(text);
+
+            button.textContent = "Copied!";
+
+            button.style.background = "#14532d";
+
+            button.style.borderColor = "#16a34a";
+
+        } catch (error) {
+
+            console.error("COPY ERROR:", error);
+
+            button.textContent = "Copy Failed";
+
+            button.style.background = "#7f1d1d";
+
+            button.style.borderColor = "#dc2626";
+
+        }
+
+
+        setTimeout(() => {
+
+            button.textContent = originalText;
+
+            button.style.background = "#1f2937";
+
+            button.style.borderColor = "#4b5563";
+
+        }, 2000);
+
+    }
+
+
+    // ========================================================
+    // 13. UPDATE AUDIT PANEL
     // ========================================================
 
     function displayReserveAudit(data) {
@@ -223,7 +398,146 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 8. POOL ID VERIFICATION
+    // 14. COPY POOL ID
+    // ========================================================
+
+    if (ELEMENTS.copyButton && ELEMENTS.poolId) {
+
+        const originalText =
+            ELEMENTS.copyButton.textContent;
+
+
+        ELEMENTS.copyButton.addEventListener(
+            "click",
+            async () => {
+
+                const poolId =
+                    ELEMENTS.poolId.textContent.trim();
+
+                await handleCopy(
+                    ELEMENTS.copyButton,
+                    poolId,
+                    originalText
+                );
+
+            }
+        );
+
+    }
+
+
+    // ========================================================
+    // 15. COPY RESERVE AUDIT
+    // ========================================================
+
+    copyAuditButton.addEventListener(
+        "click",
+        async () => {
+
+            const auditText =
+                auditContent.textContent.trim();
+
+            await handleCopy(
+                copyAuditButton,
+                auditText,
+                "Copy Audit"
+            );
+
+        }
+    );
+
+
+    // ========================================================
+    // 16. NUMBER FORMATTING
+    // ========================================================
+
+    function formatNumber(value, decimals = 4) {
+
+        if (!Number.isFinite(value)) {
+
+            return "—";
+
+        }
+
+        return new Intl.NumberFormat("en-US", {
+
+            maximumFractionDigits: decimals
+
+        }).format(value);
+
+    }
+
+
+    // ========================================================
+    // 17. PRECISION-SAFE TOKEN FORMATTING
+    // ========================================================
+
+    function formatTokenAmount(rawValue, maxFraction = 18) {
+
+        const parts = String(rawValue).split(".");
+
+        const integerPart = parts[0] || "0";
+
+        const fractionPart = parts[1] || "";
+
+        const formattedInteger =
+            BigInt(integerPart).toLocaleString("en-US");
+
+        const formattedFraction =
+            fractionPart
+                .slice(0, maxFraction)
+                .replace(/0+$/, "");
+
+
+        return formattedFraction
+
+            ? formattedInteger + "." + formattedFraction
+
+            : formattedInteger;
+
+    }
+
+
+    // ========================================================
+    // 18. USD FORMATTING
+    // ========================================================
+
+    function formatUSD(value) {
+
+        if (!Number.isFinite(value)) {
+
+            return "—";
+
+        }
+
+        return "$" + new Intl.NumberFormat("en-US", {
+
+            minimumFractionDigits: 2,
+
+            maximumFractionDigits: 2
+
+        }).format(value);
+
+    }
+
+
+    // ========================================================
+    // 19. STATUS MANAGEMENT
+    // ========================================================
+
+    function setStatus(message) {
+
+        if (ELEMENTS.lastUpdated) {
+
+            ELEMENTS.lastUpdated.textContent = message;
+
+        }
+
+    }
+
+
+    // ========================================================
+    // 20. POOL ID VERIFICATION
     // ========================================================
 
     function verifyPoolId() {
@@ -293,171 +607,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 9. COPY POOL ID
-    // ========================================================
-
-    if (ELEMENTS.copyButton && ELEMENTS.poolId) {
-
-        const originalText =
-            ELEMENTS.copyButton.textContent;
-
-
-        ELEMENTS.copyButton.addEventListener(
-            "click",
-            async () => {
-
-                const poolId =
-                    ELEMENTS.poolId.textContent.trim();
-
-                try {
-
-                    if (navigator.clipboard?.writeText) {
-
-                        await navigator.clipboard.writeText(
-                            poolId
-                        );
-
-                    } else {
-
-                        throw new Error(
-                            "Clipboard API unavailable"
-                        );
-
-                    }
-
-                    ELEMENTS.copyButton.textContent =
-                        "Copied!";
-
-                } catch (error) {
-
-                    const textarea =
-                        document.createElement("textarea");
-
-                    textarea.value = poolId;
-
-                    textarea.style.position = "fixed";
-
-                    textarea.style.opacity = "0";
-
-                    document.body.appendChild(textarea);
-
-                    textarea.select();
-
-                    const copied =
-                        document.execCommand("copy");
-
-                    document.body.removeChild(textarea);
-
-                    ELEMENTS.copyButton.textContent =
-                        copied ? "Copied!" : "Copy Failed";
-
-                }
-
-
-                setTimeout(() => {
-
-                    ELEMENTS.copyButton.textContent =
-                        originalText;
-
-                }, 2000);
-
-            }
-        );
-
-    }
-
-
-    // ========================================================
-    // 10. NUMBER FORMATTING
-    // ========================================================
-
-    function formatNumber(value, decimals = 4) {
-
-        if (!Number.isFinite(value)) {
-
-            return "—";
-
-        }
-
-        return new Intl.NumberFormat("en-US", {
-
-            maximumFractionDigits: decimals
-
-        }).format(value);
-
-    }
-
-
-    // ========================================================
-    // 11. PRECISION-SAFE TOKEN FORMATTING
-    // ========================================================
-
-    function formatTokenAmount(rawValue, maxFraction = 18) {
-
-        const parts = String(rawValue).split(".");
-
-        const integerPart = parts[0] || "0";
-
-        const fractionPart = parts[1] || "";
-
-        const formattedInteger =
-            BigInt(integerPart).toLocaleString("en-US");
-
-        const formattedFraction =
-            fractionPart
-                .slice(0, maxFraction)
-                .replace(/0+$/, "");
-
-
-        return formattedFraction
-
-            ? formattedInteger + "." + formattedFraction
-
-            : formattedInteger;
-
-    }
-
-
-    // ========================================================
-    // 12. USD FORMATTING
-    // ========================================================
-
-    function formatUSD(value) {
-
-        if (!Number.isFinite(value)) {
-
-            return "—";
-
-        }
-
-        return "$" + new Intl.NumberFormat("en-US", {
-
-            minimumFractionDigits: 2,
-
-            maximumFractionDigits: 2
-
-        }).format(value);
-
-    }
-
-
-    // ========================================================
-    // 13. STATUS MANAGEMENT
-    // ========================================================
-
-    function setStatus(message) {
-
-        if (ELEMENTS.lastUpdated) {
-
-            ELEMENTS.lastUpdated.textContent = message;
-
-        }
-
-    }
-
-
-    // ========================================================
-    // 14. FETCH POOL DATA
+    // 21. FETCH POOL DATA
     // ========================================================
 
     async function fetchPoolData() {
@@ -479,7 +629,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 15. VERIFY POOL ID
+            // 22. VERIFY POOL ID
             // =================================================
 
             const verifiedPoolId =
@@ -487,7 +637,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 16. CENTRALIZED RPC REQUEST
+            // 23. CENTRALIZED RPC REQUEST
             // =================================================
 
             setStatus(
@@ -540,7 +690,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 17. READ CORE RESERVES
+            // 24. READ CORE RESERVES
             // =================================================
 
             const rawJJS =
@@ -572,7 +722,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 18. CALCULATE CURRENT PRICE
+            // 25. CALCULATE CURRENT PRICE
             // =================================================
 
             const sqrtPriceX96 =
@@ -587,6 +737,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 sqrtRatio * sqrtRatio;
 
 
+            // Currency0 = JJS
+            // Currency1 = USDT0
+            // Human price = raw price * 10^(JJS decimals - USDT decimals)
+
             const jjsPriceUSDT =
                 priceRaw * Math.pow(
                     10,
@@ -595,7 +749,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 19. CALCULATE TOTAL LIQUIDITY
+            // 26. CALCULATE TOTAL LIQUIDITY
             // =================================================
 
             const jjsValueUSD =
@@ -607,7 +761,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 20. DISPLAY JJS RESERVE
+            // 27. DISPLAY JJS RESERVE
             // =================================================
 
             if (ELEMENTS.jjsReserve) {
@@ -622,7 +776,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 21. DISPLAY USDT RESERVE
+            // 28. DISPLAY USDT RESERVE
             // =================================================
 
             if (ELEMENTS.usdtReserve) {
@@ -637,7 +791,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 22. DISPLAY TOTAL LIQUIDITY
+            // 29. DISPLAY TOTAL LIQUIDITY
             // =================================================
 
             if (ELEMENTS.totalLiquidity) {
@@ -649,7 +803,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 23. VOLUME 24H
+            // 30. VOLUME 24H
             // =================================================
 
             if (ELEMENTS.volume24h) {
@@ -660,7 +814,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 24. UPDATE STATUS
+            // 31. UPDATE STATUS
             // =================================================
 
             const blockNumber =
@@ -693,7 +847,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 25. VISIBLE RESERVE AUDIT
+            // 32. VISIBLE RESERVE AUDIT
             // =================================================
 
             const reserveAudit = {
@@ -834,14 +988,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 26. INITIALIZE
+    // 33. INITIALIZE
     // ========================================================
 
     await fetchPoolData();
 
 
     // ========================================================
-    // 27. AUTOMATIC REFRESH
+    // 34. AUTOMATIC REFRESH
     // ========================================================
 
     setInterval(

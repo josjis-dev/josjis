@@ -1,0 +1,778 @@
+/**
+ * ============================================================
+ * PROJECT: JOSJIS
+ * MODULE: SYSTEM DIAGNOSTIC
+ * FILE: assets/js/diagnostic/system-diagnostic.js
+ * ============================================================
+ *
+ * PURPOSE:
+ * Runs read-only health checks across the JosJis Core modules.
+ *
+ * RESPONSIBILITIES:
+ * - Inspect RPC connectivity and Polygon network information.
+ * - Validate centralized contract and liquidity configuration.
+ * - Read wallet connection state without opening wallet modals.
+ * - Read token metadata and total supply.
+ * - Inspect Data Manager cache state without clearing it.
+ * - Test Error Manager classification with simulated errors.
+ * - Inspect transaction provider readiness without requesting
+ *   a signer, signature, approval, or transaction.
+ * - Read the configured Uniswap V4 pool through the RPC Manager.
+ *
+ * SECURITY:
+ * - No wallet connection request.
+ * - No signature request.
+ * - No transaction or token approval.
+ * - No cache clearing.
+ * - No automatic signer initialization.
+ *
+ * NOTE:
+ * Staking checks are marked as skipped until a staking contract
+ * configuration and read ABI are exposed through Contract Registry.
+ */
+
+// ============================================================
+// 1. IMPORT CORE MODULES
+// ============================================================
+
+import * as Core from "../core/index.js";
+
+import {
+    NETWORK,
+    CONTRACTS,
+    LIQUIDITY,
+    ABIS,
+    NATIVE_TOKEN,
+    getAllContracts,
+    isRegisteredContract
+} from "../core/contract-registry.js";
+
+import {
+    Contract,
+    isAddress
+} from "https://esm.sh/ethers@6.15.0";
+
+
+// ============================================================
+// 2. DOM REFERENCES AND STATE
+// ============================================================
+
+const elements = {
+    runButton: document.getElementById("runDiagnostic"),
+    copyButton: document.getElementById("copyReport"),
+    runState: document.getElementById("runState"),
+    results: document.getElementById("results"),
+    passed: document.getElementById("passedCount"),
+    warnings: document.getElementById("warningCount"),
+    failed: document.getElementById("failedCount"),
+    skipped: document.getElementById("skippedCount")
+};
+
+const diagnosticResults = [];
+
+
+// ============================================================
+// 3. GENERAL HELPERS
+// ============================================================
+
+/**
+ * Adds one diagnostic result to the current report.
+ *
+ * @param {string} section - Diagnostic section.
+ * @param {string} name - Check name.
+ * @param {"PASS"|"WARNING"|"FAIL"|"SKIPPED"} status - Result status.
+ * @param {string} detail - Human-readable result detail.
+ */
+function addResult(section, name, status, detail) {
+    diagnosticResults.push({
+        section,
+        name,
+        status,
+        detail,
+        timestamp: new Date().toISOString()
+    });
+}
+
+/**
+ * Converts an error into a readable message.
+ *
+ * @param {*} error - Original error.
+ * @returns {string} Error message.
+ */
+function getErrorMessage(error) {
+    return error?.message || String(error || "Unknown error");
+}
+
+/**
+ * Formats large integer values without converting them to Number.
+ *
+ * @param {bigint|string|number} value - Value to format.
+ * @returns {string} Formatted integer.
+ */
+function formatInteger(value) {
+    try {
+        return BigInt(value).toLocaleString("en-US");
+    } catch {
+        return String(value);
+    }
+}
+
+/**
+ * Updates the diagnostic summary counters.
+ */
+function updateSummary() {
+    const counts = {
+        PASS: 0,
+        WARNING: 0,
+        FAIL: 0,
+        SKIPPED: 0
+    };
+
+    for (const result of diagnosticResults) {
+        counts[result.status] = (counts[result.status] || 0) + 1;
+    }
+
+    elements.passed.textContent = counts.PASS;
+    elements.warnings.textContent = counts.WARNING;
+    elements.failed.textContent = counts.FAIL;
+    elements.skipped.textContent = counts.SKIPPED;
+}
+
+/**
+ * Escapes text before inserting it into diagnostic HTML.
+ *
+ * @param {*} value - Text value.
+ * @returns {string} Safe HTML text.
+ */
+function escapeHtml(value) {
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+/**
+ * Renders all diagnostic results.
+ */
+function renderResults() {
+    const grouped = new Map();
+
+    for (const result of diagnosticResults) {
+        if (!grouped.has(result.section)) {
+            grouped.set(result.section, []);
+        }
+        grouped.get(result.section).push(result);
+    }
+
+    elements.results.innerHTML = "";
+
+    for (const [section, results] of grouped) {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const rows = results.map(result => {
+            const statusClass = {
+                PASS: "pass",
+                WARNING: "warning",
+                FAIL: "fail",
+                SKIPPED: "skip"
+            }[result.status] || "";
+
+            return `
+                <div class="result">
+                    <div class="result-name">
+                        <div>${escapeHtml(result.name)}</div>
+                        <div class="detail">${escapeHtml(result.detail)}</div>
+                    </div>
+                    <span class="status ${statusClass}">${escapeHtml(result.status)}</span>
+                </div>
+            `;
+        }).join("");
+
+        card.innerHTML = `
+            <h2>${escapeHtml(section)}</h2>
+            <p>${results.length} check(s)</p>
+            <div class="result-list">${rows}</div>
+        `;
+
+        elements.results.appendChild(card);
+    }
+
+    updateSummary();
+}
+
+/**
+ * Adds a result and refreshes the page.
+ *
+ * @param {string} section - Diagnostic section.
+ * @param {string} name - Check name.
+ * @param {"PASS"|"WARNING"|"FAIL"|"SKIPPED"} status - Result status.
+ * @param {string} detail - Result detail.
+ */
+function report(section, name, status, detail) {
+    addResult(section, name, status, detail);
+    renderResults();
+}
+
+
+// ============================================================
+// 4. RPC MANAGER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Checks RPC endpoint health, active endpoint, chain ID, and block.
+ */
+async function runRpcDiagnostic() {
+    const section = "RPC Manager";
+
+    try {
+        const connected = await Core.RPC.checkRPC();
+
+        if (!connected) {
+            report(section, "RPC connectivity", "FAIL",
+                "No configured Polygon RPC endpoint passed the health check.");
+            return;
+        }
+
+        report(section, "RPC connectivity", "PASS",
+            "At least one configured RPC endpoint is responding.");
+
+        const activeRpc = Core.RPC.getActiveRPC();
+
+        report(section, "Active RPC endpoint", "PASS",
+            `${activeRpc.name} · ${activeRpc.url}`);
+
+        const blockNumber = await Core.RPC.rpcRequest(
+            provider => provider.getBlockNumber()
+        );
+
+        report(section, "Latest block number", "PASS",
+            `Polygon block ${formatInteger(blockNumber)}.`);
+
+        const network = await Core.RPC.rpcRequest(
+            provider => provider.getNetwork()
+        );
+
+        const actualChainId = Number(network.chainId);
+
+        report(
+            section,
+            "RPC chain ID",
+            actualChainId === Number(NETWORK.CHAIN_ID) ? "PASS" : "FAIL",
+            `Expected ${NETWORK.CHAIN_ID}; received ${actualChainId}.`
+        );
+
+    } catch (error) {
+        report(section, "RPC diagnostic", "FAIL", getErrorMessage(error));
+    }
+}
+
+
+// ============================================================
+// 5. CONTRACT REGISTRY DIAGNOSTIC
+// ============================================================
+
+/**
+ * Validates centralized network, token, ABI, and liquidity settings.
+ */
+function runRegistryDiagnostic() {
+    const section = "Contract Registry";
+
+    const chainIdValid =
+        Number(NETWORK.CHAIN_ID) === 137 &&
+        Number(LIQUIDITY.NETWORK_CHAIN_ID) === 137;
+
+    report(section, "Polygon network configuration",
+        chainIdValid ? "PASS" : "FAIL",
+        `Network: ${NETWORK.NAME}; Chain ID: ${NETWORK.CHAIN_ID}.`);
+
+    const contracts = getAllContracts();
+
+    report(section, "Registered ERC-20 contracts",
+        contracts.length >= 2 ? "PASS" : "WARNING",
+        `${contracts.map(contract => contract.id).join(", ") || "No contracts registered"}.`);
+
+    for (const tokenName of ["JJS", "USDT0"]) {
+        const token = CONTRACTS[tokenName];
+        const valid = Boolean(
+            token &&
+            isAddress(token.address) &&
+            Number.isInteger(Number(token.decimals))
+        );
+
+        report(section, `${tokenName} registry entry`,
+            valid ? "PASS" : "FAIL",
+            valid
+                ? `${token.address} · ${token.decimals} decimals.`
+                : "Token entry, address, or decimals are invalid.");
+    }
+
+    report(section, "Native token configuration",
+        NATIVE_TOKEN?.symbol === "POL" ? "PASS" : "WARNING",
+        `${NATIVE_TOKEN?.name || "Unknown"} (${NATIVE_TOKEN?.symbol || "?"}), ${NATIVE_TOKEN?.decimals ?? "?"} decimals.`);
+
+    const liquidityValid = Boolean(
+        LIQUIDITY.POOL_MANAGER &&
+        isAddress(LIQUIDITY.POOL_MANAGER) &&
+        LIQUIDITY.RESERVES_LENS &&
+        isAddress(LIQUIDITY.RESERVES_LENS) &&
+        /^0x[a-fA-F0-9]{64}$/.test(LIQUIDITY.EXPECTED_POOL_ID || "") &&
+        ABIS.UNISWAP_V4_RESERVES_LENS?.length
+    );
+
+    report(section, "Uniswap V4 configuration",
+        liquidityValid ? "PASS" : "FAIL",
+        liquidityValid
+            ? `Pool ID ${LIQUIDITY.EXPECTED_POOL_ID}; Pool Manager and Reserves Lens addresses are configured.`
+            : "Pool ID, contract address, or Reserves Lens ABI is missing or invalid.");
+
+    const registeredJjs = isRegisteredContract(CONTRACTS.JJS?.address);
+
+    report(section, "Registered address lookup",
+        registeredJjs ? "PASS" : "FAIL",
+        registeredJjs
+            ? "JJS address is recognized by the Contract Registry."
+            : "JJS address lookup failed.");
+}
+
+
+// ============================================================
+// 6. WALLET MANAGER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Reads the current AppKit wallet state without opening any modal.
+ */
+function runWalletDiagnostic() {
+    const section = "Wallet Manager";
+
+    try {
+        const walletInfo = Core.Wallet.getWalletInfo();
+        const status = Core.Wallet.getConnectionStatus();
+
+        report(section, "AppKit state access", "PASS",
+            "Wallet Manager successfully read the shared AppKit state.");
+
+        report(section, "Wallet connection",
+            status.connected ? "PASS" : "WARNING",
+            status.connected
+                ? `Connected: ${walletInfo.shortAddress || status.address}.`
+                : "No wallet is currently connected. Wallet-dependent checks will be skipped.");
+
+        if (status.connected) {
+            report(section, "Wallet address",
+                isAddress(status.address) ? "PASS" : "FAIL",
+                status.address || "Connected wallet address is invalid.");
+
+            report(section, "Active wallet network",
+                status.isPolygon ? "PASS" : "WARNING",
+                `Active Chain ID: ${status.chainId ?? "Unavailable"}; expected ${NETWORK.CHAIN_ID}.`);
+        } else {
+            report(section, "Wallet address", "SKIPPED",
+                "Connect a wallet manually if wallet-specific diagnostics are needed.");
+            report(section, "Active wallet network", "SKIPPED",
+                "No connected wallet network is available.");
+        }
+
+    } catch (error) {
+        report(section, "Wallet state access", "FAIL", getErrorMessage(error));
+    }
+}
+
+
+// ============================================================
+// 7. TOKEN MANAGER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Reads token metadata and total supply through Token Manager.
+ * Wallet balances are read only when AppKit already has a connection.
+ */
+async function runTokenDiagnostic() {
+    const section = "Token Manager";
+
+    for (const tokenName of ["JJS", "USDT0", "POL"]) {
+        try {
+            const details = await Core.Token.getTokenDetails(tokenName);
+
+            report(section, `${tokenName} metadata`, "PASS",
+                `${details.name} (${details.symbol}) · ${details.decimals} decimals.`);
+        } catch (error) {
+            report(section, `${tokenName} metadata`, "FAIL", getErrorMessage(error));
+        }
+    }
+
+    for (const tokenName of ["JJS", "USDT0"]) {
+        try {
+            const supply = await Core.Token.getTotalSupply(tokenName);
+
+            report(section, `${tokenName} total supply`, "PASS",
+                `${supply.formatted} ${CONTRACTS[tokenName].symbol}.`);
+        } catch (error) {
+            report(section, `${tokenName} total supply`, "FAIL", getErrorMessage(error));
+        }
+    }
+
+    const walletStatus = Core.Wallet.getConnectionStatus();
+
+    if (!walletStatus.connected) {
+        report(section, "Wallet asset balances", "SKIPPED",
+            "No connected wallet. Token metadata and total supply checks were still performed.");
+        return;
+    }
+
+    try {
+        const balances = await Core.Token.getAllBalances(walletStatus.address);
+
+        for (const tokenName of ["JJS", "POL", "USDT0"]) {
+            const balance = balances[tokenName];
+
+            report(section, `${tokenName} wallet balance`,
+                balance && !balance.error ? "PASS" : "WARNING",
+                balance?.error || `${balance.formatted} ${balance.symbol}.`);
+        }
+    } catch (error) {
+        report(section, "Wallet asset balances", "WARNING", getErrorMessage(error));
+    }
+}
+
+
+// ============================================================
+// 8. DATA MANAGER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Inspects the in-memory cache without clearing or mutating it.
+ */
+function runDataDiagnostic() {
+    const section = "Data Manager";
+
+    try {
+        const cache = Core.Data.getCachedData();
+
+        report(section, "Data store access",
+            cache && typeof cache === "object" ? "PASS" : "FAIL",
+            "Data Manager cache object is accessible.");
+
+        report(section, "Loading state", "PASS",
+            Core.Data.isDataLoading() ? "A wallet data request is currently loading." : "No wallet data request is currently loading.");
+
+        report(section, "Cached balances",
+            cache?.balances ? "PASS" : "WARNING",
+            cache?.balances ? "Cached wallet balances are available." : "No wallet balance cache is currently populated.");
+
+        report(section, "Cached token metadata",
+            Object.keys(cache?.tokenDetails || {}).length > 0 ? "PASS" : "WARNING",
+            `${Object.keys(cache?.tokenDetails || {}).length} token metadata item(s) cached.`);
+
+        report(section, "Last data update",
+            Core.Data.getLastUpdated() ? "PASS" : "WARNING",
+            Core.Data.getLastUpdated()
+                ? new Date(Core.Data.getLastUpdated()).toLocaleString()
+                : "No cached data update timestamp.");
+
+    } catch (error) {
+        report(section, "Data Manager access", "FAIL", getErrorMessage(error));
+    }
+}
+
+
+// ============================================================
+// 9. ERROR MANAGER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Tests error classification with local simulated errors only.
+ */
+function runErrorDiagnostic() {
+    const section = "Error Manager";
+
+    const tests = [
+        {
+            name: "RPC error classification",
+            error: new Error("RPC request timed out"),
+            expected: Core.Error.ERROR_TYPES.RPC
+        },
+        {
+            name: "User rejection classification",
+            error: Object.assign(new Error("User rejected request"), { code: 4001 }),
+            expected: Core.Error.ERROR_TYPES.USER_REJECTED
+        },
+        {
+            name: "Contract error classification",
+            error: new Error("execution reverted"),
+            expected: Core.Error.ERROR_TYPES.CONTRACT
+        },
+        {
+            name: "Insufficient funds classification",
+            error: new Error("insufficient funds"),
+            expected: Core.Error.ERROR_TYPES.INSUFFICIENT_FUNDS
+        }
+    ];
+
+    for (const test of tests) {
+        try {
+            const actual = Core.Error.classifyError(test.error);
+            const passed = actual === test.expected;
+
+            report(section, test.name,
+                passed ? "PASS" : "WARNING",
+                `Expected ${test.expected}; received ${actual}.`);
+        } catch (error) {
+            report(section, test.name, "FAIL", getErrorMessage(error));
+        }
+    }
+
+    try {
+        const normalized = Core.Error.normalizeError(
+            new Error("RPC request timed out")
+        );
+
+        const valid = Boolean(
+            normalized &&
+            normalized.type &&
+            normalized.message &&
+            normalized.timestamp
+        );
+
+        report(section, "Error normalization",
+            valid ? "PASS" : "FAIL",
+            valid ? "Normalized error structure is available." : "Normalized error structure is incomplete.");
+    } catch (error) {
+        report(section, "Error normalization", "FAIL", getErrorMessage(error));
+    }
+}
+
+
+// ============================================================
+// 10. TRANSACTION MANAGER DIAGNOSTIC
+// ============================================================
+
+/**
+ * Inspects existing provider readiness only.
+ * It intentionally does not initialize BrowserProvider or signer.
+ */
+function runTransactionDiagnostic() {
+    const section = "Transaction Manager";
+
+    try {
+        const provider = Core.Transaction.getWalletProvider();
+
+        report(section, "Configured wallet provider",
+            provider ? "PASS" : "WARNING",
+            provider
+                ? "A wallet provider is already configured in Transaction Manager."
+                : "No transaction provider is currently configured.");
+
+        const walletStatus = Core.Wallet.getConnectionStatus();
+
+        if (!walletStatus.connected) {
+            report(section, "Signer readiness", "SKIPPED",
+                "No connected wallet. Signer initialization was not attempted.");
+        } else if (!provider) {
+            report(section, "Signer readiness", "WARNING",
+                "Wallet is connected in AppKit, but Transaction Manager has no configured provider.");
+        } else {
+            report(section, "Signer readiness", "SKIPPED",
+                "Signer verification is not automatic because provider initialization may request account access.");
+        }
+
+        report(section, "Transaction safety",
+            "PASS",
+            "No transfer, approval, signature, or transaction method was called.");
+
+    } catch (error) {
+        report(section, "Transaction Manager access", "FAIL", getErrorMessage(error));
+    }
+}
+
+
+// ============================================================
+// 11. LIQUIDITY DIAGNOSTIC
+// ============================================================
+
+/**
+ * Reads the configured Uniswap V4 pool through RPC Manager.
+ */
+async function runLiquidityDiagnostic() {
+    const section = "Liquidity Center";
+
+    try {
+        const poolKey = {
+            currency0: LIQUIDITY.POOL_KEY.currency0,
+            currency1: LIQUIDITY.POOL_KEY.currency1,
+            fee: LIQUIDITY.POOL_KEY.fee,
+            tickSpacing: LIQUIDITY.POOL_KEY.tickSpacing,
+            hooks: LIQUIDITY.POOL_KEY.hooks
+        };
+
+        const audit = await Core.RPC.rpcRequest(async provider => {
+            const readOnlyLens = new Contract(
+                LIQUIDITY.RESERVES_LENS,
+                ABIS.UNISWAP_V4_RESERVES_LENS,
+                provider
+            );
+
+            return readOnlyLens.getPoolTVL(
+                LIQUIDITY.POOL_MANAGER,
+                poolKey
+            );
+        });
+
+        const expectedPoolId = LIQUIDITY.EXPECTED_POOL_ID;
+        const validPoolId = /^0x[a-fA-F0-9]{64}$/.test(expectedPoolId || "");
+
+        report(section, "Reserves Lens read",
+            audit ? "PASS" : "FAIL",
+            `Read-only getPoolTVL call completed at block ${audit.blockNumber?.toString?.() || "unknown"}.`);
+
+        report(section, "Pool ID configuration",
+            validPoolId ? "PASS" : "FAIL",
+            `Configured Pool ID format: ${validPoolId ? "valid bytes32" : "invalid"}. ${expectedPoolId}`);
+
+        report(section, "Pool state",
+            BigInt(audit.sqrtPriceX96 || 0) > 0n ? "PASS" : "WARNING",
+            `Tick ${audit.tick?.toString?.() ?? "unknown"} · Active liquidity ${audit.activeLiquidity?.toString?.() ?? "unknown"}.`);
+
+        report(section, "Custom accounting",
+            audit.hasCustomAccounting ? "WARNING" : "PASS",
+            audit.hasCustomAccounting
+                ? "Pool reports custom accounting."
+                : "Pool reports no custom accounting.");
+
+    } catch (error) {
+        report(section, "Uniswap V4 pool read", "FAIL", getErrorMessage(error));
+    }
+}
+
+
+// ============================================================
+// 12. STAKING DIAGNOSTIC
+// ============================================================
+
+/**
+ * Keeps staking verification skipped until its address and read ABI
+ * are exposed through the centralized Contract Registry.
+ */
+function runStakingDiagnostic() {
+    report(
+        "Staking",
+        "Staking contract read",
+        "SKIPPED",
+        "No staking contract entry or staking read ABI is currently exported by Contract Registry. No duplicate address is hardcoded here."
+    );
+}
+
+
+// ============================================================
+// 13. REPORT EXPORT
+// ============================================================
+
+/**
+ * Builds a plain-text diagnostic report.
+ *
+ * @returns {string} Diagnostic report.
+ */
+function buildReport() {
+    const counts = {
+        PASS: 0,
+        WARNING: 0,
+        FAIL: 0,
+        SKIPPED: 0
+    };
+
+    for (const result of diagnosticResults) {
+        counts[result.status] += 1;
+    }
+
+    const lines = [
+        "JOSJIS SYSTEM DIAGNOSTIC",
+        `Generated: ${new Date().toISOString()}`,
+        `Network: ${NETWORK.NAME} (${NETWORK.CHAIN_ID})`,
+        "",
+        `PASS: ${counts.PASS}`,
+        `WARNING: ${counts.WARNING}`,
+        `FAIL: ${counts.FAIL}`,
+        `SKIPPED: ${counts.SKIPPED}`,
+        "",
+        "DETAILS"
+    ];
+
+    for (const result of diagnosticResults) {
+        lines.push(
+            `[${result.status}] ${result.section} — ${result.name}`,
+            `  ${result.detail}`
+        );
+    }
+
+    return lines.join("\n");
+}
+
+
+// ============================================================
+// 14. RUN ALL DIAGNOSTICS
+// ============================================================
+
+/**
+ * Runs all diagnostic sections in a predictable sequence.
+ */
+async function runAllDiagnostics() {
+    if (elements.runButton.disabled) return;
+
+    diagnosticResults.length = 0;
+    renderResults();
+
+    elements.runButton.disabled = true;
+    elements.copyButton.disabled = true;
+    elements.runState.textContent = "Running read-only diagnostic checks...";
+
+    try {
+        await runRpcDiagnostic();
+        runRegistryDiagnostic();
+        runWalletDiagnostic();
+        await runTokenDiagnostic();
+        runDataDiagnostic();
+        runErrorDiagnostic();
+        runTransactionDiagnostic();
+        await runLiquidityDiagnostic();
+        runStakingDiagnostic();
+
+        const failed = diagnosticResults.filter(
+            result => result.status === "FAIL"
+        ).length;
+
+        elements.runState.textContent = failed === 0
+            ? "Diagnostic completed. Review warnings and skipped checks."
+            : `Diagnostic completed with ${failed} failed check(s).`;
+
+    } catch (error) {
+        report("System", "Unexpected diagnostic error", "FAIL", getErrorMessage(error));
+        elements.runState.textContent = "Diagnostic completed with an unexpected error.";
+    } finally {
+        elements.runButton.disabled = false;
+        elements.copyButton.disabled = diagnosticResults.length === 0;
+        updateSummary();
+    }
+}
+
+
+// ============================================================
+// 15. EVENT LISTENERS
+// ============================================================
+
+elements.runButton.addEventListener("click", runAllDiagnostics);
+
+elements.copyButton.addEventListener("click", async () => {
+    const reportText = buildReport();
+
+    try {
+        await navigator.clipboard.writeText(reportText);
+        elements.runState.textContent = "Diagnostic report copied.";
+    } catch {
+        elements.runState.textContent = "Clipboard unavailable. Select and copy the report from the browser console is not supported; try a secure HTTPS page.";
+    }
+});
+
+elements.copyButton.disabled = true;

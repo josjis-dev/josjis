@@ -3,7 +3,7 @@
  * ============================================================
  * PROJECT: JOSJIS
  * MODULE: SHARED FOOTER
- * FILE: assets/js/components/footer.js
+ * FILE: assets/js/footer.js
  * NETWORK: Polygon Mainnet
  * ============================================================
  *
@@ -34,32 +34,29 @@
 
 /**
  * Loads the centralized configuration and inserts the footer.
- *
- * Dynamic import allows this file to work without requiring
- * the script tag to use type="module".
  */
 async function initializeFooter() {
-
     try {
-
-        // Load the centralized contract configuration.
+        // Load the centralized application configuration.
         const { CONTRACT_ADDRESSES } = await import(
-            "../config/app-config.js"
+            "./config/app-config.js"
         );
 
         // Retrieve the official JJS token contract address.
         const jjsContractAddress = CONTRACT_ADDRESSES.JJS_TOKEN;
 
+        if (!jjsContractAddress) {
+            throw new Error("JJS token contract address is missing.");
+        }
+
         // Build the shared footer HTML.
         const footerHTML = `
-
             <footer class="site-footer">
 
                 <div class="footer-content">
 
                     <!-- BRAND -->
                     <div class="footer-brand">
-
                         <h3>JosJis</h3>
 
                         <p>
@@ -72,13 +69,10 @@ async function initializeFooter() {
                             focused on learning, transparency,
                             and ecosystem development.
                         </p>
-
                     </div>
-
 
                     <!-- QUICK LINKS -->
                     <div class="footer-links">
-
                         <h4>Quick Links</h4>
 
                         <a href="/josjis/">Home</a>
@@ -87,13 +81,10 @@ async function initializeFooter() {
                         <a href="/josjis/tokenomics.html">Tokenomics</a>
                         <a href="/josjis/utility.html">Utility</a>
                         <a href="/josjis/roadmap.html">Roadmap</a>
-
                     </div>
-
 
                     <!-- ECOSYSTEM -->
                     <div class="footer-links">
-
                         <h4>Ecosystem</h4>
 
                         <a href="/josjis/ecosystem.html">
@@ -115,13 +106,10 @@ async function initializeFooter() {
                         <a href="/josjis/crypto-donations.html">
                             Crypto Donations
                         </a>
-
                     </div>
-
 
                     <!-- COMMUNITY -->
                     <div class="footer-social">
-
                         <h4>Community</h4>
 
                         <a
@@ -148,15 +136,12 @@ async function initializeFooter() {
                         <a href="/josjis/contact.html">
                             Contact
                         </a>
-
                     </div>
 
                 </div>
 
-
                 <!-- OFFICIAL CONTRACT -->
                 <div class="footer-contract">
-
                     <h4>Official JJS Contract</h4>
 
                     <p>
@@ -164,29 +149,22 @@ async function initializeFooter() {
                     </p>
 
                     <div class="contract-address">
-
                         <a
                             href="https://polygonscan.com/token/${jjsContractAddress}"
                             target="_blank"
                             rel="noopener noreferrer">
-
                             ${jjsContractAddress}
-
                         </a>
-
                     </div>
 
                     <p class="footer-contract-note">
                         Always verify the official contract address
                         before interacting with JJS.
                     </p>
-
                 </div>
-
 
                 <!-- FOOTER BOTTOM -->
                 <div class="footer-bottom">
-
                     <p>
                         &copy; ${new Date().getFullYear()} JosJis.
                         All rights reserved.
@@ -195,53 +173,38 @@ async function initializeFooter() {
                     <p>
                         Built for the community.
                     </p>
-
                 </div>
 
             </footer>
-
         `;
 
-
-        // ====================================================
-        // 2. INSERT FOOTER
-        // ====================================================
-
+        // Insert the footer into the document.
         document.body.insertAdjacentHTML(
             "beforeend",
             footerHTML
         );
 
     } catch (error) {
-
-        // Report configuration or footer initialization errors.
         console.error(
             "[JosJis Footer] Initialization failed:",
             error
         );
-
     }
-
 }
 
-
 // ============================================================
-// 3. DOCUMENT INITIALIZATION
+// 2. DOCUMENT INITIALIZATION
 // ============================================================
 
 /**
  * Initialize the footer after the document is ready.
  */
 if (document.readyState === "loading") {
-
     document.addEventListener(
         "DOMContentLoaded",
         initializeFooter,
         { once: true }
     );
-
 } else {
-
     initializeFooter();
-
 }

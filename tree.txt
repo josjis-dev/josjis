@@ -40,6 +40,7 @@
 ├── community-lp.html
 ├── config
 │   ├── app-config.json
+│   ├── config-loader.js
 │   └── version.json
 ├── contact.html
 ├── core-test.html
@@ -86,4 +87,4 @@
     ├── README.md
     └── web3-config.js
 
-16 directories, 71 files
+16 directories, 72 files

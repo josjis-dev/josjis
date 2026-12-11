@@ -1,167 +1,247 @@
 
-/* ========================================
-   JOSJIS SHARED FOOTER
-======================================== */
+/**
+ * ============================================================
+ * PROJECT: JOSJIS
+ * MODULE: SHARED FOOTER
+ * FILE: assets/js/components/footer.js
+ * NETWORK: Polygon Mainnet
+ * ============================================================
+ *
+ * PURPOSE:
+ * Provides the shared footer component across the JosJis website.
+ *
+ * RESPONSIBILITIES:
+ * 1. Display JosJis brand information.
+ * 2. Provide navigation links to website pages.
+ * 3. Display official community links.
+ * 4. Display the official JJS token contract address.
+ * 5. Insert the footer into the document.
+ *
+ * ARCHITECTURE:
+ * - Uses the centralized application configuration.
+ * - Retrieves the JJS contract address from app-config.js.
+ * - Keeps footer content in one reusable component.
+ *
+ * IMPORTANT:
+ * - Do not hardcode contract addresses in this file.
+ * - Update official contract information through app-config.js.
+ * - Keep external links secure with noopener and noreferrer.
+ */
 
-const footerHTML = `
-<footer class="site-footer">
+// ============================================================
+// 1. INITIALIZE FOOTER
+// ============================================================
 
-    <div class="footer-content">
+/**
+ * Loads the centralized configuration and inserts the footer.
+ *
+ * Dynamic import allows this file to work without requiring
+ * the script tag to use type="module".
+ */
+async function initializeFooter() {
 
-        <!-- BRAND -->
-        <div class="footer-brand">
+    try {
 
-            <h3>JosJis</h3>
+        // Load the centralized contract configuration.
+        const { CONTRACT_ADDRESSES } = await import(
+            "../config/app-config.js"
+        );
 
-            <p>
-                One token. One community.
-                Many possibilities.
-            </p>
+        // Retrieve the official JJS token contract address.
+        const jjsContractAddress = CONTRACT_ADDRESSES.JJS_TOKEN;
 
-            <p class="footer-description">
-                A community-driven token built on Polygon,
-                focused on learning, transparency,
-                and ecosystem development.
-            </p>
+        // Build the shared footer HTML.
+        const footerHTML = `
 
-        </div>
+            <footer class="site-footer">
 
+                <div class="footer-content">
 
-        <!-- QUICK LINKS -->
-        <div class="footer-links">
+                    <!-- BRAND -->
+                    <div class="footer-brand">
 
-            <h4>Quick Links</h4>
+                        <h3>JosJis</h3>
 
-            <a href="/josjis/">Home</a>
-            <a href="/josjis/about.html">About</a>
-            <a href="/josjis/buy-jjs.html">How to Buy</a>
-            <a href="/josjis/tokenomics.html">Tokenomics</a>
-            <a href="/josjis/utility.html">Utility</a>
-            <a href="/josjis/roadmap.html">Roadmap</a>
+                        <p>
+                            One token. One community.
+                            Many possibilities.
+                        </p>
 
-        </div>
+                        <p class="footer-description">
+                            A community-driven token built on Polygon,
+                            focused on learning, transparency,
+                            and ecosystem development.
+                        </p>
 
-
-        <!-- ECOSYSTEM -->
-        <div class="footer-links">
-
-            <h4>Ecosystem</h4>
-
-            <a href="/josjis/ecosystem.html">
-                Ecosystem Overview
-            </a>
-
-            <a href="/josjis/liquidity/">
-                Liquidity Center
-            </a>
-
-            <a href="/josjis/dashboard.html">
-                Dashboard
-            </a>
-
-            <a href="/josjis/member.html">
-                Member Area
-            </a>
-
-            <a href="/josjis/crypto-donations.html">
-                Crypto Donations
-            </a>
-
-        </div>
-
-
-        <!-- COMMUNITY -->
-        <div class="footer-social">
-
-            <h4>Community</h4>
-
-            <a
-                href="https://x.com/JosJisToken"
-                target="_blank"
-                rel="noopener noreferrer">
-                X (Twitter)
-            </a>
-
-            <a
-                href="https://t.me/josjis_token"
-                target="_blank"
-                rel="noopener noreferrer">
-                Telegram
-            </a>
-
-            <a
-                href="https://www.tiktok.com/@josjistoken"
-                target="_blank"
-                rel="noopener noreferrer">
-                TikTok
-            </a>
-
-            <a href="/josjis/contact.html">
-                Contact
-            </a>
-
-        </div>
-
-    </div>
+                    </div>
 
 
-    <!-- OFFICIAL CONTRACT -->
-    <div class="footer-contract">
+                    <!-- QUICK LINKS -->
+                    <div class="footer-links">
 
-        <h4>Official JJS Contract</h4>
+                        <h4>Quick Links</h4>
 
-        <p>
-            Network: Polygon
-        </p>
+                        <a href="/josjis/">Home</a>
+                        <a href="/josjis/about.html">About</a>
+                        <a href="/josjis/buy-jjs.html">How to Buy</a>
+                        <a href="/josjis/tokenomics.html">Tokenomics</a>
+                        <a href="/josjis/utility.html">Utility</a>
+                        <a href="/josjis/roadmap.html">Roadmap</a>
 
-        <div class="contract-address">
-
-            <a
-                href="https://polygonscan.com/token/0x52C8Ff13ada1431376b3E77E8219b644805122dF"
-                target="_blank"
-                rel="noopener noreferrer">
-
-                0x52C8Ff13ada1431376b3E77E8219b644805122dF
-
-            </a>
-
-        </div>
-
-        <p class="footer-contract-note">
-            Always verify the official contract address
-            before interacting with JJS.
-        </p>
-
-    </div>
+                    </div>
 
 
-    <!-- FOOTER BOTTOM -->
-    <div class="footer-bottom">
+                    <!-- ECOSYSTEM -->
+                    <div class="footer-links">
 
-        <p>
-            &copy; ${new Date().getFullYear()} JosJis.
-            All rights reserved.
-        </p>
+                        <h4>Ecosystem</h4>
 
-        <p>
-            Built for the community.
-        </p>
+                        <a href="/josjis/ecosystem.html">
+                            Ecosystem Overview
+                        </a>
 
-    </div>
+                        <a href="/josjis/liquidity/">
+                            Liquidity Center
+                        </a>
 
-</footer>
-`;
+                        <a href="/josjis/dashboard.html">
+                            Dashboard
+                        </a>
+
+                        <a href="/josjis/member.html">
+                            Member Area
+                        </a>
+
+                        <a href="/josjis/crypto-donations.html">
+                            Crypto Donations
+                        </a>
+
+                    </div>
 
 
-/* ========================================
-   INSERT FOOTER
-======================================== */
+                    <!-- COMMUNITY -->
+                    <div class="footer-social">
 
-document.addEventListener("DOMContentLoaded", () => {
+                        <h4>Community</h4>
 
-    document.body.insertAdjacentHTML(
-        "beforeend",
-        footerHTML
+                        <a
+                            href="https://x.com/JosJisToken"
+                            target="_blank"
+                            rel="noopener noreferrer">
+                            X (Twitter)
+                        </a>
+
+                        <a
+                            href="https://t.me/josjis_token"
+                            target="_blank"
+                            rel="noopener noreferrer">
+                            Telegram
+                        </a>
+
+                        <a
+                            href="https://www.tiktok.com/@josjistoken"
+                            target="_blank"
+                            rel="noopener noreferrer">
+                            TikTok
+                        </a>
+
+                        <a href="/josjis/contact.html">
+                            Contact
+                        </a>
+
+                    </div>
+
+                </div>
+
+
+                <!-- OFFICIAL CONTRACT -->
+                <div class="footer-contract">
+
+                    <h4>Official JJS Contract</h4>
+
+                    <p>
+                        Network: Polygon
+                    </p>
+
+                    <div class="contract-address">
+
+                        <a
+                            href="https://polygonscan.com/token/${jjsContractAddress}"
+                            target="_blank"
+                            rel="noopener noreferrer">
+
+                            ${jjsContractAddress}
+
+                        </a>
+
+                    </div>
+
+                    <p class="footer-contract-note">
+                        Always verify the official contract address
+                        before interacting with JJS.
+                    </p>
+
+                </div>
+
+
+                <!-- FOOTER BOTTOM -->
+                <div class="footer-bottom">
+
+                    <p>
+                        &copy; ${new Date().getFullYear()} JosJis.
+                        All rights reserved.
+                    </p>
+
+                    <p>
+                        Built for the community.
+                    </p>
+
+                </div>
+
+            </footer>
+
+        `;
+
+
+        // ====================================================
+        // 2. INSERT FOOTER
+        // ====================================================
+
+        document.body.insertAdjacentHTML(
+            "beforeend",
+            footerHTML
+        );
+
+    } catch (error) {
+
+        // Report configuration or footer initialization errors.
+        console.error(
+            "[JosJis Footer] Initialization failed:",
+            error
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// 3. DOCUMENT INITIALIZATION
+// ============================================================
+
+/**
+ * Initialize the footer after the document is ready.
+ */
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeFooter,
+        { once: true }
     );
 
-});
+} else {
+
+    initializeFooter();
+
+}

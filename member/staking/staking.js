@@ -1,4 +1,3 @@
-
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -161,8 +160,11 @@ let countdownInterval = null;
 let walletSyncSequence = 0;
 let dashboardRefreshSequence = 0;
 
-let refreshTask = null;
-let refreshTaskWallet = null;
+let overviewTask = null;
+let overviewTaskWallet = null;
+
+let positionsTask = null;
+let positionsTaskWallet = null;
 
 let appKitListenersInitialized = false;
 
@@ -360,8 +362,11 @@ function clearWalletUI() {
 
     state.positions = [];
 
-    refreshTask = null;
-    refreshTaskWallet = null;
+    overviewTask = null;
+    overviewTaskWallet = null;
+
+    positionsTask = null;
+    positionsTaskWallet = null;
 
     clearWalletSession();
 
@@ -419,16 +424,21 @@ async function syncAppKitWallet() {
 
         const normalizedChainId = Number(chainId);
 
+        const previousAddress = state.walletAddress;
+
         const accountChanged =
-            state.walletAddress &&
-            state.walletAddress.toLowerCase() !==
+            previousAddress &&
+            previousAddress.toLowerCase() !==
             address.toLowerCase();
 
         if (accountChanged) {
             dashboardRefreshSequence++;
 
-            refreshTask = null;
-            refreshTaskWallet = null;
+            overviewTask = null;
+            overviewTaskWallet = null;
+
+            positionsTask = null;
+            positionsTaskWallet = null;
 
             state.positions = [];
             state.positionsLoading = false;
@@ -456,7 +466,8 @@ async function syncAppKitWallet() {
 
             updateActionButtons();
 
-            await refreshAll();
+            startDashboardRefresh();
+
             return;
         }
 
@@ -495,7 +506,7 @@ async function syncAppKitWallet() {
 
         updateActionButtons();
 
-        await refreshAll();
+        startDashboardRefresh();
 
     } catch (error) {
         console.error(
@@ -520,7 +531,7 @@ async function syncAppKitWallet() {
             "error"
         );
 
-        await refreshAll();
+        startDashboardRefresh();
     }
 }
 
@@ -614,6 +625,10 @@ async function connectWallet() {
  * @returns {Promise<boolean>} Validation result.
  */
 async function initializeContracts() {
+    if (state.contractReady) {
+        return true;
+    }
+
     try {
         const result = await validateStakingContract();
 
@@ -781,11 +796,12 @@ function updateDashboardOverview(data) {
         state.stakingPaused = data.stakingPaused;
     }
 
-    if (elements.totalStaked && data.balanceLoaded !== undefined) {
-        if (data.userTotalStakedFormatted !== undefined) {
-            elements.totalStaked.textContent =
-                data.userTotalStakedFormatted;
-        }
+    if (
+        elements.totalStaked &&
+        data.userTotalStakedFormatted !== undefined
+    ) {
+        elements.totalStaked.textContent =
+            data.userTotalStakedFormatted;
     }
 
     updateActionButtons();
@@ -822,64 +838,34 @@ function updateDashboardPositions(summary) {
 }
 
 // ============================================================
-// 14. DASHBOARD REFRESH
+// 14. DASHBOARD OVERVIEW REFRESH
 // ============================================================
 
 /**
- * Refreshes dashboard overview first and position history second.
+ * Loads dashboard overview without waiting for position history.
  *
- * The overview is displayed before the historical position scan
- * completes.
- *
- * Duplicate refresh requests for the same wallet are prevented.
- *
- * @returns {Promise<void>} Dashboard refresh operation.
+ * @param {string} walletAddress - Active wallet address.
+ * @param {number} requestSequence - Dashboard request sequence.
  */
-function refreshAll() {
-    if (!state.connected || !state.walletAddress) {
-        return Promise.resolve();
-    }
-
-    const walletAddress = state.walletAddress;
-
+async function refreshDashboardOverview(
+    walletAddress,
+    requestSequence
+) {
     if (
-        refreshTask &&
-        refreshTaskWallet === walletAddress
+        overviewTask &&
+        overviewTaskWallet === walletAddress
     ) {
-        return refreshTask;
+        return overviewTask;
     }
 
-    const requestSequence =
-        ++dashboardRefreshSequence;
-
-    refreshTaskWallet = walletAddress;
+    overviewTaskWallet = walletAddress;
 
     const task = (async () => {
         state.refreshing = true;
-        state.positionsLoading = false;
 
         updateActionButtons();
 
         try {
-            if (!state.contractReady) {
-                await initializeContracts();
-            }
-
-            if (
-                requestSequence !== dashboardRefreshSequence ||
-                walletAddress !== state.walletAddress
-            ) {
-                return;
-            }
-
-            if (!state.contractReady) {
-                return;
-            }
-
-            // ------------------------------------------------
-            // LOAD DASHBOARD OVERVIEW
-            // ------------------------------------------------
-
             const overview = await loadDashboardOverview(
                 walletAddress
             );
@@ -891,15 +877,7 @@ function refreshAll() {
                 return;
             }
 
-            if (overview.balanceLoaded && elements.availableBalance) {
-                elements.availableBalance.textContent =
-                    overview.balanceFormatted;
-            }
-
-            if (overview.stakingStatusLoaded) {
-                state.stakingPaused =
-                    overview.stakingPaused;
-            }
+            updateDashboardOverview(overview);
 
             if (overview.balanceError) {
                 console.error(
@@ -915,46 +893,9 @@ function refreshAll() {
                 );
             }
 
-            // ------------------------------------------------
-            // RELEASE OVERVIEW LOADING STATE
-            // ------------------------------------------------
-
-            state.refreshing = false;
-            state.positionsLoading = true;
-
-            updateActionButtons();
-
-            // Update duration information without waiting
-            // for historical position scanning.
-            await updateDurationInfo();
-
-            if (
-                requestSequence !== dashboardRefreshSequence ||
-                walletAddress !== state.walletAddress
-            ) {
-                return;
-            }
-
-            // ------------------------------------------------
-            // LOAD POSITION HISTORY
-            // ------------------------------------------------
-
-            const summary = await loadDashboardPositions(
-                walletAddress
-            );
-
-            if (
-                requestSequence !== dashboardRefreshSequence ||
-                walletAddress !== state.walletAddress
-            ) {
-                return;
-            }
-
-            updateDashboardPositions(summary);
-
         } catch (error) {
             console.error(
-                "Dashboard refresh error:",
+                "Dashboard overview error:",
                 error
             );
 
@@ -975,25 +916,221 @@ function refreshAll() {
                 walletAddress === state.walletAddress
             ) {
                 state.refreshing = false;
-                state.positionsLoading = false;
-
                 updateActionButtons();
             }
 
-            if (refreshTask === task) {
-                refreshTask = null;
-                refreshTaskWallet = null;
+            if (overviewTask === task) {
+                overviewTask = null;
+                overviewTaskWallet = null;
             }
         }
     })();
 
-    refreshTask = task;
+    overviewTask = task;
 
     return task;
 }
 
 // ============================================================
-// 15. RENDER POSITIONS
+// 15. DASHBOARD POSITION REFRESH
+// ============================================================
+
+/**
+ * Loads position history independently in the background.
+ *
+ * @param {string} walletAddress - Active wallet address.
+ * @param {number} requestSequence - Dashboard request sequence.
+ */
+async function refreshDashboardPositions(
+    walletAddress,
+    requestSequence
+) {
+    if (
+        positionsTask &&
+        positionsTaskWallet === walletAddress
+    ) {
+        return positionsTask;
+    }
+
+    positionsTaskWallet = walletAddress;
+
+    const task = (async () => {
+        state.positionsLoading = true;
+
+        renderPositions(state.positions);
+
+        updateActionButtons();
+
+        try {
+            const summary = await loadDashboardPositions(
+                walletAddress
+            );
+
+            if (
+                requestSequence !== dashboardRefreshSequence ||
+                walletAddress !== state.walletAddress
+            ) {
+                return;
+            }
+
+            updateDashboardPositions(summary);
+
+        } catch (error) {
+            console.error(
+                "Dashboard positions error:",
+                error
+            );
+
+            if (
+                requestSequence === dashboardRefreshSequence &&
+                walletAddress === state.walletAddress
+            ) {
+                setMessage(
+                    elements.stakingMessage,
+                    getErrorMessage(error),
+                    "error"
+                );
+            }
+
+        } finally {
+            if (
+                requestSequence === dashboardRefreshSequence &&
+                walletAddress === state.walletAddress
+            ) {
+                state.positionsLoading = false;
+
+                updateActionButtons();
+
+                if (state.positions.length === 0) {
+                    renderPositions([]);
+                }
+            }
+
+            if (positionsTask === task) {
+                positionsTask = null;
+                positionsTaskWallet = null;
+            }
+        }
+    })();
+
+    positionsTask = task;
+
+    return task;
+}
+
+// ============================================================
+// 16. DASHBOARD REFRESH
+// ============================================================
+
+/**
+ * Starts dashboard overview and position history independently.
+ *
+ * The overview is refreshed first.
+ * Position history is loaded in the background.
+ *
+ * @returns {Promise<void>} Overview refresh operation.
+ */
+function refreshAll() {
+    if (!state.connected || !state.walletAddress) {
+        return Promise.resolve();
+    }
+
+    const walletAddress = state.walletAddress;
+
+    if (
+        overviewTask &&
+        overviewTaskWallet === walletAddress
+    ) {
+        return overviewTask;
+    }
+
+    const requestSequence =
+        ++dashboardRefreshSequence;
+
+    const task = (async () => {
+        try {
+            if (!state.contractReady) {
+                const valid = await initializeContracts();
+
+                if (
+                    requestSequence !== dashboardRefreshSequence ||
+                    walletAddress !== state.walletAddress
+                ) {
+                    return;
+                }
+
+                if (!valid) {
+                    return;
+                }
+            }
+
+            if (
+                requestSequence !== dashboardRefreshSequence ||
+                walletAddress !== state.walletAddress
+            ) {
+                return;
+            }
+
+            // Load the selected staking duration.
+            await updateDurationInfo();
+
+            if (
+                requestSequence !== dashboardRefreshSequence ||
+                walletAddress !== state.walletAddress
+            ) {
+                return;
+            }
+
+            // Load overview and release the main loading state.
+            await refreshDashboardOverview(
+                walletAddress,
+                requestSequence
+            );
+
+            if (
+                requestSequence !== dashboardRefreshSequence ||
+                walletAddress !== state.walletAddress
+            ) {
+                return;
+            }
+
+            // Start position scanning without blocking overview.
+            void refreshDashboardPositions(
+                walletAddress,
+                requestSequence
+            );
+
+        } catch (error) {
+            console.error(
+                "Dashboard refresh error:",
+                error
+            );
+
+            if (
+                requestSequence === dashboardRefreshSequence &&
+                walletAddress === state.walletAddress
+            ) {
+                setMessage(
+                    elements.stakingMessage,
+                    getErrorMessage(error),
+                    "error"
+                );
+            }
+        }
+    })();
+
+    return task;
+}
+
+/**
+ * Starts dashboard refresh without blocking wallet synchronization.
+ */
+function startDashboardRefresh() {
+    void refreshAll();
+}
+
+// ============================================================
+// 17. RENDER POSITIONS
 // ============================================================
 
 /**
@@ -1134,7 +1271,7 @@ function renderPositions(positions) {
 }
 
 // ============================================================
-// 16. COUNTDOWN REFRESH
+// 18. COUNTDOWN REFRESH
 // ============================================================
 
 /**
@@ -1156,7 +1293,7 @@ function updateCountdowns() {
 }
 
 // ============================================================
-// 17. TRANSACTION READINESS
+// 19. TRANSACTION READINESS
 // ============================================================
 
 /**
@@ -1214,7 +1351,7 @@ async function requireTransactionReady() {
 }
 
 // ============================================================
-// 18. APPROVE AND STAKE
+// 20. APPROVE AND STAKE
 // ============================================================
 
 /**
@@ -1344,7 +1481,7 @@ async function handleStake() {
 }
 
 // ============================================================
-// 19. POSITION ACTIONS
+// 21. POSITION ACTIONS
 // ============================================================
 
 /**
@@ -1440,7 +1577,7 @@ async function handlePositionAction(
 }
 
 // ============================================================
-// 20. MAX BUTTON
+// 22. MAX BUTTON
 // ============================================================
 
 /**
@@ -1495,7 +1632,7 @@ async function handleMaxAmount() {
 }
 
 // ============================================================
-// 21. COPY WALLET ADDRESS
+// 23. COPY WALLET ADDRESS
 // ============================================================
 
 /**
@@ -1530,7 +1667,7 @@ async function handleCopyAddress() {
 }
 
 // ============================================================
-// 22. EVENT LISTENERS
+// 24. EVENT LISTENERS
 // ============================================================
 
 /**
@@ -1591,7 +1728,7 @@ function setupEventListeners() {
 }
 
 // ============================================================
-// 23. INITIALIZE APPLICATION
+// 25. INITIALIZE APPLICATION
 // ============================================================
 
 /**
@@ -1606,19 +1743,23 @@ async function initialize() {
 
     setupEventListeners();
 
-    await initializeContracts();
-
-    if (state.contractReady) {
-        await updateDurationInfo();
-    }
-
+    // Register listeners before asynchronous initialization.
     setupAppKitListeners();
 
-    await syncAppKitWallet();
-
+    // Start timers immediately so they do not wait for
+    // wallet synchronization or position history.
     if (!refreshInterval) {
         refreshInterval = setInterval(
-            refreshAll,
+            () => {
+                if (
+                    state.connected &&
+                    !state.refreshing &&
+                    !state.positionsLoading &&
+                    !state.busy
+                ) {
+                    void refreshAll();
+                }
+            },
             CONFIG.autoRefresh
         );
     }
@@ -1630,13 +1771,25 @@ async function initialize() {
         );
     }
 
+    // Validate the contract before enabling staking actions.
+    await initializeContracts();
+
+    if (state.contractReady) {
+        // Duration information is loaded independently.
+        void updateDurationInfo();
+    }
+
+    // Wallet synchronization starts dashboard loading,
+    // but does not wait for position history.
+    await syncAppKitWallet();
+
     console.log(
         "JosJis Staking initialized."
     );
 }
 
 // ============================================================
-// 24. START APPLICATION
+// 26. START APPLICATION
 // ============================================================
 
 if (document.readyState === "loading") {

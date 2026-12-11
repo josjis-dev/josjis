@@ -4,31 +4,27 @@
  * PROJECT: JOSJIS
  * MODULE: STAKING HELPERS
  * FILE: member/staking/modules/helpers.js
- * NETWORK: Polygon Mainnet
  * ============================================================
  *
  * PURPOSE:
  * Provides reusable utility functions for the staking interface.
  *
  * RESPONSIBILITIES:
- * - Format JJS token amounts for display.
- * - Parse user-entered JJS amounts into token base units.
+ * - Format and parse JJS token amounts.
  * - Calculate and format staking countdowns.
- * - Format Unix timestamps as readable dates.
+ * - Format Unix timestamps.
  * - Shorten wallet addresses and transaction hashes.
  * - Extract readable error messages.
  * - Validate basic EVM wallet address syntax.
  *
  * ARCHITECTURE:
- * - Token precision comes from centralized configuration.
- * - This module contains general-purpose utilities only.
- * - Web3 providers, wallet connections, contract instances,
- *   and blockchain operations are handled by JosJis Core.
+ * Token precision is obtained from central configuration.
+ * Blockchain operations remain delegated to JosJis Core.
  * ============================================================
  */
 
 // ============================================================
-// 1. CENTRAL CONFIGURATION
+// 1. LOAD CENTRAL TOKEN CONFIGURATION
 // ============================================================
 
 import {
@@ -36,76 +32,46 @@ import {
     getConfig
 } from "../../../config/config-loader.js";
 
-/**
- * Wait until the central configuration is available.
- */
 await configReady;
 
-/**
- * Retrieve centralized JJS token configuration.
- */
 const APP_CONFIG = getConfig();
 
-const JJS_DECIMALS = APP_CONFIG.tokens.JJS.decimals;
+const JJS_DECIMALS =
+    Number(APP_CONFIG.tokens.JJS.decimals);
 
-/**
- * Validate centralized token precision.
- */
-if (
-    !Number.isInteger(JJS_DECIMALS) ||
-    JJS_DECIMALS < 0 ||
-    JJS_DECIMALS > 255
-) {
-    throw new Error(
-        "Invalid JJS token decimals in app-config.json."
-    );
-}
-
-/**
- * Token unit multiplier.
- *
- * BigInt preserves integer precision.
- */
-const TOKEN_UNIT = 10n ** BigInt(JJS_DECIMALS);
-
-/**
- * Regular expression for validating token amounts.
- *
- * The number of permitted decimal places is derived
- * from centralized JJS token precision.
- */
-const AMOUNT_PATTERN = new RegExp(
-    JJS_DECIMALS > 0
-        ? `^\\d+(\\.\\d{1,${JJS_DECIMALS}})?$`
-        : "^\\d+$"
-);
-
+const JJS_UNIT =
+    10n ** BigInt(JJS_DECIMALS);
 
 // ============================================================
 // 2. FORMAT JJS AMOUNT
 // ============================================================
 
 /**
- * Convert a JJS token amount from base units into a readable string.
+ * Converts JJS base units into a readable decimal string.
  *
  * @param {bigint|string|number} value - Token amount in base units.
  * @param {number} precision - Maximum displayed decimal places.
  * @returns {string} Formatted JJS amount.
- *
- * Uses BigInt to avoid floating-point precision loss.
- * Returns "0" if formatting fails.
  */
 export function formatJJS(value, precision = 4) {
     try {
         const amount = BigInt(value ?? 0);
 
-        const whole = amount / TOKEN_UNIT;
-        const fraction = amount % TOKEN_UNIT;
+        const whole = amount / JJS_UNIT;
+        const fraction = amount % JJS_UNIT;
+
+        const safePrecision = Math.max(
+            0,
+            Math.min(
+                JJS_DECIMALS,
+                Math.trunc(Number(precision) || 0)
+            )
+        );
 
         const fractionText = fraction
             .toString()
             .padStart(JJS_DECIMALS, "0")
-            .slice(0, Math.max(0, precision))
+            .slice(0, safePrecision)
             .replace(/0+$/, "");
 
         if (!fractionText) {
@@ -124,20 +90,16 @@ export function formatJJS(value, precision = 4) {
     }
 }
 
-
 // ============================================================
 // 3. PARSE JJS AMOUNT
 // ============================================================
 
 /**
- * Convert a user-entered JJS amount into its smallest token unit.
+ * Converts a human-readable JJS amount into base units.
  *
  * @param {string|number} value - Human-readable JJS amount.
- * @returns {bigint} Amount converted to token base units.
- * @throws {Error} If the supplied amount has an invalid format.
- *
- * Accepts up to the centralized JJS decimal precision.
- * Does not use floating-point arithmetic for conversion.
+ * @returns {bigint} Amount in base units.
+ * @throws {Error} If the supplied amount is invalid.
  */
 export function parseJJS(value) {
     if (
@@ -149,43 +111,35 @@ export function parseJJS(value) {
 
     const amount = String(value).trim();
 
-    if (!AMOUNT_PATTERN.test(amount)) {
+    const amountPattern = new RegExp(
+        `^\\d+(\\.\\d{1,${JJS_DECIMALS}})?$`
+    );
+
+    if (!amountPattern.test(amount)) {
         throw new Error("Enter a valid JJS amount.");
     }
 
-    const [whole, fraction = ""] = amount.split(".");
-
-    const fractionalUnits = JJS_DECIMALS > 0
-        ? BigInt(
-            (fraction + "0".repeat(JJS_DECIMALS))
-                .slice(0, JJS_DECIMALS)
-        )
-        : 0n;
+    const [whole, fraction = ""] =
+        amount.split(".");
 
     return (
-        BigInt(whole) * TOKEN_UNIT +
-        fractionalUnits
+        BigInt(whole) * JJS_UNIT +
+        BigInt(
+            (fraction + "0".repeat(JJS_DECIMALS))
+                .slice(0, JJS_DECIMALS) || "0"
+        )
     );
 }
-
 
 // ============================================================
 // 4. FORMAT COUNTDOWN
 // ============================================================
 
 /**
- * Format the remaining time until a staking position unlocks.
+ * Formats the remaining time until a staking position unlocks.
  *
- * @param {number|string|bigint} unlockTime - Unlock timestamp in Unix seconds.
+ * @param {number|string|bigint} unlockTime - Unix timestamp.
  * @returns {string} Remaining time or "Unlocked".
- *
- * Displays available time units:
- * - Days (d)
- * - Hours (h)
- * - Minutes (m)
- * - Seconds (s)
- *
- * Returns "--" if countdown formatting fails.
  */
 export function formatCountdown(unlockTime) {
     try {
@@ -223,17 +177,15 @@ export function formatCountdown(unlockTime) {
     }
 }
 
-
 // ============================================================
 // 5. GET TIME REMAINING
 // ============================================================
 
 /**
- * Calculate the remaining time before a staking position unlocks.
+ * Calculates remaining seconds before a position unlocks.
  *
- * @param {number|string|bigint} unlockTime - Unlock timestamp in Unix seconds.
- * @returns {number} Remaining seconds, or zero if already unlocked
- *                   or the timestamp is invalid.
+ * @param {number|string|bigint} unlockTime - Unix timestamp.
+ * @returns {number} Remaining seconds.
  */
 export function getTimeRemaining(unlockTime) {
     const unlock = Number(unlockTime);
@@ -246,18 +198,15 @@ export function getTimeRemaining(unlockTime) {
     return Math.max(0, unlock - now);
 }
 
-
 // ============================================================
 // 6. FORMAT DATE
 // ============================================================
 
 /**
- * Convert a Unix timestamp into a readable date and time.
+ * Converts a Unix timestamp into a readable local date.
  *
- * @param {number|string|bigint} timestamp - Unix timestamp in seconds.
- * @returns {string} Formatted date and time, or "--" if invalid.
- *
- * Uses the en-US locale with the user's local timezone.
+ * @param {number|string|bigint} timestamp - Unix timestamp.
+ * @returns {string} Formatted date or "--".
  */
 export function formatDate(timestamp) {
     try {
@@ -281,18 +230,17 @@ export function formatDate(timestamp) {
     }
 }
 
-
 // ============================================================
 // 7. SHORTEN WALLET ADDRESS
 // ============================================================
 
 /**
- * Shorten an EVM wallet address for compact interface display.
+ * Shortens an EVM wallet address for interface display.
  *
  * @param {string} address - Wallet address.
- * @param {number} start - Number of hexadecimal characters to retain at the start.
- * @param {number} end - Number of characters to retain at the end.
- * @returns {string} Shortened address or fallback value.
+ * @param {number} start - Retained characters after 0x.
+ * @param {number} end - Retained trailing characters.
+ * @returns {string} Shortened address.
  */
 export function shortenAddress(address, start = 6, end = 4) {
     if (
@@ -310,59 +258,41 @@ export function shortenAddress(address, start = 6, end = 4) {
     );
 }
 
-
 // ============================================================
 // 8. GET ERROR MESSAGE
 // ============================================================
 
 /**
- * Extract a readable message from common JavaScript and ethers errors.
+ * Extracts a readable message from common JavaScript errors.
  *
- * @param {Error|object|string|null|undefined} error - Error object or value.
- * @returns {string} Best available error message.
+ * @param {Error|object|string|null|undefined} error - Error value.
+ * @returns {string} Readable error message.
  */
 export function getErrorMessage(error) {
     if (!error) {
         return "Unknown error.";
     }
 
-    if (error.reason) {
-        return error.reason;
-    }
-
-    if (error.shortMessage) {
-        return error.shortMessage;
-    }
-
+    if (error.reason) return error.reason;
+    if (error.shortMessage) return error.shortMessage;
     if (error.info?.error?.message) {
         return error.info.error.message;
     }
-
-    if (error.data?.message) {
-        return error.data.message;
-    }
-
-    if (error.message) {
-        return error.message;
-    }
+    if (error.data?.message) return error.data.message;
+    if (error.message) return error.message;
 
     return String(error);
 }
-
 
 // ============================================================
 // 9. VALIDATE WALLET ADDRESS
 // ============================================================
 
 /**
- * Check whether a value matches the basic EVM address format.
+ * Validates the basic EVM wallet address format.
  *
  * @param {string} address - Address to validate.
- * @returns {boolean} True if the value contains 40 hexadecimal
- *                    characters after the 0x prefix.
- *
- * This performs format validation only.
- * It does not verify checksum casing or blockchain account existence.
+ * @returns {boolean} True when the format is valid.
  */
 export function isValidAddress(address) {
     return (
@@ -371,18 +301,15 @@ export function isValidAddress(address) {
     );
 }
 
-
 // ============================================================
 // 10. FORMAT TRANSACTION HASH
 // ============================================================
 
 /**
- * Shorten a 32-byte transaction hash for interface display.
+ * Shortens a valid 32-byte transaction hash.
  *
  * @param {string} hash - Transaction hash.
- * @returns {string} Shortened hash or fallback value.
- *
- * Only accepts a hexadecimal hash with the expected 66-character length.
+ * @returns {string} Shortened hash.
  */
 export function shortenHash(hash) {
     if (

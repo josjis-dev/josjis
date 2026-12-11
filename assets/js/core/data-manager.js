@@ -103,6 +103,7 @@ function getErrorMessage(error) {
     }
 
     return String(error || "Unknown error");
+
 }
 
 
@@ -142,7 +143,7 @@ function validateBalances(balances) {
     ) {
 
         throw new Error(
-            "Data saldo tidak tersedia."
+            "Wallet balance data is unavailable."
         );
 
     }
@@ -162,7 +163,7 @@ function validateBalances(balances) {
         if (!balance) {
 
             output[key] = {
-                error: "Data saldo tidak ditemukan."
+                error: "Wallet balance data was not found."
             };
 
             continue;
@@ -216,7 +217,7 @@ export async function loadWalletData(
     ) {
 
         throw new Error(
-            "Alamat wallet belum tersedia."
+            "Wallet address is unavailable."
         );
 
     }
@@ -512,7 +513,7 @@ export async function loadDashboardData(
     ) {
 
         throw new Error(
-            "Alamat wallet belum tersedia."
+            "Wallet address is unavailable."
         );
 
     }

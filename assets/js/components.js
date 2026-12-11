@@ -1,21 +1,55 @@
-// =====================================
-// JOSJIS SHARED COMPONENTS
-// Version 1.0
-// =====================================
+
+/**
+ * ============================================================
+ * PROJECT: JOSJIS
+ * MODULE: SHARED COMPONENTS
+ * FILE: assets/js/components.js
+ * NETWORK: Polygon Mainnet
+ * ============================================================
+ *
+ * PURPOSE:
+ * Provides reusable interface components across the JosJis website.
+ *
+ * RESPONSIBILITIES:
+ * 1. Render the official JJS contract address.
+ * 2. Copy the JJS contract address to the clipboard.
+ * 3. Display temporary notification messages.
+ * 4. Display reusable modal dialogs.
+ * 5. Render reusable information cards.
+ * 6. Escape HTML content before inserting dynamic text.
+ *
+ * ARCHITECTURE:
+ * - Uses the centralized application configuration.
+ * - Retrieves the JJS contract address from app-config.js.
+ * - Exposes component functions through the global window object.
+ *
+ * IMPORTANT:
+ * - Do not hardcode contract addresses in this file.
+ * - Manage official contract information through app-config.js.
+ * - Keep global function names available for existing HTML calls.
+ */
+
+// ============================================================
+// 1. IMPORT CENTRALIZED CONFIGURATION
+// ============================================================
+
+import { CONTRACT_ADDRESSES } from "./config/app-config.js";
+
+/**
+ * Official JJS token contract address.
+ */
+const JJS_CONTRACT = CONTRACT_ADDRESSES.JJS_TOKEN;
 
 
-// =====================================
-// JOSJIS CONFIGURATION
-// =====================================
+// ============================================================
+// 2. CONTRACT ADDRESS COMPONENT
+// ============================================================
 
-const JJS_CONTRACT =
-    "0x52C8Ff13ada1431376b3E77E8219b644805122dF";
-
-
-// =====================================
-// 1. CONTRACT ADDRESS COMPONENT
-// =====================================
-
+/**
+ * Render the official JJS contract address.
+ *
+ * @param {string} targetId - Target container element ID.
+ */
 function renderContract(targetId) {
 
     const target = document.getElementById(targetId);
@@ -26,7 +60,7 @@ function renderContract(targetId) {
         <div class="jjs-contract-component">
 
             <span class="jjs-contract-address">
-                ${JJS_CONTRACT}
+                ${escapeJJSHTML(JJS_CONTRACT)}
             </span>
 
             <button
@@ -37,9 +71,13 @@ function renderContract(targetId) {
 
         </div>
     `;
+
 }
 
 
+/**
+ * Copy the official JJS contract address to the clipboard.
+ */
 async function copyJJSContract() {
 
     try {
@@ -53,19 +91,31 @@ async function copyJJSContract() {
 
     } catch (error) {
 
+        console.error(
+            "[JosJis Components] Clipboard operation failed:",
+            error
+        );
+
         showJJSAlert(
             "Unable to copy contract address.",
             "error"
         );
 
     }
+
 }
 
 
-// =====================================
-// 2. ALERT COMPONENT
-// =====================================
+// ============================================================
+// 3. ALERT COMPONENT
+// ============================================================
 
+/**
+ * Display a temporary notification message.
+ *
+ * @param {string} message - Notification message.
+ * @param {string} type - Notification type.
+ */
 function showJJSAlert(message, type = "info") {
 
     let alertBox = document.getElementById("jjsAlert");
@@ -97,10 +147,16 @@ function showJJSAlert(message, type = "info") {
 }
 
 
-// =====================================
-// 3. MODAL COMPONENT
-// =====================================
+// ============================================================
+// 4. MODAL COMPONENT
+// ============================================================
 
+/**
+ * Display a modal dialog.
+ *
+ * @param {string} title - Modal title.
+ * @param {string} message - Modal message.
+ */
 function showJJSModal(title, message) {
 
     let modal = document.getElementById("jjsModal");
@@ -137,6 +193,9 @@ function showJJSModal(title, message) {
 }
 
 
+/**
+ * Close the active modal dialog.
+ */
 function closeJJSModal() {
 
     const modal = document.getElementById("jjsModal");
@@ -148,10 +207,18 @@ function closeJJSModal() {
 }
 
 
-// =====================================
-// 4. INFORMATION CARD COMPONENT
-// =====================================
+// ============================================================
+// 5. INFORMATION CARD COMPONENT
+// ============================================================
 
+/**
+ * Render a reusable information card.
+ *
+ * @param {string} targetId - Target container element ID.
+ * @param {string} title - Card title.
+ * @param {string} value - Main card value.
+ * @param {string} description - Optional card description.
+ */
 function renderJJSInfoCard(
     targetId,
     title,
@@ -182,10 +249,16 @@ function renderJJSInfoCard(
 }
 
 
-// =====================================
-// HTML ESCAPE HELPER
-// =====================================
+// ============================================================
+// 6. HTML ESCAPE HELPER
+// ============================================================
 
+/**
+ * Escape special HTML characters to prevent HTML injection.
+ *
+ * @param {*} value - Value to escape.
+ * @returns {string} Escaped HTML string.
+ */
 function escapeJJSHTML(value) {
 
     return String(value).replace(
@@ -202,8 +275,35 @@ function escapeJJSHTML(value) {
 }
 
 
-// =====================================
-// JOSJIS COMPONENTS READY
-// =====================================
+// ============================================================
+// 7. GLOBAL COMPONENT REGISTRATION
+// ============================================================
 
-console.log("JosJis Components v1.0 loaded.");
+/**
+ * Expose component functions globally.
+ *
+ * This preserves compatibility with existing HTML
+ * inline event handlers and other classic scripts.
+ */
+Object.assign(window, {
+
+    renderContract,
+    copyJJSContract,
+
+    showJJSAlert,
+
+    showJJSModal,
+    closeJJSModal,
+
+    renderJJSInfoCard,
+
+    escapeJJSHTML
+
+});
+
+
+// ============================================================
+// 8. COMPONENT INITIALIZATION
+// ============================================================
+
+console.log("JosJis shared components loaded.");

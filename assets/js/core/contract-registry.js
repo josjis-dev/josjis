@@ -12,7 +12,7 @@
  * liquidity contract, and ABI information.
  *
  * RESPONSIBILITIES:
- * - Load configuration from app-config.js.
+ * - Load configuration from the central configuration loader.
  * - Register supported ERC-20 tokens.
  * - Register Uniswap V4 liquidity configuration.
  * - Store smart contract ABI definitions.
@@ -23,33 +23,43 @@
  * NOTE:
  * This module stores metadata and ABI definitions.
  * It does not execute blockchain transactions.
+ *
+ * CONFIGURATION SOURCE:
+ * config/app-config.json
+ * config/config-loader.js
  */
 
 // ============================================================
-// 1. APPLICATION CONFIGURATION
+// 1. CENTRAL CONFIGURATION
 // ============================================================
 
 import {
-    NETWORK_CONFIG,
-    CONTRACT_ADDRESSES,
-    TOKEN_CONFIG,
-    LIQUIDITY_CONFIG
-} from "../config/app-config.js";
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+// Wait until the central configuration is loaded.
+await configReady;
+
+// Retrieve the application configuration.
+const APP_CONFIG = getConfig();
 
 
 // ============================================================
 // 2. NETWORK CONFIGURATION
 // ============================================================
 
+const NETWORK_CONFIG = APP_CONFIG.network;
+
 export const NETWORK = Object.freeze({
 
-    NAME: NETWORK_CONFIG.NAME,
+    NAME: NETWORK_CONFIG.name,
 
-    CHAIN_ID: NETWORK_CONFIG.CHAIN_ID,
+    CHAIN_ID: NETWORK_CONFIG.chainId,
 
-    SYMBOL: NETWORK_CONFIG.NATIVE_CURRENCY.SYMBOL,
+    SYMBOL: NETWORK_CONFIG.nativeCurrency.symbol,
 
-    EXPLORER: NETWORK_CONFIG.EXPLORER_URL
+    EXPLORER: NETWORK_CONFIG.explorer.baseUrl
 
 });
 
@@ -58,19 +68,21 @@ export const NETWORK = Object.freeze({
 // 3. TOKEN CONTRACT REGISTRY
 // ============================================================
 
+const TOKEN_CONFIG = APP_CONFIG.tokens;
+
 export const CONTRACTS = Object.freeze({
 
     JJS: Object.freeze({
 
-        name: TOKEN_CONFIG.JJS.NAME,
+        name: TOKEN_CONFIG.JJS.name,
 
-        symbol: TOKEN_CONFIG.JJS.SYMBOL,
+        symbol: TOKEN_CONFIG.JJS.symbol,
 
-        address: TOKEN_CONFIG.JJS.ADDRESS,
+        address: TOKEN_CONFIG.JJS.address,
 
-        decimals: TOKEN_CONFIG.JJS.DECIMALS,
+        decimals: TOKEN_CONFIG.JJS.decimals,
 
-        type: "ERC20",
+        type: TOKEN_CONFIG.JJS.standard,
 
         description: "Official JosJis Token"
 
@@ -78,15 +90,15 @@ export const CONTRACTS = Object.freeze({
 
     USDT0: Object.freeze({
 
-        name: TOKEN_CONFIG.USDT0.NAME,
+        name: TOKEN_CONFIG.USDT0.name,
 
-        symbol: TOKEN_CONFIG.USDT0.SYMBOL,
+        symbol: TOKEN_CONFIG.USDT0.symbol,
 
-        address: TOKEN_CONFIG.USDT0.ADDRESS,
+        address: TOKEN_CONFIG.USDT0.address,
 
-        decimals: TOKEN_CONFIG.USDT0.DECIMALS,
+        decimals: TOKEN_CONFIG.USDT0.decimals,
 
-        type: "ERC20",
+        type: TOKEN_CONFIG.USDT0.standard,
 
         description: "USDT on Polygon"
 
@@ -99,40 +111,42 @@ export const CONTRACTS = Object.freeze({
 // 4. LIQUIDITY CONFIGURATION
 // ============================================================
 
+const LIQUIDITY_CONFIG = APP_CONFIG.liquidity;
+
 /**
  * Centralized Uniswap V4 pool configuration.
  *
- * Addresses and pool parameters are loaded from app-config.js.
+ * Addresses and pool parameters are loaded from app-config.json.
  * The pool key retains the original currency ordering.
  */
 export const LIQUIDITY = Object.freeze({
 
     NETWORK_CHAIN_ID:
-        LIQUIDITY_CONFIG.NETWORK_CHAIN_ID,
+        LIQUIDITY_CONFIG.chainId,
 
     POOL_MANAGER:
-        LIQUIDITY_CONFIG.POOL_MANAGER,
+        LIQUIDITY_CONFIG.poolManager,
 
     RESERVES_LENS:
-        LIQUIDITY_CONFIG.RESERVES_LENS,
+        LIQUIDITY_CONFIG.reservesLens,
 
     EXPECTED_POOL_ID:
-        LIQUIDITY_CONFIG.EXPECTED_POOL_ID,
+        LIQUIDITY_CONFIG.expectedPoolId,
 
     REFRESH_INTERVAL:
-        LIQUIDITY_CONFIG.REFRESH_INTERVAL,
+        LIQUIDITY_CONFIG.refreshInterval,
 
     POOL_KEY: Object.freeze({
 
-        currency0: LIQUIDITY_CONFIG.POOL_KEY.currency0,
+        currency0: LIQUIDITY_CONFIG.poolKey.currency0,
 
-        currency1: LIQUIDITY_CONFIG.POOL_KEY.currency1,
+        currency1: LIQUIDITY_CONFIG.poolKey.currency1,
 
-        fee: LIQUIDITY_CONFIG.POOL_KEY.fee,
+        fee: LIQUIDITY_CONFIG.poolKey.fee,
 
-        tickSpacing: LIQUIDITY_CONFIG.POOL_KEY.tickSpacing,
+        tickSpacing: LIQUIDITY_CONFIG.poolKey.tickSpacing,
 
-        hooks: LIQUIDITY_CONFIG.POOL_KEY.hooks
+        hooks: LIQUIDITY_CONFIG.poolKey.hooks
 
     })
 
@@ -143,15 +157,17 @@ export const LIQUIDITY = Object.freeze({
 // 5. NATIVE TOKEN CONFIGURATION
 // ============================================================
 
+const NATIVE_TOKEN_CONFIG = TOKEN_CONFIG.POL;
+
 export const NATIVE_TOKEN = Object.freeze({
 
-    name: "Polygon Ecosystem Token",
+    name: NATIVE_TOKEN_CONFIG.name,
 
     symbol: NETWORK.SYMBOL,
 
-    decimals: NETWORK_CONFIG.NATIVE_CURRENCY.DECIMALS,
+    decimals: NATIVE_TOKEN_CONFIG.decimals,
 
-    type: "NATIVE"
+    type: NATIVE_TOKEN_CONFIG.standard
 
 });
 
@@ -160,6 +176,11 @@ export const NATIVE_TOKEN = Object.freeze({
 // 6. SMART CONTRACT ABI REGISTRY
 // ============================================================
 
+/**
+ * ABI definitions remain in JavaScript.
+ *
+ * ABI data is intentionally not stored in app-config.json.
+ */
 export const ABIS = Object.freeze({
 
     ERC20: Object.freeze([
@@ -197,6 +218,9 @@ export const ABIS = Object.freeze({
 // 7. GET CONTRACT INFORMATION
 // ============================================================
 
+/**
+ * Retrieve registered contract information by name.
+ */
 export function getContract(name) {
 
     const contract = CONTRACTS[name];
@@ -218,6 +242,9 @@ export function getContract(name) {
 // 8. GET CONTRACT ADDRESS
 // ============================================================
 
+/**
+ * Retrieve the address of a registered contract.
+ */
 export function getContractAddress(name) {
 
     return getContract(name).address;
@@ -229,6 +256,9 @@ export function getContractAddress(name) {
 // 9. GET TOKEN DECIMALS
 // ============================================================
 
+/**
+ * Retrieve token decimal precision.
+ */
 export function getTokenDecimals(name) {
 
     return getContract(name).decimals;
@@ -240,6 +270,9 @@ export function getTokenDecimals(name) {
 // 10. GET TOKEN SYMBOL
 // ============================================================
 
+/**
+ * Retrieve the registered token symbol.
+ */
 export function getTokenSymbol(name) {
 
     return getContract(name).symbol;
@@ -251,6 +284,9 @@ export function getTokenSymbol(name) {
 // 11. GET TOKEN INFORMATION
 // ============================================================
 
+/**
+ * Retrieve complete token information.
+ */
 export function getTokenInfo(name) {
 
     return getContract(name);
@@ -262,6 +298,9 @@ export function getTokenInfo(name) {
 // 12. GET ALL REGISTERED CONTRACTS
 // ============================================================
 
+/**
+ * Return all registered ERC-20 contracts.
+ */
 export function getAllContracts() {
 
     return Object.entries(CONTRACTS).map(
@@ -281,6 +320,9 @@ export function getAllContracts() {
 // 13. GENERATE BLOCKCHAIN EXPLORER URL
 // ============================================================
 
+/**
+ * Generate a Polygonscan address URL.
+ */
 export function getExplorerAddress(name) {
 
     const contract = getContract(name);
@@ -294,6 +336,9 @@ export function getExplorerAddress(name) {
 // 14. VALIDATE REGISTERED CONTRACT ADDRESS
 // ============================================================
 
+/**
+ * Check whether an address belongs to a registered contract.
+ */
 export function isRegisteredContract(address) {
 
     if (!address) return false;

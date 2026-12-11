@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -11,16 +12,24 @@
     <meta name="description"
         content="Learn how to buy JosJis (JJS) on Polygon using MetaMask mobile. Follow our official step-by-step buying guide.">
 
+    <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
+    <!-- Shared Header, Footer & Components -->
     <script src="assets/js/header.js" defer></script>
-    <script src="assets/js/footer.js" defer></script>
-    <script src="assets/js/components.js" defer></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
 
     <style>
+
+        /* =====================================
+           BUY HERO
+        ===================================== */
+
         .buy-hero {
             text-align: center;
             padding: 65px 20px 45px;
+
             background: radial-gradient(
                 circle at top,
                 #352052 0%,
@@ -44,6 +53,10 @@
             font-size: 15px;
         }
 
+        /* =====================================
+           BUY CONTAINER
+        ===================================== */
+
         .buy-container {
             max-width: 850px;
             margin: auto;
@@ -53,6 +66,10 @@
             color: var(--purple);
             margin: 35px 0 18px;
         }
+
+        /* =====================================
+           BUYING STEPS
+        ===================================== */
 
         .buy-step {
             display: flex;
@@ -99,6 +116,10 @@
             padding-left: 20px;
         }
 
+        /* =====================================
+           CONTRACT INFORMATION
+        ===================================== */
+
         .contract-box {
             background: #100d19;
             border: 1px solid var(--border);
@@ -129,9 +150,14 @@
             background: var(--purple);
         }
 
+        /* =====================================
+           SAFETY WARNING
+        ===================================== */
+
         .buy-warning {
             padding: 20px;
             margin-top: 25px;
+
             background: #211633;
             border: 1px solid var(--purple-dark);
             border-radius: 12px;
@@ -148,10 +174,15 @@
             font-size: 13px;
         }
 
+        /* =====================================
+           FINAL CALL TO ACTION
+        ===================================== */
+
         .buy-cta {
             text-align: center;
             padding: 30px 20px;
             margin-top: 30px;
+
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 15px;
@@ -170,11 +201,13 @@
             display: inline-block;
             margin-top: 12px;
             padding: 12px 24px;
+
             background: linear-gradient(
                 135deg,
                 var(--purple),
                 var(--purple-dark)
             );
+
             color: white;
             border-radius: 9px;
             font-weight: bold;
@@ -186,7 +219,12 @@
             transform: translateY(-2px);
         }
 
+        /* =====================================
+           MOBILE
+        ===================================== */
+
         @media (max-width: 600px) {
+
             .buy-step {
                 gap: 12px;
                 padding: 17px;
@@ -200,19 +238,27 @@
             .contract-address {
                 font-size: 11px;
             }
+
         }
+
     </style>
 </head>
 
 <body>
 
-    <!-- HERO -->
+    <!-- =====================================
+         BUY HERO
+    ===================================== -->
 
     <section class="buy-hero">
 
-        <div class="tag">OFFICIAL JOSJIS GUIDE</div>
+        <div class="tag">
+            OFFICIAL JOSJIS GUIDE
+        </div>
 
-        <h1>HOW TO BUY <span>JOSJIS ($JJS)</span></h1>
+        <h1>
+            HOW TO BUY <span>JOSJIS ($JJS)</span>
+        </h1>
 
         <p>
             Welcome to JosJis! Follow this simple guide to learn
@@ -221,12 +267,13 @@
 
     </section>
 
-
     <main>
 
         <div class="buy-container">
 
-            <!-- INTRODUCTION -->
+            <!-- =====================================
+                 INTRODUCTION
+            ===================================== -->
 
             <section class="info-section">
 
@@ -245,8 +292,9 @@
 
             </section>
 
-
-            <!-- TOKEN INFORMATION -->
+            <!-- =====================================
+                 TOKEN INFORMATION
+            ===================================== -->
 
             <section class="info-section">
 
@@ -268,9 +316,11 @@
 
                         <strong>Official Contract Address</strong>
 
-                        <span class="contract-address"
-                            id="jjsContract">
-                            0x52C8Ff13ada1431376b3E77E8219b644805122dF
+                        <span
+                            class="contract-address"
+                            id="jjsContract"
+                            data-jjs-contract-address>
+                            Loading contract address...
                         </span>
 
                         <button
@@ -288,13 +338,13 @@
 
             </section>
 
-
-            <!-- BUYING STEPS -->
+            <!-- =====================================
+                 BUYING GUIDE
+            ===================================== -->
 
             <section class="info-section">
 
                 <h2>Step-by-Step Buying Guide</h2>
-
 
                 <!-- STEP 1 -->
 
@@ -326,7 +376,6 @@
 
                 </div>
 
-
                 <!-- STEP 2 -->
 
                 <div class="buy-step">
@@ -349,7 +398,6 @@
                     </div>
 
                 </div>
-
 
                 <!-- STEP 3 -->
 
@@ -380,7 +428,6 @@
 
                 </div>
 
-
                 <!-- STEP 4 -->
 
                 <div class="buy-step">
@@ -399,8 +446,10 @@
 
                         <div class="contract-box">
 
-                            <span class="contract-address">
-                                0x52C8Ff13ada1431376b3E77E8219b644805122dF
+                            <span
+                                class="contract-address"
+                                data-jjs-contract-address>
+                                Loading contract address...
                             </span>
 
                             <button
@@ -425,7 +474,6 @@
                     </div>
 
                 </div>
-
 
                 <!-- STEP 5 -->
 
@@ -455,7 +503,6 @@
                     </div>
 
                 </div>
-
 
                 <!-- STEP 6 -->
 
@@ -487,7 +534,6 @@
                     </div>
 
                 </div>
-
 
                 <!-- STEP 7 -->
 
@@ -521,8 +567,9 @@
 
             </section>
 
-
-            <!-- IMPORTANT SAFETY -->
+            <!-- =====================================
+                 IMPORTANT SAFETY INFORMATION
+            ===================================== -->
 
             <section class="buy-warning">
 
@@ -570,8 +617,9 @@
 
             </section>
 
-
-            <!-- FINAL CTA -->
+            <!-- =====================================
+                 FINAL CALL TO ACTION
+            ===================================== -->
 
             <section class="buy-cta">
 
@@ -596,15 +644,39 @@
 
     </main>
 
+    <!-- =====================================
+         CENTRALIZED TOKEN CONFIGURATION
+    ===================================== -->
 
-    <!-- COPY CONTRACT FUNCTION -->
+    <script type="module">
 
-    <script>
+        /**
+         * Loads the official JJS contract address from
+         * the centralized application configuration.
+         */
+        import {
+            CONTRACT_ADDRESSES
+        } from "./assets/js/config/app-config.js";
 
-        async function copyJJSAddress() {
+        const jjsContractAddress =
+            CONTRACT_ADDRESSES.JJS_TOKEN;
 
-            const address =
-                "0x52C8Ff13ada1431376b3E77E8219b644805122dF";
+        /**
+         * Updates every JJS contract address element.
+         */
+        document
+            .querySelectorAll("[data-jjs-contract-address]")
+            .forEach((element) => {
+                element.textContent = jjsContractAddress;
+            });
+
+        /**
+         * Copies the centralized JJS contract address.
+         * Uses the Clipboard API with a legacy fallback.
+         */
+        window.copyJJSAddress = async function () {
+
+            const address = jjsContractAddress;
 
             const status =
                 document.getElementById("copyStatus");
@@ -616,6 +688,7 @@
                 if (status) {
                     status.textContent =
                         "Contract address copied successfully!";
+
                     status.style.color = "#65d99a";
                 }
 
@@ -626,16 +699,26 @@
 
                 textarea.value = address;
 
+                textarea.style.position = "fixed";
+                textarea.style.opacity = "0";
+
                 document.body.appendChild(textarea);
 
                 textarea.select();
 
                 try {
-                    document.execCommand("copy");
+
+                    const copied =
+                        document.execCommand("copy");
+
+                    if (!copied) {
+                        throw new Error("Clipboard copy failed.");
+                    }
 
                     if (status) {
                         status.textContent =
                             "Contract address copied!";
+
                         status.style.color = "#65d99a";
                     }
 
@@ -644,6 +727,7 @@
                     if (status) {
                         status.textContent =
                             "Please copy the address manually.";
+
                         status.style.color = "#ff7777";
                     }
 
@@ -653,7 +737,7 @@
 
             }
 
-        }
+        };
 
     </script>
 

@@ -12,8 +12,8 @@
     <link rel="stylesheet" href="assets/css/style.css">
 
     <script src="assets/js/header.js" defer></script>
-    <script src="assets/js/footer.js" defer></script>
-    <script src="assets/js/components.js" defer></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
 
     <style>
         .donation-page {
@@ -56,8 +56,6 @@
 
         .donation-card h3 { color: #fff; margin-bottom: 8px; }
         .donation-card p { font-size: 14px; margin-bottom: 15px; }
-
-        /* TOKEN ASSET SELECTOR */
 
         .donation-selector {
             margin-top: 25px;
@@ -199,8 +197,6 @@
         .wallet-label { color: #a69bb8; }
         .wallet-value { color: #fff; font-weight: bold; }
 
-        /* MANUAL DONATION */
-
         .manual-donation {
             margin-top: 22px;
             padding: 22px;
@@ -278,6 +274,11 @@
 
         .copy-address-button:hover {
             background: rgba(168,85,247,.3);
+        }
+
+        .copy-address-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
         }
 
         .copy-address-status {
@@ -432,8 +433,6 @@
             Polygon network.
         </p>
 
-        <!-- TOKEN ASSET SELECTOR -->
-
         <div class="donation-selector">
             <span class="donation-selector-label">
                 Select Donation Token
@@ -516,8 +515,6 @@
             </div>
         </div>
 
-        <!-- MANUAL DONATION WALLET -->
-
         <div class="manual-donation">
 
             <h3>📥 Manual Donation</h3>
@@ -564,8 +561,6 @@
             </p>
 
         </div>
-
-        <!-- WALLET INFORMATION -->
 
         <div class="donation-card">
 
@@ -629,18 +624,34 @@
             Always verify the network and token before confirming.
         </p>
 
-        <a href="https://polygonscan.com/address/0xc9F21B3e48C92dA0FBC31c782836F2b75ac9761C"
-           class="donation-link" target="_blank" rel="noopener noreferrer">
+        <a
+            href="https://polygonscan.com/address/0xc9F21B3e48C92dA0FBC31c782836F2b75ac9761C"
+            class="donation-link"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
             View Donation Wallet on PolygonScan ↗
         </a>
 
-        <a href="https://polygonscan.com/token/0x52C8Ff13ada1431376b3E77E8219b644805122dF"
-           class="donation-link" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <a
+            id="jjsContractLink"
+            href="#"
+            class="donation-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="display:block;"
+        >
             View JJS Contract on PolygonScan ↗
         </a>
 
-        <a href="https://polygonscan.com/token/0xc2132D05D31c914a87C6611C10748AEb04B58e8F"
-           class="donation-link" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <a
+            id="usdtContractLink"
+            href="#"
+            class="donation-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="display:block;"
+        >
             View USDT Contract on PolygonScan ↗
         </a>
 
@@ -683,10 +694,7 @@
 
 <script type="module">
 
-    import {
-        modal,
-        JJS_CONTRACT
-    } from "./web3/web3-config.js";
+    import { modal } from "./web3/web3-config.js";
 
     import {
         BrowserProvider,
@@ -699,6 +707,10 @@
     } from "https://esm.sh/ethers@6.15.0";
 
     import {
+        CONTRACT_ADDRESSES
+    } from "./assets/js/config/app-config.js";
+
+    import {
         getTokenBalance,
         getTokenDetails
     } from "./assets/js/core/token-manager.js";
@@ -709,16 +721,44 @@
     const DONATION_WALLET =
         "0xc9F21B3e48C92dA0FBC31c782836F2b75ac9761C";
 
+    const JJS_CONTRACT =
+        CONTRACT_ADDRESSES.JJS_TOKEN;
+
     const USDT_CONTRACT =
-        "0xc2132D05D31c914a87C6611C10748AEb04B58e8F";
+        CONTRACT_ADDRESSES.USDT0;
 
     const POLYGON_CHAIN_ID = 137;
 
     const ERC20_ABI = [
-        "function transfer(address to, uint256 amount) returns (bool)",
-        "function balanceOf(address account) view returns (uint256)",
-        "function decimals() view returns (uint8)"
+        "function transfer(address to, uint256 amount) returns (bool)"
     ];
+
+    const POLYGONSCAN_BASE_URL =
+        "https://polygonscan.com";
+
+
+    // VALIDATE CENTRAL CONFIGURATION
+
+    if (!isAddress(JJS_CONTRACT)) {
+        throw new Error("Invalid JJS contract address in app-config.js.");
+    }
+
+    if (!isAddress(USDT_CONTRACT)) {
+        throw new Error("Invalid USDT contract address in app-config.js.");
+    }
+
+    if (!isAddress(DONATION_WALLET)) {
+        throw new Error("Invalid donation wallet address.");
+    }
+
+
+    // UPDATE CONTRACT EXPLORER LINKS
+
+    document.getElementById("jjsContractLink").href =
+        POLYGONSCAN_BASE_URL + "/token/" + JJS_CONTRACT;
+
+    document.getElementById("usdtContractLink").href =
+        POLYGONSCAN_BASE_URL + "/token/" + USDT_CONTRACT;
 
 
     // ELEMENTS
@@ -778,21 +818,24 @@
             title: "JosJis Donation",
             description:
                 "Support the JosJis ecosystem directly using JJS on Polygon.",
-            button: "Donate JJS"
+            button: "Donate JJS",
+            managerSymbol: "JJS"
         },
 
         POL: {
             title: "POL Donation",
             description:
                 "Support JosJis using native POL on the Polygon network.",
-            button: "Donate POL"
+            button: "Donate POL",
+            managerSymbol: null
         },
 
         USDT: {
             title: "USDT Donation",
             description:
                 "Support JosJis using USDT on the Polygon network.",
-            button: "Donate USDT"
+            button: "Donate USDT",
+            managerSymbol: "USDT0"
         }
 
     };
@@ -801,8 +844,6 @@
     // MANUAL DONATION ADDRESS COPY
 
     copyDonationAddressButton.addEventListener("click", async () => {
-
-        const address = DONATION_WALLET;
 
         copyDonationAddressButton.disabled = true;
         copyAddressStatus.textContent = "";
@@ -813,14 +854,14 @@
                 navigator.clipboard &&
                 window.isSecureContext
             ) {
-                await navigator.clipboard.writeText(address);
+                await navigator.clipboard.writeText(DONATION_WALLET);
 
             } else {
 
                 const temporaryInput =
                     document.createElement("textarea");
 
-                temporaryInput.value = address;
+                temporaryInput.value = DONATION_WALLET;
                 temporaryInput.setAttribute("readonly", "");
 
                 temporaryInput.style.position = "fixed";
@@ -832,6 +873,7 @@
 
                 temporaryInput.focus();
                 temporaryInput.select();
+
                 temporaryInput.setSelectionRange(
                     0,
                     temporaryInput.value.length
@@ -891,8 +933,11 @@
     // CURRENT ACCOUNT
 
     function getCurrentAccount() {
+
         try {
+
             if (typeof modal.getAccount === "function") {
+
                 const account = modal.getAccount();
 
                 if (
@@ -903,7 +948,9 @@
                     return account.address;
                 }
             }
+
         } catch (error) {
+
             console.warn("Unable to read AppKit account:", error);
         }
 
@@ -963,7 +1010,7 @@
     }
 
 
-    // READ TOKEN BALANCE
+    // READ TOKEN BALANCE THROUGH CORE TOKEN MANAGER
 
     async function refreshBalance() {
 
@@ -1006,23 +1053,17 @@
 
             } else if (selectedToken === "USDT") {
 
-                const { provider } =
-                    await getWalletContext();
+                const result =
+                    await getTokenBalance("USDT0", address);
 
-                const contract = new Contract(
-                    USDT_CONTRACT,
-                    ERC20_ABI,
-                    provider
-                );
+                if (
+                    !result ||
+                    result.formatted === undefined
+                ) {
+                    throw new Error("Unable to read USDT balance.");
+                }
 
-                const [balance, decimals] =
-                    await Promise.all([
-                        contract.balanceOf(address),
-                        contract.decimals()
-                    ]);
-
-                formattedBalance =
-                    formatUnits(balance, decimals);
+                formattedBalance = result.formatted;
             }
 
             if (
@@ -1085,6 +1126,7 @@
     // TOKEN SELECTION
 
     function getSelectedToken() {
+
         const activeOption =
             document.querySelector(".token-option.active");
 
@@ -1135,11 +1177,17 @@
     });
 
 
+    // INITIAL TOKEN UI
+
+    updateSelectedToken("JJS");
+
+
     // CONNECT WALLET
 
     connectButton.addEventListener("click", async () => {
 
         try {
+
             clearStatus();
             await modal.open();
 
@@ -1167,7 +1215,9 @@
                 account.address
             ) {
                 await updateWallet(account.address);
+
             } else {
+
                 await updateWallet(null);
             }
         });
@@ -1244,7 +1294,7 @@
             donateButton.textContent = "Preparing Transaction...";
 
 
-            // GET WALLET
+            // GET WALLET SIGNER
 
             const {
                 provider,
@@ -1306,6 +1356,13 @@
                 const tokenDetails =
                     await getTokenDetails("JJS");
 
+                if (
+                    !tokenDetails ||
+                    tokenDetails.decimals === undefined
+                ) {
+                    throw new Error("Unable to load JJS token details.");
+                }
+
                 const decimals =
                     Number(tokenDetails.decimals);
 
@@ -1366,24 +1423,41 @@
 
             else if (selectedToken === "USDT") {
 
+                const tokenDetails =
+                    await getTokenDetails("USDT0");
+
+                if (
+                    !tokenDetails ||
+                    tokenDetails.decimals === undefined
+                ) {
+                    throw new Error("Unable to load USDT token details.");
+                }
+
+                const decimals =
+                    Number(tokenDetails.decimals);
+
+                const donationAmount =
+                    parseUnits(amountText, decimals);
+
+                const balanceResult =
+                    await getTokenBalance("USDT0", address);
+
+                if (
+                    !balanceResult ||
+                    balanceResult.raw === undefined
+                ) {
+                    throw new Error("Unable to verify your USDT balance.");
+                }
+
+                if (BigInt(balanceResult.raw) < donationAmount) {
+                    throw new Error("Insufficient USDT balance.");
+                }
+
                 const contract = new Contract(
                     USDT_CONTRACT,
                     ERC20_ABI,
                     signer
                 );
-
-                const [decimals, balance] =
-                    await Promise.all([
-                        contract.decimals(),
-                        contract.balanceOf(address)
-                    ]);
-
-                const donationAmount =
-                    parseUnits(amountText, Number(decimals));
-
-                if (balance < donationAmount) {
-                    throw new Error("Insufficient USDT balance.");
-                }
 
                 donateButton.textContent = "Waiting for Confirmation...";
 
@@ -1468,7 +1542,7 @@
     function showSuccess(hash, token) {
 
         const txLink =
-            "https://polygonscan.com/tx/" + hash;
+            POLYGONSCAN_BASE_URL + "/tx/" + hash;
 
         showStatus(
             "Thank you! Your " +
@@ -1513,11 +1587,6 @@
             await refreshBalance();
         }
     });
-
-
-    // INITIAL TOKEN UI
-
-    updateSelectedToken("JJS");
 
 </script>
 

@@ -1,7 +1,10 @@
+
 /**
- * JosJis Ecosystem
- * Module: Wallet Manager
- * File: assets/js/core/wallet-manager.js
+ * ============================================================
+ * PROJECT: JOSJIS
+ * MODULE: WALLET MANAGER
+ * FILE: assets/js/core/wallet-manager.js
+ * ============================================================
  *
  * PURPOSE:
  * Provides a centralized interface for accessing and managing
@@ -27,8 +30,70 @@
  * by the Transaction Manager.
  */
 
-import { modal } from "../../../web3/web3-config.js";
-import { NETWORK } from "./contract-registry.js";
+// ============================================================
+// 1. IMPORT DEPENDENCIES
+// ============================================================
+
+import {
+    modal
+} from "../../../web3/web3-config.js";
+
+import {
+    NETWORK
+} from "./contract-registry.js";
+
+
+// ============================================================
+// 2. APPKIT VALIDATION
+// ============================================================
+
+/**
+ * Ensures that the shared AppKit instance is available.
+ *
+ * @returns {object} Shared AppKit modal instance.
+ * @throws {Error} If AppKit is unavailable.
+ */
+function getAppKit() {
+
+    if (!modal) {
+
+        throw new Error(
+            "Reown AppKit is not available."
+        );
+
+    }
+
+    return modal;
+
+}
+
+
+// ============================================================
+// 3. CALLBACK VALIDATION
+// ============================================================
+
+/**
+ * Validates subscription callbacks.
+ *
+ * @param {Function} callback - Subscription callback.
+ * @throws {TypeError} If callback is invalid.
+ */
+function validateCallback(callback) {
+
+    if (typeof callback !== "function") {
+
+        throw new TypeError(
+            "Wallet subscription callback must be a function."
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// 4. GET WALLET STATE
+// ============================================================
 
 /**
  * Retrieves the current Reown AppKit wallet state.
@@ -36,8 +101,15 @@ import { NETWORK } from "./contract-registry.js";
  * @returns {object} Current AppKit state.
  */
 export function getWalletState() {
-    return modal.getState();
+
+    return getAppKit().getState();
+
 }
+
+
+// ============================================================
+// 5. GET CONNECTED ADDRESS
+// ============================================================
 
 /**
  * Retrieves the currently connected wallet address.
@@ -45,17 +117,31 @@ export function getWalletState() {
  * @returns {string|null} Wallet address, or null if unavailable.
  */
 export function getAddress() {
-    return modal.getAddress();
+
+    return getAppKit().getAddress() || null;
+
 }
+
+
+// ============================================================
+// 6. GET ACTIVE CHAIN ID
+// ============================================================
 
 /**
  * Retrieves the currently selected blockchain chain ID.
  *
- * @returns {number|string|null} Active chain ID.
+ * @returns {number|string|null} Active blockchain chain ID.
  */
 export function getChainId() {
-    return modal.getChainId();
+
+    return getAppKit().getChainId() ?? null;
+
 }
+
+
+// ============================================================
+// 7. CHECK WALLET CONNECTION
+// ============================================================
 
 /**
  * Checks whether a wallet address is currently available.
@@ -63,40 +149,86 @@ export function getChainId() {
  * @returns {boolean} True if a wallet address is available.
  */
 export function isConnected() {
+
     return Boolean(getAddress());
+
 }
+
+
+// ============================================================
+// 8. CHECK POLYGON NETWORK
+// ============================================================
 
 /**
  * Checks whether the active network is Polygon Mainnet.
  *
- * @returns {boolean} True if the active chain matches Polygon Mainnet.
+ * @returns {boolean} True if the active chain matches Polygon.
  */
 export function isPolygon() {
-    return Number(getChainId()) === NETWORK.CHAIN_ID;
+
+    const chainId = getChainId();
+
+    return (
+        chainId !== null &&
+        Number(chainId) === NETWORK.CHAIN_ID
+    );
+
 }
+
+
+// ============================================================
+// 9. GET CONNECTION STATUS
+// ============================================================
 
 /**
  * Retrieves a summarized wallet connection status.
  *
- * @returns {object} Wallet connection status information.
- * @property {boolean} connected - Whether a wallet is connected.
- * @property {string|null} address - Connected wallet address.
- * @property {number|null} chainId - Active blockchain chain ID.
- * @property {boolean} isPolygon - Whether the active chain is Polygon.
- * @property {boolean} correctNetwork - Whether the active chain matches the configured network.
+ * @returns {object} Wallet connection information.
  */
 export function getConnectionStatus() {
+
     const address = getAddress();
-    const chainId = Number(getChainId());
+
+    const rawChainId = getChainId();
+
+    const chainId =
+        rawChainId !== null &&
+        rawChainId !== undefined &&
+        rawChainId !== ""
+            ? Number(rawChainId)
+            : null;
+
+    const validChainId =
+        chainId !== null &&
+        Number.isSafeInteger(chainId) &&
+        chainId > 0;
+
+    const polygonConnected =
+        validChainId &&
+        chainId === NETWORK.CHAIN_ID;
 
     return {
+
         connected: Boolean(address),
+
         address: address || null,
-        chainId: chainId || null,
-        isPolygon: chainId === NETWORK.CHAIN_ID,
-        correctNetwork: chainId === NETWORK.CHAIN_ID
+
+        chainId: validChainId
+            ? chainId
+            : null,
+
+        isPolygon: Boolean(polygonConnected),
+
+        correctNetwork: Boolean(polygonConnected)
+
     };
+
 }
+
+
+// ============================================================
+// 10. OPEN CONNECT MODAL
+// ============================================================
 
 /**
  * Opens the Reown AppKit wallet connection modal.
@@ -104,8 +236,15 @@ export function getConnectionStatus() {
  * @returns {*} Result returned by modal.open().
  */
 export function openConnectModal() {
-    return modal.open();
+
+    return getAppKit().open();
+
 }
+
+
+// ============================================================
+// 11. OPEN NETWORK MODAL
+// ============================================================
 
 /**
  * Opens the Reown AppKit network selection modal.
@@ -113,8 +252,17 @@ export function openConnectModal() {
  * @returns {*} Result returned by modal.open().
  */
 export function openNetworkModal() {
-    return modal.open({ view: "Networks" });
+
+    return getAppKit().open({
+        view: "Networks"
+    });
+
 }
+
+
+// ============================================================
+// 12. SUBSCRIBE TO APPKIT STATE
+// ============================================================
 
 /**
  * Subscribes to general AppKit state changes.
@@ -123,8 +271,17 @@ export function openNetworkModal() {
  * @returns {*} AppKit subscription result.
  */
 export function subscribeState(callback) {
-    return modal.subscribeState(callback);
+
+    validateCallback(callback);
+
+    return getAppKit().subscribeState(callback);
+
 }
+
+
+// ============================================================
+// 13. SUBSCRIBE TO ACCOUNT CHANGES
+// ============================================================
 
 /**
  * Subscribes to wallet account changes.
@@ -133,8 +290,17 @@ export function subscribeState(callback) {
  * @returns {*} AppKit subscription result.
  */
 export function subscribeAccount(callback) {
-    return modal.subscribeAccount(callback);
+
+    validateCallback(callback);
+
+    return getAppKit().subscribeAccount(callback);
+
 }
+
+
+// ============================================================
+// 14. SUBSCRIBE TO NETWORK CHANGES
+// ============================================================
 
 /**
  * Subscribes to blockchain network changes.
@@ -143,8 +309,17 @@ export function subscribeAccount(callback) {
  * @returns {*} AppKit subscription result.
  */
 export function subscribeNetwork(callback) {
-    return modal.subscribeNetwork(callback);
+
+    validateCallback(callback);
+
+    return getAppKit().subscribeNetwork(callback);
+
 }
+
+
+// ============================================================
+// 15. SUBSCRIBE TO PROVIDER CHANGES
+// ============================================================
 
 /**
  * Subscribes to AppKit wallet provider changes.
@@ -159,8 +334,17 @@ export function subscribeNetwork(callback) {
  * @returns {*} AppKit subscription result.
  */
 export function subscribeProviders(callback) {
-    return modal.subscribeProviders(callback);
+
+    validateCallback(callback);
+
+    return getAppKit().subscribeProviders(callback);
+
 }
+
+
+// ============================================================
+// 16. GET WALLET INFORMATION
+// ============================================================
 
 /**
  * Retrieves summarized wallet information.
@@ -168,22 +352,32 @@ export function subscribeProviders(callback) {
  * Includes connection status and a shortened wallet address
  * suitable for displaying in the user interface.
  *
- * @returns {object} Wallet information with shortened address.
+ * @returns {object} Wallet information.
  */
 export function getWalletInfo() {
+
     const status = getConnectionStatus();
 
     return {
+
         ...status,
+
         shortAddress: status.address
             ? `${status.address.slice(0, 6)}...${status.address.slice(-4)}`
             : null
+
     };
+
 }
+
+
+// ============================================================
+// 17. EXPORT SHARED APPKIT INSTANCE
+// ============================================================
 
 /**
  * Re-exports the shared Reown AppKit modal instance.
- *
- * @returns {object} Shared AppKit modal instance.
  */
-export { modal };
+export {
+    modal
+};

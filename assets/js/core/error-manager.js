@@ -52,7 +52,6 @@ export const ERROR_TYPES = Object.freeze({
 
 });
 
-
 // ============================================================
 // 2. ERROR MESSAGE EXTRACTION
 // ============================================================
@@ -101,7 +100,6 @@ function getErrorMessage(error) {
 
 }
 
-
 // ============================================================
 // 3. ERROR CODE EXTRACTION
 // ============================================================
@@ -127,7 +125,6 @@ function getErrorCode(error) {
     );
 
 }
-
 
 // ============================================================
 // 4. CLASSIFY ERROR CATEGORY
@@ -365,7 +362,6 @@ export function classifyError(error) {
 
 }
 
-
 // ============================================================
 // 5. USER-FRIENDLY ERROR MESSAGES
 // ============================================================
@@ -373,31 +369,30 @@ export function classifyError(error) {
 const ERROR_MESSAGES = Object.freeze({
 
     [ERROR_TYPES.RPC]:
-        "Koneksi blockchain bermasalah. Silakan coba lagi.",
+        "Blockchain connection failed. Please try again.",
 
     [ERROR_TYPES.WALLET]:
-        "Wallet belum terhubung atau tidak dapat diakses.",
+        "Wallet is not connected or cannot be accessed.",
 
     [ERROR_TYPES.NETWORK]:
-        "Jaringan tidak sesuai. Silakan gunakan Polygon.",
+        "Incorrect network. Please switch to Polygon Mainnet.",
 
     [ERROR_TYPES.CONTRACT]:
-        "Smart contract menolak permintaan tersebut.",
+        "The smart contract rejected the request.",
 
     [ERROR_TYPES.TRANSACTION]:
-        "Transaksi gagal diproses. Silakan periksa kembali.",
+        "The transaction could not be processed. Please try again.",
 
     [ERROR_TYPES.USER_REJECTED]:
-        "Transaksi dibatalkan oleh pengguna.",
+        "The transaction was rejected by the user.",
 
     [ERROR_TYPES.INSUFFICIENT_FUNDS]:
-        "Saldo tidak mencukupi untuk transaksi dan biaya gas.",
+        "Insufficient balance to cover the transaction and gas fees.",
 
     [ERROR_TYPES.UNKNOWN]:
-        "Terjadi kesalahan yang tidak diketahui."
+        "An unknown error occurred."
 
 });
-
 
 // ============================================================
 // 6. NORMALIZE ERROR OBJECT
@@ -435,7 +430,6 @@ export function normalizeError(error) {
 
 }
 
-
 // ============================================================
 // 7. GET USER-FRIENDLY ERROR MESSAGE
 // ============================================================
@@ -451,7 +445,6 @@ export function getFriendlyMessage(error) {
     return normalizeError(error).message;
 
 }
-
 
 // ============================================================
 // 8. LOG ERROR INFORMATION
@@ -486,7 +479,6 @@ export function logError(error, context = "JosJis") {
 
 }
 
-
 // ============================================================
 // 9. HANDLE APPLICATION ERROR
 // ============================================================
@@ -503,7 +495,6 @@ export function handleError(error, context = "JosJis") {
     return logError(error, context);
 
 }
-
 
 // ============================================================
 // 10. CREATE CUSTOM APPLICATION ERROR
@@ -535,7 +526,6 @@ export function createAppError(
 
 }
 
-
 // ============================================================
 // 11. CHECK USER-REJECTED ERROR
 // ============================================================
@@ -552,7 +542,6 @@ export function isUserRejected(error) {
 
 }
 
-
 // ============================================================
 // 12. CHECK RPC ERROR
 // ============================================================
@@ -568,7 +557,6 @@ export function isRPCError(error) {
     return classifyError(error) === ERROR_TYPES.RPC;
 
 }
-
 
 // ============================================================
 // 13. CHECK TRANSACTION ERROR

@@ -1,3 +1,4 @@
+
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -157,7 +158,13 @@ const state = {
 let refreshInterval = null;
 let countdownInterval = null;
 
+// Wallet synchronization controls.
 let walletSyncSequence = 0;
+let walletSyncTask = null;
+let walletSyncPending = false;
+let walletConnectTask = null;
+
+// Dashboard request controls.
 let dashboardRefreshSequence = 0;
 
 let overviewTask = null;
@@ -398,9 +405,11 @@ function clearWalletUI() {
 // ============================================================
 
 /**
- * Synchronizes the active AppKit account and transaction signer.
+ * Performs one wallet synchronization operation.
+ *
+ * @returns {Promise<void>}
  */
-async function syncAppKitWallet() {
+async function performWalletSync() {
     const sequence = ++walletSyncSequence;
 
     try {
@@ -446,6 +455,23 @@ async function syncAppKitWallet() {
             renderPositions([]);
         }
 
+        const sameWallet =
+            previousAddress &&
+            previousAddress.toLowerCase() ===
+            address.toLowerCase();
+
+        // Avoid requesting the signer again when the
+        // current wallet session is already ready.
+        if (
+            sameWallet &&
+            state.providerReady &&
+            state.walletProvider &&
+            state.chainId === normalizedChainId
+        ) {
+            startDashboardRefresh();
+            return;
+        }
+
         state.connected = true;
         state.walletAddress = address;
         state.chainId = normalizedChainId;
@@ -480,6 +506,26 @@ async function syncAppKitWallet() {
 
         const signerAddress = await signer.getAddress();
 
+        // Check whether AppKit still reports the same
+        // account and network after signer initialization.
+        const latestAddress = modal.getAddress();
+        const latestChainId = Number(modal.getChainId());
+
+        if (
+            sequence !== walletSyncSequence
+        ) {
+            return;
+        }
+
+        if (
+            !latestAddress ||
+            latestAddress.toLowerCase() !== address.toLowerCase() ||
+            latestChainId !== normalizedChainId
+        ) {
+            walletSyncPending = true;
+            return;
+        }
+
         if (
             signerAddress.toLowerCase() !==
             address.toLowerCase()
@@ -487,10 +533,6 @@ async function syncAppKitWallet() {
             throw new Error(
                 "Signer address does not match the connected wallet."
             );
-        }
-
-        if (sequence !== walletSyncSequence) {
-            return;
         }
 
         state.walletProvider =
@@ -535,44 +577,83 @@ async function syncAppKitWallet() {
     }
 }
 
+/**
+ * Serializes wallet synchronization requests.
+ *
+ * Multiple AppKit events are combined into one
+ * synchronization queue instead of running concurrently.
+ *
+ * @returns {Promise<void>}
+ */
+function syncAppKitWallet() {
+    walletSyncPending = true;
+
+    if (walletSyncTask) {
+        return walletSyncTask;
+    }
+
+    walletSyncTask = (async () => {
+        while (walletSyncPending) {
+            walletSyncPending = false;
+
+            await performWalletSync();
+        }
+    })().finally(() => {
+        walletSyncTask = null;
+
+        // Process an event that arrived while the
+        // previous synchronization task was finishing.
+        if (walletSyncPending) {
+            void syncAppKitWallet();
+        }
+    });
+
+    return walletSyncTask;
+}
+
 // ============================================================
 // 7. APPKIT LISTENERS
 // ============================================================
 
 /**
- * Registers AppKit account and network listeners.
+ * Registers AppKit wallet listeners.
+ *
+ * Account and network events use the same serialized
+ * synchronization queue.
+ *
+ * State subscription is used only as a fallback.
  */
 function setupAppKitListeners() {
     if (appKitListenersInitialized) return;
 
     appKitListenersInitialized = true;
 
-    if (typeof modal.subscribeState === "function") {
-        modal.subscribeState(() => {
-            syncAppKitWallet();
-        });
-    }
+    let hasDedicatedListeners = false;
 
     if (typeof modal.subscribeAccount === "function") {
-        modal.subscribeAccount(account => {
-            if (account?.isConnected === false) {
-                clearWalletUI();
-
-                setMessage(
-                    elements.stakingMessage,
-                    "Wallet disconnected."
-                );
-
-                return;
-            }
-
-            syncAppKitWallet();
+        modal.subscribeAccount(() => {
+            void syncAppKitWallet();
         });
+
+        hasDedicatedListeners = true;
     }
 
     if (typeof modal.subscribeNetwork === "function") {
         modal.subscribeNetwork(() => {
-            syncAppKitWallet();
+            void syncAppKitWallet();
+        });
+
+        hasDedicatedListeners = true;
+    }
+
+    // Use the general state listener only when
+    // dedicated account and network listeners are absent.
+    if (
+        !hasDedicatedListeners &&
+        typeof modal.subscribeState === "function"
+    ) {
+        modal.subscribeState(() => {
+            void syncAppKitWallet();
         });
     }
 }
@@ -583,36 +664,52 @@ function setupAppKitListeners() {
 
 /**
  * Opens the AppKit wallet connection modal.
+ *
+ * Prevents repeated connection requests while one
+ * connection operation is still running.
+ *
+ * @returns {Promise<void>}
  */
-async function connectWallet() {
-    try {
-        if (!modal || typeof modal.open !== "function") {
-            throw new Error(
-                "Wallet connection modal is unavailable."
-            );
-        }
-
-        setMessage(
-            elements.stakingMessage,
-            "Opening wallet connection..."
-        );
-
-        await modal.open();
-
-        await syncAppKitWallet();
-
-    } catch (error) {
-        console.error(
-            "Wallet connection error:",
-            error
-        );
-
-        setMessage(
-            elements.stakingMessage,
-            getErrorMessage(error),
-            "error"
-        );
+function connectWallet() {
+    if (walletConnectTask) {
+        return walletConnectTask;
     }
+
+    walletConnectTask = (async () => {
+        try {
+            if (!modal || typeof modal.open !== "function") {
+                throw new Error(
+                    "Wallet connection modal is unavailable."
+                );
+            }
+
+            setMessage(
+                elements.stakingMessage,
+                "Opening wallet connection..."
+            );
+
+            await modal.open();
+
+            await syncAppKitWallet();
+
+        } catch (error) {
+            console.error(
+                "Wallet connection error:",
+                error
+            );
+
+            setMessage(
+                elements.stakingMessage,
+                getErrorMessage(error),
+                "error"
+            );
+
+        } finally {
+            walletConnectTask = null;
+        }
+    })();
+
+    return walletConnectTask;
 }
 
 // ============================================================
@@ -1025,9 +1122,6 @@ async function refreshDashboardPositions(
 /**
  * Starts dashboard overview and position history independently.
  *
- * The overview is refreshed first.
- * Position history is loaded in the background.
- *
  * @returns {Promise<void>} Overview refresh operation.
  */
 function refreshAll() {
@@ -1071,7 +1165,6 @@ function refreshAll() {
                 return;
             }
 
-            // Load the selected staking duration.
             await updateDurationInfo();
 
             if (
@@ -1081,7 +1174,6 @@ function refreshAll() {
                 return;
             }
 
-            // Load overview and release the main loading state.
             await refreshDashboardOverview(
                 walletAddress,
                 requestSequence
@@ -1094,7 +1186,6 @@ function refreshAll() {
                 return;
             }
 
-            // Start position scanning without blocking overview.
             void refreshDashboardPositions(
                 walletAddress,
                 requestSequence
@@ -1356,35 +1447,12 @@ async function requireTransactionReady() {
 
 /**
  * Handles JJS approval and staking transactions.
+ *
+ * The transaction lock is activated before any asynchronous
+ * readiness checks to prevent repeated user submissions.
  */
 async function handleStake() {
     if (state.busy) return;
-
-    try {
-        await requireTransactionReady();
-    } catch (error) {
-        setMessage(
-            elements.stakeMessage,
-            getErrorMessage(error),
-            "error"
-        );
-        return;
-    }
-
-    const amount =
-        elements.stakeAmount?.value?.trim();
-
-    const duration =
-        elements.stakeDuration?.value;
-
-    if (!amount || !duration) {
-        setMessage(
-            elements.stakeMessage,
-            "Enter an amount and select a duration.",
-            "error"
-        );
-        return;
-    }
 
     state.busy = true;
 
@@ -1401,6 +1469,20 @@ async function handleStake() {
     updateActionButtons();
 
     try {
+        await requireTransactionReady();
+
+        const amount =
+            elements.stakeAmount?.value?.trim();
+
+        const duration =
+            elements.stakeDuration?.value;
+
+        if (!amount || !duration) {
+            throw new Error(
+                "Enter an amount and select a duration."
+            );
+        }
+
         const parsedAmount = parseJJS(amount);
 
         if (parsedAmount <= 0n) {
@@ -1498,17 +1580,6 @@ async function handlePositionAction(
 ) {
     if (state.busy) return;
 
-    try {
-        await requireTransactionReady();
-    } catch (error) {
-        setMessage(
-            elements.stakingMessage,
-            getErrorMessage(error),
-            "error"
-        );
-        return;
-    }
-
     state.busy = true;
 
     const originalText = button.textContent;
@@ -1519,6 +1590,8 @@ async function handlePositionAction(
     updateActionButtons();
 
     try {
+        await requireTransactionReady();
+
         if (action === "withdraw") {
             setMessage(
                 elements.stakingMessage,
@@ -1743,11 +1816,10 @@ async function initialize() {
 
     setupEventListeners();
 
-    // Register listeners before asynchronous initialization.
+    // Register wallet listeners before asynchronous initialization.
     setupAppKitListeners();
 
-    // Start timers immediately so they do not wait for
-    // wallet synchronization or position history.
+    // Start automatic dashboard refresh.
     if (!refreshInterval) {
         refreshInterval = setInterval(
             () => {
@@ -1764,6 +1836,7 @@ async function initialize() {
         );
     }
 
+    // Start position countdown updates.
     if (!countdownInterval) {
         countdownInterval = setInterval(
             updateCountdowns,
@@ -1771,16 +1844,14 @@ async function initialize() {
         );
     }
 
-    // Validate the contract before enabling staking actions.
+    // Validate the staking contract.
     await initializeContracts();
 
     if (state.contractReady) {
-        // Duration information is loaded independently.
         void updateDurationInfo();
     }
 
-    // Wallet synchronization starts dashboard loading,
-    // but does not wait for position history.
+    // Synchronize the initial wallet session.
     await syncAppKitWallet();
 
     console.log(

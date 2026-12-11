@@ -24,20 +24,58 @@
  * - Validate the connected account and Polygon network.
  * - Keep local wallet references synchronized with JosJis Core.
  *
+ * ARCHITECTURE:
+ * - Central Config Loader: Shared dependency configuration.
+ * - JosJis Core: Shared wallet and transaction infrastructure.
+ * - Staking Config: Contract addresses and ABI definitions.
+ *
  * IMPORTANT:
  * This module does not create an independent wallet connection.
  * It reuses the shared Reown AppKit instance and JosJis Core.
  * ============================================================
  */
 
+// ============================================================
+// 1. CENTRAL CONFIGURATION
+// ============================================================
+
 import {
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+await configReady;
+
+const APP_CONFIG = getConfig();
+
+// ============================================================
+// 2. EXTERNAL DEPENDENCIES
+// ============================================================
+
+/**
+ * Loads ethers from the centrally configured dependency source.
+ *
+ * Contract:
+ * Creates token and staking contract instances.
+ */
+const {
     Contract
-} from "https://esm.sh/ethers@6.15.0";
+} = await import(
+    APP_CONFIG.dependencies.ethers.source
+);
+
+// ============================================================
+// 3. JOSJIS CORE
+// ============================================================
 
 import {
     Wallet,
     Transaction
 } from "../../../assets/js/core/index.js";
+
+// ============================================================
+// 4. STAKING CONFIGURATION
+// ============================================================
 
 import {
     CONFIG,
@@ -46,7 +84,7 @@ import {
 } from "./config.js";
 
 // ============================================================
-// WALLET STATE
+// 5. WALLET STATE
 // ============================================================
 
 /**
@@ -82,7 +120,7 @@ let stateUnsubscribe = null;
 let providerInitialization = null;
 
 // ============================================================
-// PROVIDER TYPE DETECTION
+// 6. PROVIDER TYPE DETECTION
 // ============================================================
 
 /**
@@ -103,7 +141,7 @@ function isUniversalProvider(provider) {
 }
 
 // ============================================================
-// PROVIDER VALIDATION
+// 7. PROVIDER VALIDATION
 // ============================================================
 
 /**
@@ -130,7 +168,7 @@ export function validateWalletProvider(provider) {
 }
 
 // ============================================================
-// SYNCHRONIZE LOCAL CORE REFERENCES
+// 8. SYNCHRONIZE LOCAL CORE REFERENCES
 // ============================================================
 
 /**
@@ -156,7 +194,7 @@ function invalidateLocalSignerReferences() {
 }
 
 // ============================================================
-// SET WALLET PROVIDER
+// 9. SET WALLET PROVIDER
 // ============================================================
 
 /**
@@ -220,7 +258,7 @@ export function setWalletProvider(provider) {
 }
 
 // ============================================================
-// GET WALLET PROVIDER
+// 10. GET WALLET PROVIDER
 // ============================================================
 
 /**
@@ -233,7 +271,7 @@ export function getWalletProvider() {
 }
 
 // ============================================================
-// SYNCHRONIZE APPKIT ACCOUNT
+// 11. SYNCHRONIZE APPKIT ACCOUNT
 // ============================================================
 
 /**
@@ -251,6 +289,7 @@ export function syncAppKitAccount(accountAddress = null) {
 
         if (!address) {
             walletAddress = null;
+
             walletChainId = chainId != null
                 ? Number(chainId)
                 : null;
@@ -303,16 +342,13 @@ export function syncAppKitAccount(accountAddress = null) {
 }
 
 // ============================================================
-// INITIALIZE WALLET PROVIDER
+// 12. INITIALIZE WALLET PROVIDER
 // ============================================================
 
 /**
  * Initializes the wallet provider through JosJis Core.
  *
- * Provider discovery order is managed by Transaction Manager:
- * 1. Reuse an existing Core wallet provider.
- * 2. Request the EVM provider directly from Reown AppKit.
- * 3. Use a matching injected provider as a fallback.
+ * Provider discovery is managed by Transaction Manager.
  *
  * @returns {Promise<object|null>} Initialized Core wallet provider.
  */
@@ -338,9 +374,6 @@ export async function initializeWalletProvider() {
 
             /*
              * Ask Transaction Manager to discover the provider.
-             *
-             * getBrowserProvider() internally calls the Core provider
-             * discovery process, including modal.getWalletProvider().
              */
 
             browserProvider =
@@ -381,7 +414,7 @@ export async function initializeWalletProvider() {
 }
 
 // ============================================================
-// SUBSCRIBE APPKIT PROVIDER
+// 13. SUBSCRIBE APPKIT PROVIDER
 // ============================================================
 
 /**
@@ -465,7 +498,7 @@ export function subscribeWalletProvider(
 }
 
 // ============================================================
-// SUBSCRIBE APPKIT ACCOUNT
+// 14. SUBSCRIBE APPKIT ACCOUNT
 // ============================================================
 
 /**
@@ -522,7 +555,7 @@ export function subscribeWalletAccount(
 }
 
 // ============================================================
-// SUBSCRIBE APPKIT NETWORK
+// 15. SUBSCRIBE APPKIT NETWORK
 // ============================================================
 
 /**
@@ -547,11 +580,6 @@ export function subscribeWalletNetwork(
                     ? Number(chainId)
                     : null;
 
-            /*
-             * Invalidate local signer references after a network change.
-             * Transaction Manager continues to manage its provider.
-             */
-
             invalidateLocalSignerReferences();
 
             callback({
@@ -565,7 +593,7 @@ export function subscribeWalletNetwork(
 }
 
 // ============================================================
-// SUBSCRIBE APPKIT STATE
+// 16. SUBSCRIBE APPKIT STATE
 // ============================================================
 
 /**
@@ -591,7 +619,7 @@ export function subscribeWalletState(
 }
 
 // ============================================================
-// INITIALIZE APPKIT LISTENERS
+// 17. INITIALIZE APPKIT LISTENERS
 // ============================================================
 
 /**
@@ -627,15 +655,13 @@ export function initializeWalletListeners(
 }
 
 // ============================================================
-// CREATE BROWSER PROVIDER
+// 18. CREATE BROWSER PROVIDER
 // ============================================================
 
 /**
  * Retrieves the shared BrowserProvider from JosJis Core.
  *
  * If a provider is supplied, it is registered first.
- * If no provider is available, Transaction Manager performs
- * its own AppKit provider discovery.
  *
  * @param {object} provider - Optional provider to register first.
  * @returns {Promise<object>} Core BrowserProvider.
@@ -670,7 +696,7 @@ export async function createBrowserProvider(
 }
 
 // ============================================================
-// GET CONNECTED WALLET ADDRESS
+// 19. GET CONNECTED WALLET ADDRESS
 // ============================================================
 
 /**
@@ -716,7 +742,7 @@ export async function getConnectedAddress(
 }
 
 // ============================================================
-// GET SIGNER
+// 20. GET SIGNER
 // ============================================================
 
 /**
@@ -745,8 +771,7 @@ export async function getWalletSigner(provider = null) {
     }
 
     /*
-     * Transaction Manager can discover the AppKit provider
-     * even if local wallet state was previously empty.
+     * Retrieve the signer through Transaction Manager.
      */
 
     walletSigner =
@@ -770,7 +795,7 @@ export async function getWalletSigner(provider = null) {
 }
 
 // ============================================================
-// GET SIGNER CONTRACTS
+// 21. GET SIGNER CONTRACTS
 // ============================================================
 
 /**
@@ -870,13 +895,11 @@ export async function getSignerContracts() {
 }
 
 // ============================================================
-// GET WALLET SESSION
+// 22. GET WALLET SESSION
 // ============================================================
 
 /**
  * Retrieves the current staking wallet session.
- *
- * Provider and signer references are synchronized with JosJis Core.
  *
  * @returns {object} Current wallet session information.
  */
@@ -913,7 +936,7 @@ export function getWalletSession() {
 }
 
 // ============================================================
-// CLEAR WALLET SESSION
+// 23. CLEAR WALLET SESSION
 // ============================================================
 
 /**
@@ -939,14 +962,11 @@ export function clearWalletSession() {
 }
 
 // ============================================================
-// CHECK WALLET CONNECTION
+// 24. CHECK WALLET CONNECTION
 // ============================================================
 
 /**
  * Validates the current wallet connection, account, and network.
- *
- * The provider is obtained through Transaction Manager,
- * which can request the EVM provider directly from AppKit.
  *
  * @returns {Promise<object>} Wallet connection validation result.
  */

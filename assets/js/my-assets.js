@@ -1,6 +1,9 @@
 
 import { modal } from "../../web3/web3-config.js";
-import { Token } from "./core/index.js";
+import {
+    Token,
+    Transaction
+} from "./core/index.js";
 import { NETWORK_CONFIG } from "./config/app-config.js";
 
 // =====================================
@@ -45,6 +48,93 @@ let refreshNumber = 0;
 
 let hasWalletSession = false;
 let isInitializing = true;
+
+// =====================================
+// PROVIDER EXTRACTION
+// =====================================
+
+/**
+ * Extracts the EVM provider from AppKit provider data.
+ *
+ * Supports the standard EIP-1193 provider and a nested
+ * provider object when supplied by the adapter.
+ *
+ * @param {object} providers - AppKit provider collection.
+ * @returns {object|null} EVM provider.
+ */
+function getEvmProvider(providers) {
+    if (!providers) {
+        return null;
+    }
+
+    // Handle a direct EIP-1193 provider.
+    if (typeof providers.request === "function") {
+        return providers;
+    }
+
+    // Handle the standard AppKit EVM provider namespace.
+    const evmProvider = providers.eip155;
+
+    if (
+        evmProvider &&
+        typeof evmProvider.request === "function"
+    ) {
+        return evmProvider;
+    }
+
+    // Handle a nested provider object if supplied.
+    if (
+        evmProvider?.provider &&
+        typeof evmProvider.provider.request === "function"
+    ) {
+        return evmProvider.provider;
+    }
+
+    return null;
+}
+
+// =====================================
+// SYNCHRONIZE TRANSACTION PROVIDER
+// =====================================
+
+/**
+ * Synchronizes the AppKit EVM provider with Transaction Manager.
+ *
+ * This function only configures the provider.
+ * It does not request accounts or create a signer.
+ *
+ * @param {object} providers - AppKit provider collection.
+ */
+function syncTransactionProvider(providers) {
+    const provider = getEvmProvider(providers);
+
+    if (provider) {
+        try {
+            Transaction.setWalletProvider(provider);
+
+            console.info(
+                "[JosJis] Transaction provider synchronized."
+            );
+        } catch (error) {
+            console.error(
+                "[JosJis] Provider synchronization failed:",
+                error
+            );
+        }
+
+        return;
+    }
+
+    // Do not clear the provider during temporary provider updates.
+    // Clear it only when AppKit confirms there is no active wallet.
+    if (!modal.getAddress()) {
+        Transaction.clearWalletSession();
+
+        console.info(
+            "[JosJis] Transaction provider session cleared."
+        );
+    }
+}
 
 // =====================================
 // FORMAT BALANCE
@@ -154,6 +244,8 @@ function showDisconnected() {
         "Connect your wallet to view your assets.";
 
     stopAutoRefresh();
+
+    Transaction.clearWalletSession();
 }
 
 // =====================================
@@ -463,6 +555,14 @@ modal.subscribeNetwork(() => {
     if (address) {
         syncWallet(address);
     }
+});
+
+// =====================================
+// PROVIDER LISTENER
+// =====================================
+
+modal.subscribeProviders(providers => {
+    syncTransactionProvider(providers);
 });
 
 // =====================================

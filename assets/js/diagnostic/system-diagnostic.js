@@ -1,3 +1,4 @@
+
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -12,12 +13,23 @@
  * - Inspect RPC connectivity and Polygon network information.
  * - Validate centralized contract and liquidity configuration.
  * - Read wallet connection state without opening wallet modals.
- * - Read token metadata and total supply.
+ * - Synchronize the existing AppKit provider with Transaction Manager.
+ * - Read token metadata, total supply, and wallet balances.
  * - Inspect Data Manager cache state without clearing it.
  * - Test Error Manager classification with simulated errors.
  * - Inspect transaction provider readiness without requesting
  *   a signer, signature, approval, or transaction.
- * - Read the configured Uniswap V4 pool through the RPC Manager.
+ * - Read the configured Uniswap V4 pool through RPC Manager.
+ * - Report staking configuration availability.
+ *
+ * ARCHITECTURE:
+ * - Wallet Manager: AppKit wallet state and provider subscription.
+ * - Transaction Manager: Wallet provider configuration.
+ * - RPC Manager: Read-only blockchain communication.
+ * - Contract Registry: Centralized network and contract settings.
+ * - Token Manager: Token metadata, supply, and balance reads.
+ * - Data Manager: Application cache inspection.
+ * - Error Manager: Error classification and normalization.
  *
  * SECURITY:
  * - No wallet connection request.
@@ -25,10 +37,17 @@
  * - No transaction or token approval.
  * - No cache clearing.
  * - No automatic signer initialization.
+ * - Provider synchronization only configures an existing provider.
  *
  * NOTE:
- * Staking checks are marked as skipped until a staking contract
+ * Each HTML page has its own JavaScript runtime.
+ * Provider synchronization performed on My Assets is not shared
+ * automatically with this diagnostic page.
+ *
+ * Staking checks remain skipped until the staking contract
  * configuration and read ABI are exposed through Contract Registry.
+ *
+ * ============================================================
  */
 
 // ============================================================
@@ -57,6 +76,9 @@ import {
 // 2. DOM REFERENCES AND STATE
 // ============================================================
 
+/**
+ * References to diagnostic interface elements.
+ */
 const elements = {
     runButton: document.getElementById("runDiagnostic"),
     copyButton: document.getElementById("copyReport"),
@@ -68,7 +90,18 @@ const elements = {
     skipped: document.getElementById("skippedCount")
 };
 
+/**
+ * Stores diagnostic results for the current execution.
+ *
+ * @type {Array<object>}
+ */
 const diagnosticResults = [];
+
+/**
+ * Tracks asynchronous provider synchronization requests.
+ * Prevents outdated provider results from replacing newer state.
+ */
+let providerSyncSequence = 0;
 
 
 // ============================================================
@@ -82,6 +115,7 @@ const diagnosticResults = [];
  * @param {string} name - Check name.
  * @param {"PASS"|"WARNING"|"FAIL"|"SKIPPED"} status - Result status.
  * @param {string} detail - Human-readable result detail.
+ * @returns {void}
  */
 function addResult(section, name, status, detail) {
     diagnosticResults.push({
@@ -119,6 +153,10 @@ function formatInteger(value) {
 
 /**
  * Updates the diagnostic summary counters.
+ *
+ * Counts PASS, WARNING, FAIL, and SKIPPED results.
+ *
+ * @returns {void}
  */
 function updateSummary() {
     const counts = {
@@ -141,6 +179,8 @@ function updateSummary() {
 /**
  * Escapes text before inserting it into diagnostic HTML.
  *
+ * Prevents HTML injection from dynamic diagnostic values.
+ *
  * @param {*} value - Text value.
  * @returns {string} Safe HTML text.
  */
@@ -154,7 +194,12 @@ function escapeHtml(value) {
 }
 
 /**
- * Renders all diagnostic results.
+ * Renders all diagnostic results grouped by section.
+ *
+ * Creates one result card for each diagnostic section
+ * and refreshes the summary counters.
+ *
+ * @returns {void}
  */
 function renderResults() {
     const grouped = new Map();
@@ -163,6 +208,7 @@ function renderResults() {
         if (!grouped.has(result.section)) {
             grouped.set(result.section, []);
         }
+
         grouped.get(result.section).push(result);
     }
 
@@ -204,12 +250,13 @@ function renderResults() {
 }
 
 /**
- * Adds a result and refreshes the page.
+ * Adds a result and immediately refreshes the diagnostic interface.
  *
  * @param {string} section - Diagnostic section.
  * @param {string} name - Check name.
  * @param {"PASS"|"WARNING"|"FAIL"|"SKIPPED"} status - Result status.
  * @param {string} detail - Result detail.
+ * @returns {void}
  */
 function report(section, name, status, detail) {
     addResult(section, name, status, detail);
@@ -223,6 +270,11 @@ function report(section, name, status, detail) {
 
 /**
  * Checks RPC endpoint health, active endpoint, chain ID, and block.
+ *
+ * Uses RPC Manager for all blockchain network reads.
+ *
+ * @async
+ * @returns {Promise<void>}
  */
 async function runRpcDiagnostic() {
     const section = "RPC Manager";
@@ -237,7 +289,7 @@ async function runRpcDiagnostic() {
         }
 
         report(section, "RPC connectivity", "PASS",
-            "At least one configured RPC endpoint is responding.");
+            "At least one configured Polygon RPC endpoint is responding.");
 
         const activeRpc = Core.RPC.getActiveRPC();
 
@@ -276,6 +328,10 @@ async function runRpcDiagnostic() {
 
 /**
  * Validates centralized network, token, ABI, and liquidity settings.
+ *
+ * Checks configuration values without modifying the registry.
+ *
+ * @returns {void}
  */
 function runRegistryDiagnostic() {
     const section = "Contract Registry";
@@ -294,8 +350,10 @@ function runRegistryDiagnostic() {
         contracts.length >= 2 ? "PASS" : "WARNING",
         `${contracts.map(contract => contract.id).join(", ") || "No contracts registered"}.`);
 
+    // Validate registered ERC-20 token entries.
     for (const tokenName of ["JJS", "USDT0"]) {
         const token = CONTRACTS[tokenName];
+
         const valid = Boolean(
             token &&
             isAddress(token.address) &&
@@ -309,10 +367,12 @@ function runRegistryDiagnostic() {
                 : "Token entry, address, or decimals are invalid.");
     }
 
+    // Validate the native Polygon token configuration.
     report(section, "Native token configuration",
         NATIVE_TOKEN?.symbol === "POL" ? "PASS" : "WARNING",
         `${NATIVE_TOKEN?.name || "Unknown"} (${NATIVE_TOKEN?.symbol || "?"}), ${NATIVE_TOKEN?.decimals ?? "?"} decimals.`);
 
+    // Validate Uniswap V4 pool and read-only lens configuration.
     const liquidityValid = Boolean(
         LIQUIDITY.POOL_MANAGER &&
         isAddress(LIQUIDITY.POOL_MANAGER) &&
@@ -328,6 +388,7 @@ function runRegistryDiagnostic() {
             ? `Pool ID ${LIQUIDITY.EXPECTED_POOL_ID}; Pool Manager and Reserves Lens addresses are configured.`
             : "Pool ID, contract address, or Reserves Lens ABI is missing or invalid.");
 
+    // Confirm that the JJS address is recognized by the registry.
     const registeredJjs = isRegisteredContract(CONTRACTS.JJS?.address);
 
     report(section, "Registered address lookup",
@@ -344,6 +405,10 @@ function runRegistryDiagnostic() {
 
 /**
  * Reads the current AppKit wallet state without opening any modal.
+ *
+ * Checks connection status, wallet address, and active network.
+ *
+ * @returns {void}
  */
 function runWalletDiagnostic() {
     const section = "Wallet Manager";
@@ -372,6 +437,7 @@ function runWalletDiagnostic() {
         } else {
             report(section, "Wallet address", "SKIPPED",
                 "Connect a wallet manually if wallet-specific diagnostics are needed.");
+
             report(section, "Active wallet network", "SKIPPED",
                 "No connected wallet network is available.");
         }
@@ -388,11 +454,17 @@ function runWalletDiagnostic() {
 
 /**
  * Reads token metadata and total supply through Token Manager.
+ *
  * Wallet balances are read only when AppKit already has a connection.
+ * No wallet connection request is initiated by this function.
+ *
+ * @async
+ * @returns {Promise<void>}
  */
 async function runTokenDiagnostic() {
     const section = "Token Manager";
 
+    // Read metadata for supported assets.
     for (const tokenName of ["JJS", "USDT0", "POL"]) {
         try {
             const details = await Core.Token.getTokenDetails(tokenName);
@@ -404,6 +476,7 @@ async function runTokenDiagnostic() {
         }
     }
 
+    // Read total supply for registered ERC-20 tokens.
     for (const tokenName of ["JJS", "USDT0"]) {
         try {
             const supply = await Core.Token.getTotalSupply(tokenName);
@@ -423,6 +496,7 @@ async function runTokenDiagnostic() {
         return;
     }
 
+    // Read balances for the already-connected wallet.
     try {
         const balances = await Core.Token.getAllBalances(walletStatus.address);
 
@@ -445,6 +519,11 @@ async function runTokenDiagnostic() {
 
 /**
  * Inspects the in-memory cache without clearing or mutating it.
+ *
+ * Checks cache accessibility, loading state, cached balances,
+ * token metadata, and the last update timestamp.
+ *
+ * @returns {void}
  */
 function runDataDiagnostic() {
     const section = "Data Manager";
@@ -457,11 +536,15 @@ function runDataDiagnostic() {
             "Data Manager cache object is accessible.");
 
         report(section, "Loading state", "PASS",
-            Core.Data.isDataLoading() ? "A wallet data request is currently loading." : "No wallet data request is currently loading.");
+            Core.Data.isDataLoading()
+                ? "A wallet data request is currently loading."
+                : "No wallet data request is currently loading.");
 
         report(section, "Cached balances",
             cache?.balances ? "PASS" : "WARNING",
-            cache?.balances ? "Cached wallet balances are available." : "No wallet balance cache is currently populated.");
+            cache?.balances
+                ? "Cached wallet balances are available."
+                : "No wallet balance cache is currently populated.");
 
         report(section, "Cached token metadata",
             Object.keys(cache?.tokenDetails || {}).length > 0 ? "PASS" : "WARNING",
@@ -485,6 +568,10 @@ function runDataDiagnostic() {
 
 /**
  * Tests error classification with local simulated errors only.
+ *
+ * No real wallet, RPC, or contract operation is performed.
+ *
+ * @returns {void}
  */
 function runErrorDiagnostic() {
     const section = "Error Manager";
@@ -512,6 +599,7 @@ function runErrorDiagnostic() {
         }
     ];
 
+    // Test each simulated error against the expected classification.
     for (const test of tests) {
         try {
             const actual = Core.Error.classifyError(test.error);
@@ -525,6 +613,7 @@ function runErrorDiagnostic() {
         }
     }
 
+    // Validate the standardized normalized error structure.
     try {
         const normalized = Core.Error.normalizeError(
             new Error("RPC request timed out")
@@ -539,7 +628,9 @@ function runErrorDiagnostic() {
 
         report(section, "Error normalization",
             valid ? "PASS" : "FAIL",
-            valid ? "Normalized error structure is available." : "Normalized error structure is incomplete.");
+            valid
+                ? "Normalized error structure is available."
+                : "Normalized error structure is incomplete.");
     } catch (error) {
         report(section, "Error normalization", "FAIL", getErrorMessage(error));
     }
@@ -547,12 +638,201 @@ function runErrorDiagnostic() {
 
 
 // ============================================================
-// 10. TRANSACTION MANAGER DIAGNOSTIC
+// 10. TRANSACTION PROVIDER SYNCHRONIZATION
+// ============================================================
+
+/**
+ * Extracts an EIP-1193 provider from AppKit provider data.
+ *
+ * Supports:
+ * - Direct provider objects.
+ * - The eip155 provider namespace.
+ * - Nested provider objects.
+ * - Nested walletProvider objects.
+ *
+ * @param {*} providers - AppKit provider collection.
+ * @returns {object|null} EVM provider or null.
+ */
+function getEvmProvider(providers) {
+    if (!providers) {
+        return null;
+    }
+
+    // Handle a direct EIP-1193 provider.
+    if (typeof providers.request === "function") {
+        return providers;
+    }
+
+    const evmProvider = providers.eip155;
+
+    if (!evmProvider) {
+        return null;
+    }
+
+    // Handle the EVM namespace directly.
+    if (typeof evmProvider.request === "function") {
+        return evmProvider;
+    }
+
+    // Handle a nested provider.
+    if (
+        evmProvider.provider &&
+        typeof evmProvider.provider.request === "function"
+    ) {
+        return evmProvider.provider;
+    }
+
+    // Handle a nested wallet provider.
+    if (
+        evmProvider.walletProvider &&
+        typeof evmProvider.walletProvider.request === "function"
+    ) {
+        return evmProvider.walletProvider;
+    }
+
+    return null;
+}
+
+/**
+ * Synchronizes the AppKit EVM provider with Transaction Manager.
+ *
+ * This function only configures an existing provider reference.
+ * It does not request accounts, create a signer, request signatures,
+ * or submit blockchain transactions.
+ *
+ * @param {*} providers - AppKit provider collection.
+ * @returns {void}
+ */
+function syncTransactionProvider(providers) {
+    const provider = getEvmProvider(providers);
+
+    if (provider) {
+        try {
+            Core.Transaction.setWalletProvider(provider);
+
+            console.info(
+                "[JosJis] Diagnostic transaction provider synchronized."
+            );
+        } catch (error) {
+            console.error(
+                "[JosJis] Diagnostic provider synchronization failed:",
+                error
+            );
+        }
+
+        return;
+    }
+
+    // Preserve the current provider during temporary AppKit updates.
+    if (!Core.Wallet.getAddress()) {
+        Core.Transaction.clearWalletSession();
+
+        console.info(
+            "[JosJis] Diagnostic transaction provider session cleared."
+        );
+    }
+}
+
+/**
+ * Attempts to retrieve the initial provider from AppKit.
+ *
+ * This is useful when the wallet session has already been restored
+ * before the provider subscription is registered.
+ *
+ * The getter is checked before use because availability depends
+ * on the AppKit instance and adapter version.
+ *
+ * @async
+ * @returns {Promise<void>}
+ */
+async function syncInitialTransactionProvider() {
+    const requestSequence = ++providerSyncSequence;
+
+    const connectedAddress = Core.Wallet.getAddress();
+
+    if (!connectedAddress) {
+        Core.Transaction.clearWalletSession();
+        return;
+    }
+
+    // Access the shared AppKit instance exported by Wallet Manager.
+    const appKit = Core.Wallet.modal;
+
+    if (typeof appKit?.getWalletProvider !== "function") {
+        console.warn(
+            "[JosJis] AppKit provider getter is unavailable. Waiting for provider subscription."
+        );
+
+        return;
+    }
+
+    try {
+        const provider = await appKit.getWalletProvider("eip155");
+
+        // Ignore results from outdated synchronization requests.
+        if (requestSequence !== providerSyncSequence) {
+            return;
+        }
+
+        // Do not configure a provider after wallet disconnection.
+        if (!Core.Wallet.getAddress()) {
+            Core.Transaction.clearWalletSession();
+            return;
+        }
+
+        if (provider) {
+            syncTransactionProvider(provider);
+        } else {
+            console.warn(
+                "[JosJis] AppKit has not returned an EVM provider yet."
+            );
+        }
+    } catch (error) {
+        console.warn(
+            "[JosJis] Initial diagnostic provider synchronization unavailable:",
+            error
+        );
+    }
+}
+
+/**
+ * Registers the AppKit provider listener for this page.
+ *
+ * Each HTML page has an independent JavaScript runtime.
+ * Therefore, this page must register its own provider listener
+ * instead of relying on the listener in My Assets.
+ *
+ * @returns {void}
+ */
+function initializeTransactionProviderListener() {
+    try {
+        Core.Wallet.subscribeProviders(providers => {
+            syncTransactionProvider(providers);
+        });
+
+        console.info(
+            "[JosJis] Diagnostic provider listener registered."
+        );
+    } catch (error) {
+        console.error(
+            "[JosJis] Unable to register diagnostic provider listener:",
+            error
+        );
+    }
+}
+
+
+// ============================================================
+// 11. TRANSACTION MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
  * Inspects existing provider readiness only.
- * It intentionally does not initialize BrowserProvider or signer.
+ *
+ * Does not initialize BrowserProvider or signer.
+ * Does not request wallet account access.
+ *
+ * @returns {void}
  */
 function runTransactionDiagnostic() {
     const section = "Transaction Manager";
@@ -590,11 +870,17 @@ function runTransactionDiagnostic() {
 
 
 // ============================================================
-// 11. LIQUIDITY DIAGNOSTIC
+// 12. LIQUIDITY DIAGNOSTIC
 // ============================================================
 
 /**
  * Reads the configured Uniswap V4 pool through RPC Manager.
+ *
+ * Uses the configured Reserves Lens contract with a read-only
+ * RPC provider. No wallet signer is attached.
+ *
+ * @async
+ * @returns {Promise<void>}
  */
 async function runLiquidityDiagnostic() {
     const section = "Liquidity Center";
@@ -622,7 +908,9 @@ async function runLiquidityDiagnostic() {
         });
 
         const expectedPoolId = LIQUIDITY.EXPECTED_POOL_ID;
-        const validPoolId = /^0x[a-fA-F0-9]{64}$/.test(expectedPoolId || "");
+
+        const validPoolId =
+            /^0x[a-fA-F0-9]{64}$/.test(expectedPoolId || "");
 
         report(section, "Reserves Lens read",
             audit ? "PASS" : "FAIL",
@@ -649,12 +937,16 @@ async function runLiquidityDiagnostic() {
 
 
 // ============================================================
-// 12. STAKING DIAGNOSTIC
+// 13. STAKING DIAGNOSTIC
 // ============================================================
 
 /**
  * Keeps staking verification skipped until its address and read ABI
  * are exposed through the centralized Contract Registry.
+ *
+ * Avoids duplicating staking contract configuration in this module.
+ *
+ * @returns {void}
  */
 function runStakingDiagnostic() {
     report(
@@ -667,11 +959,14 @@ function runStakingDiagnostic() {
 
 
 // ============================================================
-// 13. REPORT EXPORT
+// 14. REPORT EXPORT
 // ============================================================
 
 /**
  * Builds a plain-text diagnostic report.
+ *
+ * Includes generation time, network information, result counts,
+ * and individual diagnostic details.
  *
  * @returns {string} Diagnostic report.
  */
@@ -712,11 +1007,28 @@ function buildReport() {
 
 
 // ============================================================
-// 14. RUN ALL DIAGNOSTICS
+// 15. RUN ALL DIAGNOSTICS
 // ============================================================
 
 /**
  * Runs all diagnostic sections in a predictable sequence.
+ *
+ * Execution order:
+ * 1. RPC Manager.
+ * 2. Contract Registry.
+ * 3. Wallet Manager.
+ * 4. Token Manager.
+ * 5. Data Manager.
+ * 6. Error Manager.
+ * 7. Transaction Manager.
+ * 8. Liquidity Center.
+ * 9. Staking.
+ *
+ * Provider synchronization is attempted before the Transaction
+ * Manager readiness check. It does not initialize a signer.
+ *
+ * @async
+ * @returns {Promise<void>}
  */
 async function runAllDiagnostics() {
     if (elements.runButton.disabled) return;
@@ -726,17 +1038,28 @@ async function runAllDiagnostics() {
 
     elements.runButton.disabled = true;
     elements.copyButton.disabled = true;
-    elements.runState.textContent = "Running read-only diagnostic checks...";
+
+    elements.runState.textContent =
+        "Running read-only diagnostic checks...";
 
     try {
         await runRpcDiagnostic();
+
         runRegistryDiagnostic();
         runWalletDiagnostic();
+
         await runTokenDiagnostic();
+
         runDataDiagnostic();
         runErrorDiagnostic();
+
+        // Synchronize the provider before checking Transaction Manager.
+        await syncInitialTransactionProvider();
+
         runTransactionDiagnostic();
+
         await runLiquidityDiagnostic();
+
         runStakingDiagnostic();
 
         const failed = diagnosticResults.filter(
@@ -748,31 +1071,59 @@ async function runAllDiagnostics() {
             : `Diagnostic completed with ${failed} failed check(s).`;
 
     } catch (error) {
-        report("System", "Unexpected diagnostic error", "FAIL", getErrorMessage(error));
-        elements.runState.textContent = "Diagnostic completed with an unexpected error.";
+        report(
+            "System",
+            "Unexpected diagnostic error",
+            "FAIL",
+            getErrorMessage(error)
+        );
+
+        elements.runState.textContent =
+            "Diagnostic completed with an unexpected error.";
     } finally {
         elements.runButton.disabled = false;
-        elements.copyButton.disabled = diagnosticResults.length === 0;
+
+        elements.copyButton.disabled =
+            diagnosticResults.length === 0;
+
         updateSummary();
     }
 }
 
 
 // ============================================================
-// 15. EVENT LISTENERS
+// 16. INITIALIZE PROVIDER LISTENER
 // ============================================================
 
+// Register the listener before the user starts diagnostic checks.
+initializeTransactionProviderListener();
+
+
+// ============================================================
+// 17. EVENT LISTENERS
+// ============================================================
+
+/**
+ * Starts the complete diagnostic sequence when requested.
+ */
 elements.runButton.addEventListener("click", runAllDiagnostics);
 
+/**
+ * Copies the current diagnostic report to the clipboard.
+ */
 elements.copyButton.addEventListener("click", async () => {
     const reportText = buildReport();
 
     try {
         await navigator.clipboard.writeText(reportText);
-        elements.runState.textContent = "Diagnostic report copied.";
+
+        elements.runState.textContent =
+            "Diagnostic report copied.";
     } catch {
-        elements.runState.textContent = "Clipboard unavailable. Select and copy the report from the browser console is not supported; try a secure HTTPS page.";
+        elements.runState.textContent =
+            "Clipboard unavailable. Please use a secure HTTPS page and try again.";
     }
 });
 
+// Disable report export until diagnostic results are available.
 elements.copyButton.disabled = true;

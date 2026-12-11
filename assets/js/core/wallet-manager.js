@@ -4,6 +4,7 @@
  * PROJECT: JOSJIS
  * MODULE: WALLET MANAGER
  * FILE: assets/js/core/wallet-manager.js
+ * NETWORK: Polygon Mainnet
  * ============================================================
  *
  * PURPOSE:
@@ -20,7 +21,7 @@
  *
  * DEPENDENCIES:
  * - web3-config.js: Shared Reown AppKit modal instance.
- * - contract-registry.js: Configured blockchain network information.
+ * - contract-registry.js: Centralized network configuration.
  *
  * ARCHITECTURE:
  * This module manages wallet connection state and AppKit subscriptions.
@@ -42,9 +43,34 @@ import {
     NETWORK
 } from "./contract-registry.js";
 
+// ============================================================
+// 2. NETWORK VALIDATION
+// ============================================================
+
+/**
+ * Validates the centralized network configuration.
+ *
+ * @returns {number} Configured chain ID.
+ * @throws {Error} If the chain ID is invalid.
+ */
+function getConfiguredChainId() {
+
+    const chainId = Number(NETWORK?.CHAIN_ID);
+
+    if (
+        !Number.isSafeInteger(chainId) ||
+        chainId <= 0
+    ) {
+        throw new Error(
+            "Centralized network chain ID is invalid."
+        );
+    }
+
+    return chainId;
+}
 
 // ============================================================
-// 2. APPKIT VALIDATION
+// 3. APPKIT VALIDATION
 // ============================================================
 
 /**
@@ -55,21 +81,22 @@ import {
  */
 function getAppKit() {
 
-    if (!modal) {
-
+    if (
+        !modal ||
+        typeof modal.getState !== "function" ||
+        typeof modal.getAddress !== "function" ||
+        typeof modal.getChainId !== "function"
+    ) {
         throw new Error(
-            "Reown AppKit is not available."
+            "Reown AppKit is not available or improperly initialized."
         );
-
     }
 
     return modal;
-
 }
 
-
 // ============================================================
-// 3. CALLBACK VALIDATION
+// 4. CALLBACK VALIDATION
 // ============================================================
 
 /**
@@ -90,9 +117,8 @@ function validateCallback(callback) {
 
 }
 
-
 // ============================================================
-// 4. GET WALLET STATE
+// 5. GET WALLET STATE
 // ============================================================
 
 /**
@@ -106,9 +132,8 @@ export function getWalletState() {
 
 }
 
-
 // ============================================================
-// 5. GET CONNECTED ADDRESS
+// 6. GET CONNECTED ADDRESS
 // ============================================================
 
 /**
@@ -122,9 +147,8 @@ export function getAddress() {
 
 }
 
-
 // ============================================================
-// 6. GET ACTIVE CHAIN ID
+// 7. GET ACTIVE CHAIN ID
 // ============================================================
 
 /**
@@ -138,9 +162,8 @@ export function getChainId() {
 
 }
 
-
 // ============================================================
-// 7. CHECK WALLET CONNECTION
+// 8. CHECK WALLET CONNECTION
 // ============================================================
 
 /**
@@ -154,13 +177,12 @@ export function isConnected() {
 
 }
 
-
 // ============================================================
-// 8. CHECK POLYGON NETWORK
+// 9. CHECK POLYGON NETWORK
 // ============================================================
 
 /**
- * Checks whether the active network is Polygon Mainnet.
+ * Checks whether the active network matches the configured network.
  *
  * @returns {boolean} True if the active chain matches Polygon.
  */
@@ -170,14 +192,13 @@ export function isPolygon() {
 
     return (
         chainId !== null &&
-        Number(chainId) === NETWORK.CHAIN_ID
+        Number(chainId) === getConfiguredChainId()
     );
 
 }
 
-
 // ============================================================
-// 9. GET CONNECTION STATUS
+// 10. GET CONNECTION STATUS
 // ============================================================
 
 /**
@@ -205,7 +226,7 @@ export function getConnectionStatus() {
 
     const polygonConnected =
         validChainId &&
-        chainId === NETWORK.CHAIN_ID;
+        chainId === getConfiguredChainId();
 
     return {
 
@@ -225,9 +246,8 @@ export function getConnectionStatus() {
 
 }
 
-
 // ============================================================
-// 10. OPEN CONNECT MODAL
+// 11. OPEN CONNECT MODAL
 // ============================================================
 
 /**
@@ -237,13 +257,14 @@ export function getConnectionStatus() {
  */
 export function openConnectModal() {
 
-    return getAppKit().open();
+    const appKit = getAppKit();
+
+    return appKit.open();
 
 }
 
-
 // ============================================================
-// 11. OPEN NETWORK MODAL
+// 12. OPEN NETWORK MODAL
 // ============================================================
 
 /**
@@ -253,15 +274,16 @@ export function openConnectModal() {
  */
 export function openNetworkModal() {
 
-    return getAppKit().open({
+    const appKit = getAppKit();
+
+    return appKit.open({
         view: "Networks"
     });
 
 }
 
-
 // ============================================================
-// 12. SUBSCRIBE TO APPKIT STATE
+// 13. SUBSCRIBE TO APPKIT STATE
 // ============================================================
 
 /**
@@ -278,9 +300,8 @@ export function subscribeState(callback) {
 
 }
 
-
 // ============================================================
-// 13. SUBSCRIBE TO ACCOUNT CHANGES
+// 14. SUBSCRIBE TO ACCOUNT CHANGES
 // ============================================================
 
 /**
@@ -297,9 +318,8 @@ export function subscribeAccount(callback) {
 
 }
 
-
 // ============================================================
-// 14. SUBSCRIBE TO NETWORK CHANGES
+// 15. SUBSCRIBE TO NETWORK CHANGES
 // ============================================================
 
 /**
@@ -316,9 +336,8 @@ export function subscribeNetwork(callback) {
 
 }
 
-
 // ============================================================
-// 15. SUBSCRIBE TO PROVIDER CHANGES
+// 16. SUBSCRIBE TO PROVIDER CHANGES
 // ============================================================
 
 /**
@@ -341,9 +360,8 @@ export function subscribeProviders(callback) {
 
 }
 
-
 // ============================================================
-// 16. GET WALLET INFORMATION
+// 17. GET WALLET INFORMATION
 // ============================================================
 
 /**
@@ -370,9 +388,8 @@ export function getWalletInfo() {
 
 }
 
-
 // ============================================================
-// 17. EXPORT SHARED APPKIT INSTANCE
+// 18. EXPORT SHARED APPKIT INSTANCE
 // ============================================================
 
 /**

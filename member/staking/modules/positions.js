@@ -14,9 +14,9 @@
  * RESPONSIBILITIES:
  * 1. Retrieve individual staking position details.
  * 2. Discover position IDs through Staked events.
- * 3. Cache previously discovered position IDs.
- * 4. Scan new blockchain blocks incrementally.
- * 5. Limit concurrent position detail requests.
+ * 3. Persist discovered position IDs across page reloads.
+ * 4. Scan blockchain blocks incrementally and concurrently.
+ * 5. Limit concurrent RPC requests.
  * 6. Format staking position information.
  * 7. Filter active, withdrawable, claimable, and completed
  *    positions.
@@ -73,27 +73,27 @@ import {
 // SCAN CONFIGURATION
 // ============================================================
 
-/**
- * Maximum number of blockchain blocks scanned per request.
- */
-const EVENT_SCAN_CHUNK_SIZE = CONFIG.logChunkSize;
+const EVENT_SCAN_CHUNK_SIZE = Math.max(
+    1,
+    Number(CONFIG.logChunkSize) || 10000
+);
 
-/**
- * Default starting block for staking event discovery.
- */
-const DEFAULT_FROM_BLOCK = CONFIG.deploymentBlock;
+const DEFAULT_FROM_BLOCK = Number(
+    CONFIG.deploymentBlock
+);
 
 /**
  * Number of previous blocks included in incremental scans.
- *
- * This overlap helps reduce the chance of missing events
- * when the latest blockchain blocks are reorganized.
  */
 const EVENT_SCAN_OVERLAP = 12;
 
 /**
- * Maximum number of position detail requests executed
- * concurrently.
+ * Maximum concurrent event scan requests.
+ */
+const EVENT_SCAN_CONCURRENCY = 4;
+
+/**
+ * Maximum concurrent position detail requests.
  */
 const POSITION_BATCH_SIZE = 5;
 
@@ -103,11 +103,108 @@ const POSITION_BATCH_SIZE = 5;
 const CACHE_DURATION = 15000;
 
 /**
- * Cache for discovered position IDs.
- *
- * Cache keys are separated by wallet address and starting block.
+ * Persistent cache identifier.
+ */
+const CACHE_STORAGE_KEY = "josjis_staking_positions";
+
+/**
+ * In-memory position ID cache.
  */
 const positionIdsCache = new Map();
+
+/**
+ * Prevents duplicate scans for the same wallet.
+ */
+const positionScanPromises = new Map();
+
+// ============================================================
+// CACHE STORAGE
+// ============================================================
+
+/**
+ * Creates a unique cache key for a wallet and contract.
+ *
+ * @param {string} walletAddress - Wallet address.
+ * @param {number} startBlock - Starting block.
+ * @returns {string} Cache key.
+ */
+function createCacheKey(walletAddress, startBlock) {
+    return [
+        CONFIG.stakingAddress.toLowerCase(),
+        walletAddress.toLowerCase(),
+        startBlock
+    ].join(":");
+}
+
+/**
+ * Reads persistent cache from browser storage.
+ *
+ * @param {string} cacheKey - Cache identifier.
+ * @returns {object|null} Cached data.
+ */
+function readPersistentCache(cacheKey) {
+    try {
+        const raw = localStorage.getItem(
+            CACHE_STORAGE_KEY
+        );
+
+        if (!raw) return null;
+
+        const storage = JSON.parse(raw);
+
+        const cached = storage[cacheKey];
+
+        if (
+            !cached ||
+            !Array.isArray(cached.ids) ||
+            !Number.isSafeInteger(cached.latestBlock) ||
+            cached.latestBlock < DEFAULT_FROM_BLOCK
+        ) {
+            return null;
+        }
+
+        return cached;
+
+    } catch (error) {
+        console.warn(
+            "[Staking Positions] Cache read failed:",
+            error
+        );
+
+        return null;
+    }
+}
+
+/**
+ * Saves discovered position IDs to browser storage.
+ *
+ * @param {string} cacheKey - Cache identifier.
+ * @param {object} data - Cache data.
+ */
+function writePersistentCache(cacheKey, data) {
+    try {
+        const raw = localStorage.getItem(
+            CACHE_STORAGE_KEY
+        );
+
+        const storage = raw
+            ? JSON.parse(raw)
+            : {};
+
+        storage[cacheKey] = data;
+
+        localStorage.setItem(
+            CACHE_STORAGE_KEY,
+            JSON.stringify(storage)
+        );
+
+    } catch (error) {
+        console.warn(
+            "[Staking Positions] Cache write failed:",
+            error
+        );
+    }
+}
 
 // ============================================================
 // ADDRESS VALIDATION
@@ -117,7 +214,6 @@ const positionIdsCache = new Map();
  * Validates an Ethereum-compatible wallet address.
  *
  * @param {string} address - Wallet address.
- * @throws {Error} If the address is invalid.
  */
 function validateAddress(address) {
     if (!isValidAddress(address)) {
@@ -130,10 +226,10 @@ function validateAddress(address) {
 // ============================================================
 
 /**
- * Validates the starting block for event scanning.
+ * Validates the starting block.
  *
  * @param {number|string} fromBlock - Starting block.
- * @returns {number} Validated starting block.
+ * @returns {number} Validated block.
  */
 function validateStartingBlock(fromBlock) {
     const startBlock = Number(fromBlock);
@@ -181,8 +277,6 @@ function validatePositionId(positionId) {
 /**
  * Retrieves the details of a staking position.
  *
- * Blockchain reads are executed through JosJis Core RPC Manager.
- *
  * @param {string|number|bigint} positionId - Position ID.
  * @returns {Promise<object>} Position details.
  */
@@ -215,10 +309,10 @@ export async function getPositionDetails(positionId) {
 // ============================================================
 
 /**
- * Converts raw staking position data into display-ready values.
+ * Converts raw position data into display-ready values.
  *
- * @param {object} position - Raw staking position.
- * @returns {object} Formatted staking position.
+ * @param {object} position - Raw position.
+ * @returns {object} Formatted position.
  */
 export function formatPosition(position) {
     const now = Math.floor(Date.now() / 1000);
@@ -259,7 +353,7 @@ export function formatPosition(position) {
 }
 
 // ============================================================
-// INCREMENTAL EVENT SCANNING
+// EVENT SCANNING
 // ============================================================
 
 /**
@@ -268,7 +362,7 @@ export function formatPosition(position) {
  * @param {string} walletAddress - Wallet address.
  * @param {number} fromBlock - Starting block.
  * @param {number} toBlock - Ending block.
- * @returns {Promise<object[]>} Matching staking events.
+ * @returns {Promise<object[]>} Matching events.
  */
 async function scanStakedEvents(
     walletAddress,
@@ -296,14 +390,39 @@ async function scanStakedEvents(
 }
 
 /**
- * Scans new blockchain blocks and adds discovered position IDs
- * to an existing set.
+ * Creates block ranges for event scanning.
+ *
+ * @param {number} fromBlock - Starting block.
+ * @param {number} latestBlock - Latest block.
+ * @returns {Array<object>} Block ranges.
+ */
+function createBlockRanges(fromBlock, latestBlock) {
+    const ranges = [];
+
+    for (
+        let start = fromBlock;
+        start <= latestBlock;
+        start += EVENT_SCAN_CHUNK_SIZE
+    ) {
+        ranges.push({
+            fromBlock: start,
+            toBlock: Math.min(
+                start + EVENT_SCAN_CHUNK_SIZE - 1,
+                latestBlock
+            )
+        });
+    }
+
+    return ranges;
+}
+
+/**
+ * Executes event scans in limited concurrent batches.
  *
  * @param {string} walletAddress - Wallet address.
  * @param {number} fromBlock - Starting block.
  * @param {number} latestBlock - Latest block.
  * @param {Set<string>} positionIds - Existing position IDs.
- * @returns {Promise<void>}
  */
 async function scanPositionRange(
     walletAddress,
@@ -315,29 +434,40 @@ async function scanPositionRange(
         return;
     }
 
+    const ranges = createBlockRanges(
+        fromBlock,
+        latestBlock
+    );
+
     for (
-        let start = fromBlock;
-        start <= latestBlock;
-        start += EVENT_SCAN_CHUNK_SIZE
+        let index = 0;
+        index < ranges.length;
+        index += EVENT_SCAN_CONCURRENCY
     ) {
-        const end = Math.min(
-            start + EVENT_SCAN_CHUNK_SIZE - 1,
-            latestBlock
+        const batch = ranges.slice(
+            index,
+            index + EVENT_SCAN_CONCURRENCY
         );
 
-        const events = await scanStakedEvents(
-            walletAddress,
-            start,
-            end
+        const results = await Promise.all(
+            batch.map(range =>
+                scanStakedEvents(
+                    walletAddress,
+                    range.fromBlock,
+                    range.toBlock
+                )
+            )
         );
 
-        for (const event of events) {
-            const positionId = event.args?.id;
+        for (const events of results) {
+            for (const event of events) {
+                const positionId = event.args?.id;
 
-            if (positionId !== undefined) {
-                positionIds.add(
-                    positionId.toString()
-                );
+                if (positionId !== undefined) {
+                    positionIds.add(
+                        positionId.toString()
+                    );
+                }
             }
         }
     }
@@ -348,10 +478,7 @@ async function scanPositionRange(
 // ============================================================
 
 /**
- * Discovers staking position IDs by scanning Staked events.
- *
- * Uses incremental scanning to avoid repeating the entire
- * historical blockchain scan on every dashboard refresh.
+ * Discovers position IDs using persistent incremental scanning.
  *
  * @param {string} walletAddress - Wallet address.
  * @param {number|string} fromBlock - Starting block.
@@ -365,85 +492,123 @@ export async function getUserPositionIds(
 
     const startBlock = validateStartingBlock(fromBlock);
 
-    const latestBlock = await RPC.rpcRequest(
-        provider => provider.getBlockNumber()
+    const cacheKey = createCacheKey(
+        walletAddress,
+        startBlock
     );
 
-    const normalizedAddress = walletAddress.toLowerCase();
-
-    const cacheKey =
-        `${normalizedAddress}:${startBlock}`;
-
-    const cached = positionIdsCache.get(cacheKey);
-
-    if (startBlock > latestBlock) {
-        return [];
+    if (positionScanPromises.has(cacheKey)) {
+        return positionScanPromises.get(cacheKey);
     }
 
-    /*
-     * Reuse cached position IDs when available.
-     * New blocks are scanned incrementally.
-     */
-
-    const positionIds = new Set(
-        cached?.ids || []
-    );
-
-    let scanFromBlock = startBlock;
-
-    if (cached) {
-        /*
-         * Rescan a small overlap before the previous latest block.
-         * The Set prevents duplicate position IDs.
-         */
-
-        scanFromBlock = Math.max(
-            startBlock,
-            cached.latestBlock - EVENT_SCAN_OVERLAP + 1
+    const scanPromise = (async () => {
+        const latestBlock = await RPC.rpcRequest(
+            provider => provider.getBlockNumber()
         );
 
-        /*
-         * If the blockchain has not advanced and the cache
-         * is still valid, return the cached result directly.
-         */
+        if (startBlock > latestBlock) {
+            return [];
+        }
+
+        let cached = positionIdsCache.get(cacheKey);
+
+        if (!cached) {
+            cached = readPersistentCache(cacheKey);
+
+            if (cached) {
+                positionIdsCache.set(
+                    cacheKey,
+                    cached
+                );
+            }
+        }
 
         if (
+            cached &&
             cached.latestBlock === latestBlock &&
             Date.now() - cached.timestamp < CACHE_DURATION
         ) {
             return cached.ids.map(id => BigInt(id));
         }
-    }
 
-    /*
-     * Scan only the missing block range and the configured
-     * overlap instead of scanning from deployment every time.
-     */
-
-    await scanPositionRange(
-        walletAddress,
-        scanFromBlock,
-        latestBlock,
-        positionIds
-    );
-
-    const sortedIds = Array.from(positionIds)
-        .map(id => BigInt(id))
-        .sort((a, b) =>
-            a < b ? -1 : a > b ? 1 : 0
+        const positionIds = new Set(
+            cached?.ids || []
         );
 
-    /*
-     * Store the updated event scan results.
-     */
+        let scanFromBlock = startBlock;
 
-    positionIdsCache.set(cacheKey, {
-        ids: sortedIds.map(id => id.toString()),
-        latestBlock,
-        timestamp: Date.now()
-    });
+        if (cached) {
+            /*
+             * If the blockchain moves backwards, discard
+             * the old cache and perform a complete scan.
+             */
 
-    return sortedIds;
+            if (latestBlock < cached.latestBlock) {
+                positionIds.clear();
+
+                scanFromBlock = startBlock;
+
+            } else {
+                /*
+                 * Rescan the recent overlap to reduce
+                 * the risk of missing reorganized events.
+                 */
+
+                scanFromBlock = Math.max(
+                    startBlock,
+                    cached.latestBlock - EVENT_SCAN_OVERLAP + 1
+                );
+            }
+        }
+
+        await scanPositionRange(
+            walletAddress,
+            scanFromBlock,
+            latestBlock,
+            positionIds
+        );
+
+        const sortedIds = Array.from(positionIds)
+            .map(id => BigInt(id))
+            .sort((a, b) =>
+                a < b ? -1 : a > b ? 1 : 0
+            );
+
+        const updatedCache = {
+            ids: sortedIds.map(id => id.toString()),
+            latestBlock,
+            timestamp: Date.now()
+        };
+
+        positionIdsCache.set(
+            cacheKey,
+            updatedCache
+        );
+
+        writePersistentCache(
+            cacheKey,
+            updatedCache
+        );
+
+        return sortedIds;
+    })();
+
+    positionScanPromises.set(
+        cacheKey,
+        scanPromise
+    );
+
+    try {
+        return await scanPromise;
+
+    } finally {
+        if (
+            positionScanPromises.get(cacheKey) ===
+            scanPromise
+        ) {
+            positionScanPromises.delete(cacheKey);
+        }
+    }
 }
 
 // ============================================================
@@ -451,14 +616,11 @@ export async function getUserPositionIds(
 // ============================================================
 
 /**
- * Executes asynchronous tasks in limited-size batches.
- *
- * This prevents the application from sending an unlimited
- * number of simultaneous position requests to the RPC.
+ * Executes asynchronous tasks in limited batches.
  *
  * @param {Array<*>} items - Input items.
  * @param {number} batchSize - Maximum concurrent tasks.
- * @param {Function} callback - Asynchronous task callback.
+ * @param {Function} callback - Async callback.
  * @returns {Promise<Array<*>>} Task results.
  */
 async function processInBatches(
@@ -495,13 +657,9 @@ async function processInBatches(
 /**
  * Retrieves all staking positions belonging to a wallet.
  *
- * Includes active and completed positions.
- *
- * Position detail requests are processed in limited batches.
- *
  * @param {string} walletAddress - Wallet address.
  * @param {number|string} fromBlock - Starting block.
- * @returns {Promise<object[]>} Formatted user positions.
+ * @returns {Promise<object[]>} Formatted positions.
  */
 export async function getUserPositions(
     walletAddress,
@@ -534,9 +692,6 @@ export async function getUserPositions(
 
 /**
  * Retrieves positions that have not completed both actions.
- *
- * A position remains active while its principal or reward
- * has not been completed.
  *
  * @param {string} walletAddress - Wallet address.
  * @param {number|string} fromBlock - Starting block.
@@ -640,8 +795,6 @@ export async function getCompletedPositions(
 
 /**
  * Calculates staking totals for a wallet.
- *
- * All historical positions are included in the position list.
  *
  * @param {string} walletAddress - Wallet address.
  * @param {number|string} fromBlock - Starting block.

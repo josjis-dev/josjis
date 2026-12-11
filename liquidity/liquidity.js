@@ -21,24 +21,22 @@
  * - Refresh pool information automatically.
  *
  * ARCHITECTURE:
+ * - Central Configuration Loader manages dependencies.
  * - RPC Manager handles blockchain read requests.
  * - Contract Registry provides contract configuration and ABIs.
- * - Application Config remains the primary configuration source.
  *
  * SECURITY:
  * All blockchain operations in this module are read-only.
  */
 
 // ============================================================
-// 1. IMPORTS
+// 1. CENTRAL CONFIGURATION AND IMPORTS
 // ============================================================
 
 import {
-    Contract,
-    formatUnits,
-    AbiCoder,
-    keccak256
-} from "https://esm.sh/ethers@6.15.0";
+    configReady,
+    getConfig
+} from "../config/config-loader.js";
 
 import {
     rpcRequest
@@ -49,6 +47,27 @@ import {
     CONTRACTS,
     ABIS
 } from "../assets/js/core/contract-registry.js";
+
+// Wait until the central configuration is loaded.
+await configReady;
+
+// Retrieve the application configuration.
+const APP_CONFIG = getConfig();
+
+// Validate the centralized Ethers dependency.
+if (!APP_CONFIG?.dependencies?.ethers?.source) {
+    throw new Error(
+        "Ethers dependency is missing from the central configuration."
+    );
+}
+
+// Load Ethers from the centralized dependency source.
+const {
+    Contract,
+    formatUnits,
+    AbiCoder,
+    keccak256
+} = await import(APP_CONFIG.dependencies.ethers.source);
 
 
 // ============================================================
@@ -690,7 +709,43 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 24. READ CORE RESERVES
+            // 24. VALIDATE RESERVE LENS RESULT
+            // =================================================
+
+            const requiredFields = [
+                "coreAmount0",
+                "coreAmount1",
+                "hookReserves0",
+                "hookReserves1",
+                "hookEffective0",
+                "hookEffective1",
+                "sqrtPriceX96",
+                "tick",
+                "activeLiquidity",
+                "blockNumber",
+                "statsProvider",
+                "hookPermissions",
+                "hasCustomAccounting",
+                "statsStatus"
+            ];
+
+            const missingFields = requiredFields.filter(
+                field => result?.[field] === undefined ||
+                    result?.[field] === null
+            );
+
+            if (missingFields.length > 0) {
+
+                throw new Error(
+                    "Reserve Lens returned incomplete data: " +
+                    missingFields.join(", ")
+                );
+
+            }
+
+
+            // =================================================
+            // 25. READ CORE RESERVES
             // =================================================
 
             const rawJJS =
@@ -722,7 +777,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 25. CALCULATE CURRENT PRICE
+            // 26. CALCULATE CURRENT PRICE
             // =================================================
 
             const sqrtPriceX96 =
@@ -749,7 +804,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 26. CALCULATE TOTAL LIQUIDITY
+            // 27. CALCULATE TOTAL LIQUIDITY
             // =================================================
 
             const jjsValueUSD =
@@ -761,7 +816,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 27. DISPLAY JJS RESERVE
+            // 28. DISPLAY JJS RESERVE
             // =================================================
 
             if (ELEMENTS.jjsReserve) {
@@ -776,7 +831,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 28. DISPLAY USDT RESERVE
+            // 29. DISPLAY USDT RESERVE
             // =================================================
 
             if (ELEMENTS.usdtReserve) {
@@ -791,7 +846,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 29. DISPLAY TOTAL LIQUIDITY
+            // 30. DISPLAY TOTAL LIQUIDITY
             // =================================================
 
             if (ELEMENTS.totalLiquidity) {
@@ -803,7 +858,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 30. VOLUME 24H
+            // 31. VOLUME 24H
             // =================================================
 
             if (ELEMENTS.volume24h) {
@@ -814,7 +869,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 31. UPDATE STATUS
+            // 32. UPDATE STATUS
             // =================================================
 
             const blockNumber =
@@ -847,7 +902,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 32. VISIBLE RESERVE AUDIT
+            // 33. VISIBLE RESERVE AUDIT
             // =================================================
 
             const reserveAudit = {
@@ -988,14 +1043,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 33. INITIALIZE
+    // 34. INITIALIZE
     // ========================================================
 
     await fetchPoolData();
 
 
     // ========================================================
-    // 34. AUTOMATIC REFRESH
+    // 35. AUTOMATIC REFRESH
     // ========================================================
 
     setInterval(

@@ -583,17 +583,14 @@ html {
 "use strict";
 
 import { CONTRACT_ADDRESSES } from "./assets/js/config/app-config.js";
+import { rpcRequest } from "./assets/js/core/rpc-manager.js";
 
 const JJS_CONTRACT = CONTRACT_ADDRESSES.JJS_TOKEN.toLowerCase();
 
 const TRANSFER_TOPIC =
     "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
-const RPC_URLS = [
-    "https://polygon-bor-rpc.publicnode.com",
-    "https://polygon.drpc.org"
-];
-
+const POLYGON_CHAIN_ID = 137;
 const POLYGONSCAN = "https://polygonscan.com/tx/";
 
 const $ = id => document.getElementById(id);
@@ -630,49 +627,31 @@ function setMessage(message, color) {
     $("message").style.color = color || "#a9a1bd";
 }
 
-async function rpc(method, params) {
-    let lastError;
+/**
+ * Executes a read-only blockchain operation through Core RPC Manager.
+ * Every request verifies the Polygon network before continuing.
+ */
+async function readBlockchain(callback) {
+    return rpcRequest(async provider => {
+        const network = await provider.getNetwork();
 
-    for (const url of RPC_URLS) {
-        try {
-            const response = await fetch(url, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    jsonrpc: "2.0",
-                    id: 1,
-                    method,
-                    params
-                })
-            });
-
-            if (!response.ok) {
-                throw new Error("RPC HTTP " + response.status);
-            }
-
-            const result = await response.json();
-
-            if (result.error) {
-                throw new Error(result.error.message || "RPC error");
-            }
-
-            return result.result;
-
-        } catch (error) {
-            lastError = error;
+        if (Number(network.chainId) !== POLYGON_CHAIN_ID) {
+            throw new Error("Incorrect blockchain network.");
         }
-    }
 
-    throw lastError || new Error("Polygon RPC unavailable");
+        return callback(provider);
+    });
 }
 
+/**
+ * Verifies a transaction and extracts JJS Transfer events.
+ */
 async function verifyTransaction() {
     const hash = $("txHash").value.trim();
 
     $("cardWrap").style.display = "none";
     currentCardData = null;
+    currentTransactionUrl = "";
 
     $("verifyBtn").disabled = true;
 
@@ -683,67 +662,68 @@ async function verifyTransaction() {
 
         setMessage("Connecting to Polygon network...");
 
-        const chainId = await rpc("eth_chainId", []);
-
-        if (Number(chainId) !== 137) {
-            throw new Error("Network verification failed.");
-        }
+        await readBlockchain(async provider => {
+            return provider.getBlockNumber();
+        });
 
         setMessage("Checking transaction receipt...");
 
-        const [tx, receipt] = await Promise.all([
-            rpc("eth_getTransactionByHash", [hash]),
-            rpc("eth_getTransactionReceipt", [hash])
-        ]);
+        const transactionData = await readBlockchain(async provider => {
+            const [transaction, receipt] = await Promise.all([
+                provider.getTransaction(hash),
+                provider.getTransactionReceipt(hash)
+            ]);
 
-        if (!tx || !receipt) {
+            return { transaction, receipt };
+        });
+
+        const { transaction, receipt } = transactionData;
+
+        if (!transaction || !receipt) {
             throw new Error("Transaction not found on Polygon.");
         }
 
-        if (receipt.status !== "0x1") {
+        if (receipt.status !== 1) {
             throw new Error("Transaction failed on Polygon.");
         }
 
         setMessage("Validating JosJis transfer events...");
 
-        const logs = receipt.logs.filter(log => {
-            return (
-                log.address.toLowerCase() === JJS_CONTRACT &&
-                log.topics &&
-                log.topics.length === 3 &&
-                log.topics[0].toLowerCase() === TRANSFER_TOPIC
-            );
-        });
+        const transfers = receipt.logs
+            .filter(log => {
+                return (
+                    log.address.toLowerCase() === JJS_CONTRACT &&
+                    log.topics &&
+                    log.topics.length === 3 &&
+                    log.topics[0].toLowerCase() === TRANSFER_TOPIC
+                );
+            })
+            .map(log => ({
+                from: decodeAddress(log.topics[1]),
+                to: decodeAddress(log.topics[2]),
+                value: BigInt(log.data)
+            }));
 
-        if (logs.length === 0) {
+        if (transfers.length === 0) {
             throw new Error(
                 "No valid JJS Transfer event found in this transaction."
             );
         }
 
-        const transfers = logs.map(log => ({
-            from: decodeAddress(log.topics[1]),
-            to: decodeAddress(log.topics[2]),
-            value: BigInt(log.data)
-        }));
-
         const total = transfers.reduce(
-            (sum, item) => sum + item.value,
+            (sum, transfer) => sum + transfer.value,
             0n
         );
 
-        const block = await rpc(
-            "eth_getBlockByNumber",
-            [receipt.blockNumber, false]
-        );
+        const block = await readBlockchain(async provider => {
+            return provider.getBlock(receipt.blockNumber);
+        });
 
         if (!block || !block.timestamp) {
             throw new Error("Unable to retrieve block timestamp.");
         }
 
-        const date = new Date(
-            Number(BigInt(block.timestamp)) * 1000
-        );
+        const date = new Date(block.timestamp * 1000);
 
         if (isNaN(date.getTime())) {
             throw new Error("Invalid transaction date.");
@@ -762,7 +742,7 @@ async function verifyTransaction() {
         );
 
     } catch (error) {
-        console.error(error);
+        console.error("[JosJis TxCard]", error);
 
         setMessage(
             error.message || "Verification failed.",
@@ -774,11 +754,15 @@ async function verifyTransaction() {
     }
 }
 
+/**
+ * Displays verified transaction information and generates its QR code.
+ */
 function displayCard(data) {
     currentCardData = data;
     currentTransactionUrl = POLYGONSCAN + data.hash;
 
-    $("cardAmount").textContent = formatJJS(data.total) + " JJS";
+    $("cardAmount").innerHTML =
+        formatJJS(data.total) + " <small>JJS</small>";
 
     $("cardFrom").textContent =
         shortAddress(data.transfers[0].from);
@@ -839,18 +823,24 @@ function displayCard(data) {
     });
 }
 
+/**
+ * Converts the transaction card into a PNG canvas.
+ */
 async function createCardCanvas() {
     if (typeof html2canvas === "undefined") {
         throw new Error("Image library unavailable. Reload the page.");
     }
 
-    return await html2canvas($("txCard"), {
+    return html2canvas($("txCard"), {
         scale: 3,
         backgroundColor: "#171225",
         useCORS: true
     });
 }
 
+/**
+ * Downloads the generated transaction card as a PNG image.
+ */
 async function downloadCard() {
     if (!currentCardData) return;
 
@@ -858,7 +848,6 @@ async function downloadCard() {
         setMessage("Preparing PNG image...");
 
         const canvas = await createCardCanvas();
-
         const link = document.createElement("a");
 
         link.download =
@@ -875,7 +864,7 @@ async function downloadCard() {
         );
 
     } catch (error) {
-        console.error(error);
+        console.error("[JosJis TxCard]", error);
 
         setMessage(
             error.message || "Unable to create PNG image.",
@@ -884,6 +873,10 @@ async function downloadCard() {
     }
 }
 
+/**
+ * Shares the generated transaction card when file sharing is supported.
+ * Falls back to downloading the PNG image.
+ */
 async function shareCard() {
     if (!currentCardData) return;
 
@@ -920,7 +913,7 @@ async function shareCard() {
 
     } catch (error) {
         if (error.name !== "AbortError") {
-            console.error(error);
+            console.error("[JosJis TxCard]", error);
 
             setMessage(
                 "Sharing unavailable. Try Download PNG.",

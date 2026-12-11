@@ -350,7 +350,6 @@ function runRegistryDiagnostic() {
         contracts.length >= 2 ? "PASS" : "WARNING",
         `${contracts.map(contract => contract.id).join(", ") || "No contracts registered"}.`);
 
-    // Validate registered ERC-20 token entries.
     for (const tokenName of ["JJS", "USDT0"]) {
         const token = CONTRACTS[tokenName];
 
@@ -367,12 +366,10 @@ function runRegistryDiagnostic() {
                 : "Token entry, address, or decimals are invalid.");
     }
 
-    // Validate the native Polygon token configuration.
     report(section, "Native token configuration",
         NATIVE_TOKEN?.symbol === "POL" ? "PASS" : "WARNING",
         `${NATIVE_TOKEN?.name || "Unknown"} (${NATIVE_TOKEN?.symbol || "?"}), ${NATIVE_TOKEN?.decimals ?? "?"} decimals.`);
 
-    // Validate Uniswap V4 pool and read-only lens configuration.
     const liquidityValid = Boolean(
         LIQUIDITY.POOL_MANAGER &&
         isAddress(LIQUIDITY.POOL_MANAGER) &&
@@ -388,7 +385,6 @@ function runRegistryDiagnostic() {
             ? `Pool ID ${LIQUIDITY.EXPECTED_POOL_ID}; Pool Manager and Reserves Lens addresses are configured.`
             : "Pool ID, contract address, or Reserves Lens ABI is missing or invalid.");
 
-    // Confirm that the JJS address is recognized by the registry.
     const registeredJjs = isRegisteredContract(CONTRACTS.JJS?.address);
 
     report(section, "Registered address lookup",
@@ -405,8 +401,6 @@ function runRegistryDiagnostic() {
 
 /**
  * Reads the current AppKit wallet state without opening any modal.
- *
- * Checks connection status, wallet address, and active network.
  *
  * @returns {void}
  */
@@ -455,16 +449,12 @@ function runWalletDiagnostic() {
 /**
  * Reads token metadata and total supply through Token Manager.
  *
- * Wallet balances are read only when AppKit already has a connection.
- * No wallet connection request is initiated by this function.
- *
  * @async
  * @returns {Promise<void>}
  */
 async function runTokenDiagnostic() {
     const section = "Token Manager";
 
-    // Read metadata for supported assets.
     for (const tokenName of ["JJS", "USDT0", "POL"]) {
         try {
             const details = await Core.Token.getTokenDetails(tokenName);
@@ -476,7 +466,6 @@ async function runTokenDiagnostic() {
         }
     }
 
-    // Read total supply for registered ERC-20 tokens.
     for (const tokenName of ["JJS", "USDT0"]) {
         try {
             const supply = await Core.Token.getTotalSupply(tokenName);
@@ -496,7 +485,6 @@ async function runTokenDiagnostic() {
         return;
     }
 
-    // Read balances for the already-connected wallet.
     try {
         const balances = await Core.Token.getAllBalances(walletStatus.address);
 
@@ -519,9 +507,6 @@ async function runTokenDiagnostic() {
 
 /**
  * Inspects the in-memory cache without clearing or mutating it.
- *
- * Checks cache accessibility, loading state, cached balances,
- * token metadata, and the last update timestamp.
  *
  * @returns {void}
  */
@@ -569,8 +554,6 @@ function runDataDiagnostic() {
 /**
  * Tests error classification with local simulated errors only.
  *
- * No real wallet, RPC, or contract operation is performed.
- *
  * @returns {void}
  */
 function runErrorDiagnostic() {
@@ -599,7 +582,6 @@ function runErrorDiagnostic() {
         }
     ];
 
-    // Test each simulated error against the expected classification.
     for (const test of tests) {
         try {
             const actual = Core.Error.classifyError(test.error);
@@ -613,7 +595,6 @@ function runErrorDiagnostic() {
         }
     }
 
-    // Validate the standardized normalized error structure.
     try {
         const normalized = Core.Error.normalizeError(
             new Error("RPC request timed out")
@@ -644,11 +625,7 @@ function runErrorDiagnostic() {
 /**
  * Extracts an EIP-1193 provider from AppKit provider data.
  *
- * Supports:
- * - Direct provider objects.
- * - The eip155 provider namespace.
- * - Nested provider objects.
- * - Nested walletProvider objects.
+ * Supports direct providers and common nested EVM provider shapes.
  *
  * @param {*} providers - AppKit provider collection.
  * @returns {object|null} EVM provider or null.
@@ -658,7 +635,6 @@ function getEvmProvider(providers) {
         return null;
     }
 
-    // Handle a direct EIP-1193 provider.
     if (typeof providers.request === "function") {
         return providers;
     }
@@ -669,12 +645,10 @@ function getEvmProvider(providers) {
         return null;
     }
 
-    // Handle the EVM namespace directly.
     if (typeof evmProvider.request === "function") {
         return evmProvider;
     }
 
-    // Handle a nested provider.
     if (
         evmProvider.provider &&
         typeof evmProvider.provider.request === "function"
@@ -682,7 +656,6 @@ function getEvmProvider(providers) {
         return evmProvider.provider;
     }
 
-    // Handle a nested wallet provider.
     if (
         evmProvider.walletProvider &&
         typeof evmProvider.walletProvider.request === "function"
@@ -694,10 +667,9 @@ function getEvmProvider(providers) {
 }
 
 /**
- * Synchronizes the AppKit EVM provider with Transaction Manager.
+ * Synchronizes an existing AppKit provider with Transaction Manager.
  *
- * This function only configures an existing provider reference.
- * It does not request accounts, create a signer, request signatures,
+ * Does not request accounts, create a signer, request signatures,
  * or submit blockchain transactions.
  *
  * @param {*} providers - AppKit provider collection.
@@ -723,31 +695,30 @@ function syncTransactionProvider(providers) {
         return;
     }
 
-    // Preserve the current provider during temporary AppKit updates.
     if (!Core.Wallet.getAddress()) {
         Core.Transaction.clearWalletSession();
 
         console.info(
             "[JosJis] Diagnostic transaction provider session cleared."
         );
+    } else {
+        console.warn(
+            "[JosJis] AppKit provider update did not contain an EVM provider."
+        );
     }
 }
 
 /**
- * Attempts to retrieve the initial provider from AppKit.
+ * Retrieves the initial provider from the shared AppKit instance.
  *
- * This is useful when the wallet session has already been restored
- * before the provider subscription is registered.
- *
- * The getter is checked before use because availability depends
- * on the AppKit instance and adapter version.
+ * AppKit's getWalletProvider method is called without a namespace
+ * argument. The returned provider is then validated before use.
  *
  * @async
  * @returns {Promise<void>}
  */
 async function syncInitialTransactionProvider() {
     const requestSequence = ++providerSyncSequence;
-
     const connectedAddress = Core.Wallet.getAddress();
 
     if (!connectedAddress) {
@@ -755,26 +726,24 @@ async function syncInitialTransactionProvider() {
         return;
     }
 
-    // Access the shared AppKit instance exported by Wallet Manager.
     const appKit = Core.Wallet.modal;
 
     if (typeof appKit?.getWalletProvider !== "function") {
         console.warn(
-            "[JosJis] AppKit provider getter is unavailable. Waiting for provider subscription."
+            "[JosJis] AppKit getWalletProvider method is unavailable. Waiting for provider subscription."
         );
 
         return;
     }
 
     try {
-        const provider = await appKit.getWalletProvider("eip155");
+        // AppKit provider getter is called without a namespace argument.
+        const provider = await appKit.getWalletProvider();
 
-        // Ignore results from outdated synchronization requests.
         if (requestSequence !== providerSyncSequence) {
             return;
         }
 
-        // Do not configure a provider after wallet disconnection.
         if (!Core.Wallet.getAddress()) {
             Core.Transaction.clearWalletSession();
             return;
@@ -784,7 +753,7 @@ async function syncInitialTransactionProvider() {
             syncTransactionProvider(provider);
         } else {
             console.warn(
-                "[JosJis] AppKit has not returned an EVM provider yet."
+                "[JosJis] AppKit has not returned a wallet provider yet."
             );
         }
     } catch (error) {
@@ -797,10 +766,6 @@ async function syncInitialTransactionProvider() {
 
 /**
  * Registers the AppKit provider listener for this page.
- *
- * Each HTML page has an independent JavaScript runtime.
- * Therefore, this page must register its own provider listener
- * instead of relying on the listener in My Assets.
  *
  * @returns {void}
  */
@@ -830,7 +795,6 @@ function initializeTransactionProviderListener() {
  * Inspects existing provider readiness only.
  *
  * Does not initialize BrowserProvider or signer.
- * Does not request wallet account access.
  *
  * @returns {void}
  */
@@ -875,9 +839,6 @@ function runTransactionDiagnostic() {
 
 /**
  * Reads the configured Uniswap V4 pool through RPC Manager.
- *
- * Uses the configured Reserves Lens contract with a read-only
- * RPC provider. No wallet signer is attached.
  *
  * @async
  * @returns {Promise<void>}
@@ -944,8 +905,6 @@ async function runLiquidityDiagnostic() {
  * Keeps staking verification skipped until its address and read ABI
  * are exposed through the centralized Contract Registry.
  *
- * Avoids duplicating staking contract configuration in this module.
- *
  * @returns {void}
  */
 function runStakingDiagnostic() {
@@ -964,9 +923,6 @@ function runStakingDiagnostic() {
 
 /**
  * Builds a plain-text diagnostic report.
- *
- * Includes generation time, network information, result counts,
- * and individual diagnostic details.
  *
  * @returns {string} Diagnostic report.
  */
@@ -1012,20 +968,6 @@ function buildReport() {
 
 /**
  * Runs all diagnostic sections in a predictable sequence.
- *
- * Execution order:
- * 1. RPC Manager.
- * 2. Contract Registry.
- * 3. Wallet Manager.
- * 4. Token Manager.
- * 5. Data Manager.
- * 6. Error Manager.
- * 7. Transaction Manager.
- * 8. Liquidity Center.
- * 9. Staking.
- *
- * Provider synchronization is attempted before the Transaction
- * Manager readiness check. It does not initialize a signer.
  *
  * @async
  * @returns {Promise<void>}

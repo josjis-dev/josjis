@@ -259,7 +259,7 @@
         </p>
     </section>
 
-    <!-- WALLET PROFILE -->
+    <!-- Wallet Profile -->
 
     <section class="member-card">
 
@@ -296,7 +296,7 @@
 
     </section>
 
-    <!-- MEMBER CONTENT -->
+    <!-- Member Content -->
 
     <div id="memberContent" hidden>
 
@@ -330,7 +330,7 @@
 
         </section>
 
-        <!-- MEMBER SERVICES -->
+        <!-- Member Services -->
 
         <section class="member-card">
 
@@ -344,7 +344,7 @@
 
             <div class="member-services">
 
-                <!-- MY ASSETS -->
+                <!-- My Assets -->
 
                 <a
                     href="member/my-assets/"
@@ -365,7 +365,7 @@
 
                 </a>
 
-                <!-- JJS STAKING -->
+                <!-- JJS Staking -->
 
                 <a
                     href="member/staking/"
@@ -386,7 +386,7 @@
 
                 </a>
 
-                <!-- GOVERNANCE -->
+                <!-- Governance -->
 
                 <div class="service-card">
 
@@ -405,7 +405,7 @@
 
                 </div>
 
-                <!-- UTILITIES -->
+                <!-- Utilities -->
 
                 <div class="service-card">
 
@@ -424,7 +424,7 @@
 
                 </div>
 
-                <!-- COMMUNITY -->
+                <!-- Community -->
 
                 <div class="service-card">
 
@@ -443,7 +443,7 @@
 
                 </div>
 
-                <!-- MEMBER BENEFITS -->
+                <!-- Member Benefits -->
 
                 <div class="service-card">
 
@@ -474,24 +474,21 @@
 
 </main>
 
-
-<!-- SHARED WEBSITE SCRIPTS -->
+<!-- Shared Website Scripts -->
 
 <script src="assets/js/header.js" defer></script>
-<script src="assets/js/footer.js" defer></script>
-<script src="assets/js/components.js" defer></script>
+<script type="module" src="assets/js/footer.js"></script>
+<script type="module" src="assets/js/components.js"></script>
 
-
-<!-- MEMBER WALLET LOGIC -->
+<!-- Member Wallet Logic -->
 
 <script type="module">
 
 import { modal } from "./web3/web3-config.js";
 import { Token } from "./assets/js/core/index.js";
 
-
 // =====================================
-// ELEMENTS
+// Elements
 // =====================================
 
 const connectBtn =
@@ -518,17 +515,15 @@ const membershipElement =
 const membershipNote =
     document.getElementById("memberMembershipNote");
 
-
 // =====================================
-// CONFIGURATION
+// Configuration
 // =====================================
 
 const POLYGON_CHAIN_ID = 137;
 const AUTO_REFRESH_INTERVAL = 15000;
 
-
 // =====================================
-// STATE
+// State
 // =====================================
 
 let activeAddress = null;
@@ -537,9 +532,8 @@ let isRefreshing = false;
 let refreshQueued = false;
 let refreshInterval = null;
 
-
 // =====================================
-// STATUS
+// Status
 // =====================================
 
 function setMemberStatus(message, type = "") {
@@ -551,9 +545,8 @@ function setMemberStatus(message, type = "") {
 
 }
 
-
 // =====================================
-// SHOW CONNECTED WALLET
+// Show Connected Wallet
 // =====================================
 
 function showConnectedWallet(address) {
@@ -570,9 +563,8 @@ function showConnectedWallet(address) {
 
 }
 
-
 // =====================================
-// DISCONNECTED
+// Disconnected
 // =====================================
 
 function showDisconnected() {
@@ -611,9 +603,8 @@ function showDisconnected() {
 
 }
 
-
 // =====================================
-// WRONG NETWORK
+// Wrong Network
 // =====================================
 
 function showWrongNetwork(address) {
@@ -655,9 +646,8 @@ function showWrongNetwork(address) {
 
 }
 
-
 // =====================================
-// FORMAT BALANCE
+// Format Balance
 // =====================================
 
 function formatTokenAmount(value) {
@@ -683,9 +673,8 @@ function formatTokenAmount(value) {
 
 }
 
-
 // =====================================
-// REFRESH MEMBER BALANCE
+// Refresh Member Balance
 // =====================================
 
 async function refreshMemberArea() {
@@ -706,11 +695,11 @@ async function refreshMemberArea() {
 
     try {
 
+        // Read balances through Core Token Manager.
         const balances =
             await Token.getAllBalances(address);
 
         // Ignore outdated requests.
-
         if (
             !activeAddress ||
             activeAddress.toLowerCase() !== address.toLowerCase() ||
@@ -745,12 +734,10 @@ async function refreshMemberArea() {
         }
 
         // Display JJS balance.
-
         balanceElement.textContent =
             formatTokenAmount(jjs.formatted) + " JJS";
 
-        // Membership status.
-
+        // Determine membership status.
         const rawBalance = jjs.raw;
 
         const hasJJS =
@@ -819,9 +806,8 @@ async function refreshMemberArea() {
 
 }
 
-
 // =====================================
-// AUTO REFRESH
+// Auto Refresh
 // =====================================
 
 function startAutoRefresh() {
@@ -836,9 +822,8 @@ function startAutoRefresh() {
 
 }
 
-
 // =====================================
-// SYNC WALLET
+// Sync Wallet
 // =====================================
 
 function syncWallet(accountAddress = null) {
@@ -913,9 +898,8 @@ function syncWallet(accountAddress = null) {
 
 }
 
-
 // =====================================
-// CONNECT WALLET
+// Connect Wallet
 // =====================================
 
 connectBtn.addEventListener("click", async () => {
@@ -940,9 +924,8 @@ connectBtn.addEventListener("click", async () => {
 
 });
 
-
 // =====================================
-// APPKIT STATE LISTENER
+// AppKit State Listener
 // =====================================
 
 modal.subscribeState(() => {
@@ -957,9 +940,8 @@ modal.subscribeState(() => {
 
 });
 
-
 // =====================================
-// ACCOUNT LISTENER
+// Account Listener
 // =====================================
 
 modal.subscribeAccount(account => {
@@ -976,9 +958,8 @@ modal.subscribeAccount(account => {
 
 });
 
-
 // =====================================
-// NETWORK LISTENER
+// Network Listener
 // =====================================
 
 modal.subscribeNetwork(() => {
@@ -993,9 +974,8 @@ modal.subscribeNetwork(() => {
 
 });
 
-
 // =====================================
-// RESTORE WALLET SESSION
+// Restore Wallet Session
 // =====================================
 
 async function restoreWalletSession() {
@@ -1052,9 +1032,8 @@ async function restoreWalletSession() {
 
 }
 
-
 // =====================================
-// INITIALIZE
+// Initialize
 // =====================================
 
 restoreWalletSession();

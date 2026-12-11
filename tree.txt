@@ -39,7 +39,8 @@
 ├── community-builders.html
 ├── community-lp.html
 ├── config
-│   └── app-config.json
+│   ├── app-config.json
+│   └── version.json
 ├── contact.html
 ├── core-test.html
 ├── crypto-donations.html
@@ -85,4 +86,4 @@
     ├── README.md
     └── web3-config.js
 
-16 directories, 70 files
+16 directories, 71 files

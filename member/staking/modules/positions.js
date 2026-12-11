@@ -8,34 +8,18 @@
  * ============================================================
  *
  * PURPOSE:
- * Retrieves, processes, caches, and summarizes user staking
- * positions from the deployed JosJis staking contract.
- *
- * RESPONSIBILITIES:
- * 1. Retrieve individual staking position details.
- * 2. Discover position IDs through Staked events.
- * 3. Persist discovered position IDs across page reloads.
- * 4. Scan blockchain blocks incrementally and concurrently.
- * 5. Limit concurrent RPC requests.
- * 6. Format staking position information.
- * 7. Filter active, withdrawable, claimable, and completed
- *    positions.
- * 8. Calculate user staking summaries.
+ * Retrieves, processes, caches, and summarizes staking positions.
  *
  * ARCHITECTURE:
+ * - Ethers.js source comes from central configuration.
  * - JosJis Core RPC Manager handles blockchain reads.
  * - Staking configuration provides contract settings and ABI.
  * - Helpers provide formatting and address validation.
- * - Ethers.js version comes from centralized dependencies.
- *
- * IMPORTANT:
- * This module performs read-only blockchain operations.
- * It does not create its own RPC provider or sign transactions.
  * ============================================================
  */
 
 // ============================================================
-// 1. CENTRALIZED DEPENDENCIES
+// 1. LOAD CENTRAL CONFIGURATION
 // ============================================================
 
 import {
@@ -43,35 +27,15 @@ import {
     getConfig
 } from "../../../config/config-loader.js";
 
-/**
- * Wait until the central configuration is available.
- */
 await configReady;
 
-/**
- * Retrieve the centralized application configuration.
- */
 const APP_CONFIG = getConfig();
-
-/**
- * Load Ethers.js from the centralized dependency source.
- */
-const ETHERS_SOURCE =
-    APP_CONFIG.dependencies?.ethers?.source;
-
-if (
-    typeof ETHERS_SOURCE !== "string" ||
-    !ETHERS_SOURCE.startsWith("https://")
-) {
-    throw new Error(
-        "Invalid Ethers.js dependency configuration."
-    );
-}
 
 const {
     Contract
-} = await import(ETHERS_SOURCE);
-
+} = await import(
+    APP_CONFIG.dependencies.ethers.source
+);
 
 // ============================================================
 // 2. STAKING CONFIGURATION
@@ -82,7 +46,6 @@ import {
     STAKING_ABI
 } from "./config.js";
 
-
 // ============================================================
 // 3. JOSJIS CORE
 // ============================================================
@@ -90,7 +53,6 @@ import {
 import {
     RPC
 } from "../../../assets/js/core/index.js";
-
 
 // ============================================================
 // 4. STAKING HELPERS
@@ -103,73 +65,44 @@ import {
     isValidAddress
 } from "./helpers.js";
 
-
 // ============================================================
 // 5. SCAN CONFIGURATION
 // ============================================================
 
-/**
- * Maximum number of blocks queried per event scan request.
- */
 const EVENT_SCAN_CHUNK_SIZE = Math.max(
     1,
     Number(CONFIG.logChunkSize) || 10000
 );
 
-/**
- * Default block where the staking contract was deployed.
- */
 const DEFAULT_FROM_BLOCK = Number(
     CONFIG.deploymentBlock
 );
 
-/**
- * Number of previous blocks included in incremental scans.
- */
 const EVENT_SCAN_OVERLAP = Math.max(
     0,
-    Number(CONFIG.eventScanOverlap) || 0
+    Number(CONFIG.eventScanOverlap) || 12
 );
 
-/**
- * Maximum concurrent event scan requests.
- */
 const EVENT_SCAN_CONCURRENCY = Math.max(
     1,
-    Number(CONFIG.eventScanConcurrency) || 1
+    Number(CONFIG.eventScanConcurrency) || 4
 );
 
-/**
- * Maximum concurrent position detail requests.
- */
 const POSITION_BATCH_SIZE = Math.max(
     1,
-    Number(CONFIG.positionBatchSize) || 1
+    Number(CONFIG.positionBatchSize) || 5
 );
 
-/**
- * Cache validity duration in milliseconds.
- */
 const CACHE_DURATION = Math.max(
     0,
-    Number(CONFIG.cacheDuration) || 0
+    Number(CONFIG.cacheDuration) || 15000
 );
 
-/**
- * Persistent cache identifier.
- */
-const CACHE_STORAGE_KEY = "josjis_staking_positions";
+const CACHE_STORAGE_KEY =
+    "josjis_staking_positions";
 
-/**
- * In-memory position ID cache.
- */
 const positionIdsCache = new Map();
-
-/**
- * Prevents duplicate scans for the same wallet.
- */
 const positionScanPromises = new Map();
-
 
 // ============================================================
 // 6. CACHE STORAGE
@@ -205,7 +138,6 @@ function readPersistentCache(cacheKey) {
         if (!raw) return null;
 
         const storage = JSON.parse(raw);
-
         const cached = storage[cacheKey];
 
         if (
@@ -260,13 +192,12 @@ function writePersistentCache(cacheKey, data) {
     }
 }
 
-
 // ============================================================
 // 7. ADDRESS VALIDATION
 // ============================================================
 
 /**
- * Validates an Ethereum-compatible wallet address.
+ * Validates an EVM wallet address.
  *
  * @param {string} address - Wallet address.
  */
@@ -275,7 +206,6 @@ function validateAddress(address) {
         throw new Error("Invalid wallet address.");
     }
 }
-
 
 // ============================================================
 // 8. STARTING BLOCK VALIDATION
@@ -299,7 +229,6 @@ function validateStartingBlock(fromBlock) {
 
     return startBlock;
 }
-
 
 // ============================================================
 // 9. POSITION ID VALIDATION
@@ -326,7 +255,6 @@ function validatePositionId(positionId) {
 
     return id;
 }
-
 
 // ============================================================
 // 10. READ POSITION DETAILS
@@ -361,7 +289,6 @@ export async function getPositionDetails(positionId) {
         rewardClaimed: position.rewardClaimed
     };
 }
-
 
 // ============================================================
 // 11. FORMAT POSITION
@@ -410,7 +337,6 @@ export function formatPosition(position) {
             position.reward > 0n
     };
 }
-
 
 // ============================================================
 // 12. EVENT SCANNING
@@ -533,7 +459,6 @@ async function scanPositionRange(
     }
 }
 
-
 // ============================================================
 // 13. GET USER POSITION IDS
 // ============================================================
@@ -599,22 +524,11 @@ export async function getUserPositionIds(
         let scanFromBlock = startBlock;
 
         if (cached) {
-            /*
-             * If the blockchain moves backwards, discard
-             * the old cache and perform a complete scan.
-             */
-
             if (latestBlock < cached.latestBlock) {
                 positionIds.clear();
-
                 scanFromBlock = startBlock;
 
             } else {
-                /*
-                 * Rescan the recent overlap to reduce
-                 * the risk of missing reorganized events.
-                 */
-
                 scanFromBlock = Math.max(
                     startBlock,
                     cached.latestBlock - EVENT_SCAN_OVERLAP + 1
@@ -672,7 +586,6 @@ export async function getUserPositionIds(
     }
 }
 
-
 // ============================================================
 // 14. LIMITED CONCURRENT EXECUTION
 // ============================================================
@@ -712,7 +625,6 @@ async function processInBatches(
     return results;
 }
 
-
 // ============================================================
 // 15. GET USER POSITIONS
 // ============================================================
@@ -749,7 +661,6 @@ export async function getUserPositions(
         .map(formatPosition);
 }
 
-
 // ============================================================
 // 16. GET ACTIVE POSITIONS
 // ============================================================
@@ -776,7 +687,6 @@ export async function getActivePositions(
     );
 }
 
-
 // ============================================================
 // 17. GET WITHDRAWABLE POSITIONS
 // ============================================================
@@ -801,7 +711,6 @@ export async function getWithdrawablePositions(
         position.canWithdraw
     );
 }
-
 
 // ============================================================
 // 18. GET CLAIMABLE POSITIONS
@@ -828,14 +737,12 @@ export async function getClaimablePositions(
     );
 }
 
-
 // ============================================================
 // 19. GET COMPLETED POSITIONS
 // ============================================================
 
 /**
- * Retrieves positions whose principal and reward
- * have both been completed.
+ * Retrieves positions whose principal and reward are completed.
  *
  * @param {string} walletAddress - Wallet address.
  * @param {number|string} fromBlock - Starting block.
@@ -855,7 +762,6 @@ export async function getCompletedPositions(
         position.rewardClaimed
     );
 }
-
 
 // ============================================================
 // 20. GET POSITION SUMMARY

@@ -346,6 +346,40 @@
     margin-top: 12px;
 }
 
+/* STAKING FEATURE */
+
+.home-staking-card {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 38px 28px;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(126, 65, 190, 0.22), transparent 65%),
+        linear-gradient(145deg, rgba(37, 27, 52, 0.96), rgba(18, 13, 29, 0.98));
+    border-color: rgba(189, 145, 255, 0.32);
+}
+
+.home-staking-icon {
+    font-size: 42px;
+    margin-bottom: 14px;
+}
+
+.home-staking-card h3 {
+    font-size: clamp(21px, 4vw, 27px);
+}
+
+.home-staking-card p {
+    max-width: 590px;
+    margin: 12px auto 18px;
+}
+
+.home-staking-note {
+    display: block;
+    color: #a99bb8;
+    font-size: 11px;
+    line-height: 1.7;
+    margin-top: 15px;
+}
+
 /* NOTICE */
 
 .home-notice {
@@ -418,6 +452,10 @@
     .home-contract-actions {
         flex-direction: column;
     }
+
+    .home-staking-card {
+        padding: 28px 20px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -431,7 +469,7 @@
 
 <body>
 
-<!-- SHARED HEADER LOADED FROM header.js -->
+<!-- Shared header loaded from header.js -->
 
 <!-- =====================================
      HERO
@@ -645,24 +683,24 @@
         <div class="home-grid">
 
             <div class="home-card">
-                <div class="home-card-icon">🔒</div>
-                <h3>Flexible Utility Staking</h3>
+                <div class="home-card-icon">🏆</div>
+                <h3>Membership NFTs</h3>
                 <p>
-                    A planned flexible staking system designed
-                    to connect JJS participation with ecosystem
-                    membership and utility benefits.
+                    Seven planned membership levels represented
+                    by digital NFT badges and future ecosystem
+                    participation features.
                 </p>
                 <span class="home-status">Planned</span>
             </div>
 
             <div class="home-card">
-                <div class="home-card-icon">🏆</div>
-                <h3>Membership NFTs</h3>
+                <div class="home-card-icon">⚙️</div>
+                <h3>Future Utility Features</h3>
                 <p>
-                    Seven planned membership levels represented
-                    by digital NFT badges and staking tiers.
+                    Exploring additional practical utilities
+                    and services for the JosJis ecosystem.
                 </p>
-                <span class="home-status">Planned</span>
+                <span class="home-status">In Development</span>
             </div>
 
         </div>
@@ -671,6 +709,50 @@
             <a href="utility.html" class="home-btn">
                 Explore Utilities →
             </a>
+        </div>
+
+    </section>
+
+    <!-- =====================================
+         JJS STAKING
+    ====================================== -->
+
+    <section class="home-section" id="jjs-staking">
+
+        <div class="home-heading">
+            <h2>JJS Staking</h2>
+            <p>Stake JJS and manage your staking positions</p>
+            <div class="home-heading-line"></div>
+        </div>
+
+        <div class="home-card home-center home-staking-card">
+
+            <div class="home-staking-icon">🔒</div>
+
+            <h3>Explore JosJis Staking</h3>
+
+            <span class="home-status">
+                EARLY ACCESS
+            </span>
+
+            <p>
+                Access the JosJis staking platform to stake
+                your JJS tokens, manage staking positions
+                and track your rewards.
+            </p>
+
+            <a
+                href="member/staking/"
+                class="home-btn"
+            >
+                Open JJS Staking →
+            </a>
+
+            <span class="home-staking-note">
+                Requires a compatible wallet connected to Polygon Mainnet.
+                Always review transaction details before confirming.
+            </span>
+
         </div>
 
     </section>
@@ -957,20 +1039,23 @@
 
 </main>
 
-<!-- PROJECT DISCLAIMER -->
+<!-- Project disclaimer -->
 
 <div class="home-disclaimer">
     This website does not promise profits or investment returns.
     Cryptocurrency participation involves risks.
 </div>
 
-<!-- SHARED FOOTER LOADED FROM footer.js -->
+<!-- Shared footer loaded from footer.js -->
 
 <!-- =====================================
      COPY CONTRACT SCRIPT
 ===================================== -->
 
 <script>
+/**
+ * Copy the official JJS token contract address.
+ */
 async function copyContract() {
     const contractElement = document.getElementById("contract");
     const messageElement = document.getElementById("copied");

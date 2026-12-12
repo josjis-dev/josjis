@@ -17,7 +17,7 @@
 │   └── js
 │       ├── README.md
 │       ├── components
-│       │   └── footer.js
+│       │   └── foooooter.js
 │       ├── components.js
 │       ├── core
 │       │   ├── contract-registry.js

@@ -1,4 +1,3 @@
-
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -8,27 +7,24 @@
  * ============================================================
  *
  * PURPOSE:
- * Provides a centralized interface for accessing and managing
- * wallet connection information through Reown AppKit.
+ * Provides centralized wallet access and session synchronization
+ * through the shared Reown AppKit instance.
  *
  * RESPONSIBILITIES:
- * - Retrieve the current wallet state and connected address.
- * - Retrieve the active blockchain chain ID.
- * - Check wallet connection and network status.
- * - Provide summarized wallet connection information.
+ * - Retrieve wallet state, address, and active chain ID.
+ * - Validate wallet connection and network status.
+ * - Provide summarized wallet session information.
  * - Open wallet connection and network selection modals.
- * - Subscribe to wallet, account, network, and provider changes.
- *
- * DEPENDENCIES:
- * - web3-config.js: Shared Reown AppKit modal instance.
- * - contract-registry.js: Centralized network configuration.
+ * - Subscribe to AppKit state, account, network, and provider changes.
+ * - Provide a unified wallet session subscription.
+ * - Manage subscription cleanup.
  *
  * ARCHITECTURE:
- * This module manages wallet connection state and AppKit subscriptions.
- * It does not create providers, manage signers, or execute transactions.
- *
- * Provider adaptation and transaction signing are handled
- * by the Transaction Manager.
+ * - Reuses the shared AppKit instance.
+ * - Does not create wallet providers or signers.
+ * - Does not execute blockchain transactions.
+ * - Transaction Manager handles provider and signer management.
+ * ============================================================
  */
 
 // ============================================================
@@ -118,7 +114,34 @@ function validateCallback(callback) {
 }
 
 // ============================================================
-// 5. GET WALLET STATE
+// 5. SUBSCRIPTION CLEANUP
+// ============================================================
+
+/**
+ * Creates a normalized unsubscribe function.
+ *
+ * @param {*} subscription - AppKit subscription result.
+ * @returns {Function} Cleanup function.
+ */
+function createUnsubscribe(subscription) {
+
+    if (typeof subscription === "function") {
+        return subscription;
+    }
+
+    if (
+        subscription &&
+        typeof subscription.unsubscribe === "function"
+    ) {
+        return () => subscription.unsubscribe();
+    }
+
+    return () => {};
+
+}
+
+// ============================================================
+// 6. GET WALLET STATE
 // ============================================================
 
 /**
@@ -133,7 +156,7 @@ export function getWalletState() {
 }
 
 // ============================================================
-// 6. GET CONNECTED ADDRESS
+// 7. GET CONNECTED ADDRESS
 // ============================================================
 
 /**
@@ -148,7 +171,7 @@ export function getAddress() {
 }
 
 // ============================================================
-// 7. GET ACTIVE CHAIN ID
+// 8. GET ACTIVE CHAIN ID
 // ============================================================
 
 /**
@@ -163,7 +186,7 @@ export function getChainId() {
 }
 
 // ============================================================
-// 8. CHECK WALLET CONNECTION
+// 9. CHECK WALLET CONNECTION
 // ============================================================
 
 /**
@@ -178,7 +201,7 @@ export function isConnected() {
 }
 
 // ============================================================
-// 9. CHECK POLYGON NETWORK
+// 10. CHECK POLYGON NETWORK
 // ============================================================
 
 /**
@@ -198,7 +221,7 @@ export function isPolygon() {
 }
 
 // ============================================================
-// 10. GET CONNECTION STATUS
+// 11. GET CONNECTION STATUS
 // ============================================================
 
 /**
@@ -247,7 +270,37 @@ export function getConnectionStatus() {
 }
 
 // ============================================================
-// 11. OPEN CONNECT MODAL
+// 12. GET WALLET SESSION SNAPSHOT
+// ============================================================
+
+/**
+ * Retrieves a unified snapshot of the current wallet session.
+ *
+ * The snapshot combines AppKit state and normalized connection
+ * information for application modules.
+ *
+ * @returns {object} Wallet session snapshot.
+ */
+export function getSessionSnapshot() {
+
+    const appKit = getAppKit();
+
+    const state = appKit.getState();
+
+    const status = getConnectionStatus();
+
+    return {
+
+        ...status,
+
+        state
+
+    };
+
+}
+
+// ============================================================
+// 13. OPEN CONNECT MODAL
 // ============================================================
 
 /**
@@ -257,14 +310,12 @@ export function getConnectionStatus() {
  */
 export function openConnectModal() {
 
-    const appKit = getAppKit();
-
-    return appKit.open();
+    return getAppKit().open();
 
 }
 
 // ============================================================
-// 12. OPEN NETWORK MODAL
+// 14. OPEN NETWORK MODAL
 // ============================================================
 
 /**
@@ -274,16 +325,14 @@ export function openConnectModal() {
  */
 export function openNetworkModal() {
 
-    const appKit = getAppKit();
-
-    return appKit.open({
+    return getAppKit().open({
         view: "Networks"
     });
 
 }
 
 // ============================================================
-// 13. SUBSCRIBE TO APPKIT STATE
+// 15. SUBSCRIBE TO APPKIT STATE
 // ============================================================
 
 /**
@@ -301,7 +350,7 @@ export function subscribeState(callback) {
 }
 
 // ============================================================
-// 14. SUBSCRIBE TO ACCOUNT CHANGES
+// 16. SUBSCRIBE TO ACCOUNT CHANGES
 // ============================================================
 
 /**
@@ -319,7 +368,7 @@ export function subscribeAccount(callback) {
 }
 
 // ============================================================
-// 15. SUBSCRIBE TO NETWORK CHANGES
+// 17. SUBSCRIBE TO NETWORK CHANGES
 // ============================================================
 
 /**
@@ -337,14 +386,11 @@ export function subscribeNetwork(callback) {
 }
 
 // ============================================================
-// 16. SUBSCRIBE TO PROVIDER CHANGES
+// 18. SUBSCRIBE TO PROVIDER CHANGES
 // ============================================================
 
 /**
  * Subscribes to AppKit wallet provider changes.
- *
- * The callback receives the available provider collection,
- * which may contain an EVM provider under the eip155 namespace.
  *
  * Provider adaptation and signer management remain the
  * responsibility of the Transaction Manager.
@@ -361,14 +407,184 @@ export function subscribeProviders(callback) {
 }
 
 // ============================================================
-// 17. GET WALLET INFORMATION
+// 19. SUBSCRIBE TO UNIFIED WALLET SESSION
+// ============================================================
+
+/**
+ * Subscribes to wallet session changes from AppKit.
+ *
+ * All registered AppKit events are forwarded through one callback.
+ * Each notification includes a fresh session snapshot and event type.
+ *
+ * @param {Function} callback - Session change callback.
+ * @param {object} options - Subscription options.
+ * @param {boolean} options.emitCurrent - Emit the initial snapshot.
+ * @returns {Function} Unsubscribe function.
+ */
+export function subscribeSession(
+    callback,
+    options = {}
+) {
+
+    validateCallback(callback);
+
+    const appKit = getAppKit();
+
+    const emitCurrent =
+        options.emitCurrent !== false;
+
+    const cleanups = [];
+
+    let active = true;
+
+    /**
+     * Sends the latest session snapshot to the subscriber.
+     *
+     * @param {string} eventType - Source of the update.
+     */
+    function notify(eventType) {
+
+        if (!active) {
+            return;
+        }
+
+        try {
+
+            const snapshot = getSessionSnapshot();
+
+            callback(snapshot, {
+                type: eventType,
+                timestamp: Date.now()
+            });
+
+        } catch (error) {
+
+            console.error(
+                "[JosJis Wallet] Session notification failed:",
+                error
+            );
+
+        }
+
+    }
+
+    /**
+     * Registers an AppKit subscription.
+     *
+     * @param {string} methodName - AppKit subscription method.
+     * @param {string} eventType - Event identifier.
+     */
+    function registerSubscription(
+        methodName,
+        eventType
+    ) {
+
+        const subscribe = appKit[methodName];
+
+        if (typeof subscribe !== "function") {
+            return;
+        }
+
+        const subscription = subscribe.call(
+            appKit,
+            () => notify(eventType)
+        );
+
+        cleanups.push(
+            createUnsubscribe(subscription)
+        );
+
+    }
+
+    try {
+
+        registerSubscription(
+            "subscribeState",
+            "state"
+        );
+
+        registerSubscription(
+            "subscribeAccount",
+            "account"
+        );
+
+        registerSubscription(
+            "subscribeNetwork",
+            "network"
+        );
+
+        registerSubscription(
+            "subscribeProviders",
+            "provider"
+        );
+
+        if (emitCurrent) {
+            notify("initial");
+        }
+
+    } catch (error) {
+
+        active = false;
+
+        cleanups.forEach(unsubscribe => {
+
+            try {
+                unsubscribe();
+            } catch (cleanupError) {
+                console.warn(
+                    "[JosJis Wallet] Subscription cleanup failed:",
+                    cleanupError
+                );
+            }
+
+        });
+
+        throw error;
+
+    }
+
+    /**
+     * Stops all AppKit subscriptions created by this function.
+     *
+     * @returns {void}
+     */
+    return function unsubscribeSession() {
+
+        if (!active) {
+            return;
+        }
+
+        active = false;
+
+        cleanups.forEach(unsubscribe => {
+
+            try {
+
+                unsubscribe();
+
+            } catch (error) {
+
+                console.warn(
+                    "[JosJis Wallet] Subscription cleanup failed:",
+                    error
+                );
+
+            }
+
+        });
+
+        cleanups.length = 0;
+
+    };
+
+}
+
+// ============================================================
+// 20. GET WALLET INFORMATION
 // ============================================================
 
 /**
  * Retrieves summarized wallet information.
- *
- * Includes connection status and a shortened wallet address
- * suitable for displaying in the user interface.
  *
  * @returns {object} Wallet information.
  */
@@ -389,7 +605,7 @@ export function getWalletInfo() {
 }
 
 // ============================================================
-// 18. EXPORT SHARED APPKIT INSTANCE
+// 21. EXPORT SHARED APPKIT INSTANCE
 // ============================================================
 
 /**

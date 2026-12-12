@@ -41,10 +41,8 @@ import {
     getConfig
 } from "../../../config/config-loader.js";
 
-// Wait until the central configuration is loaded.
 await configReady;
 
-// Retrieve the application configuration.
 const APP_CONFIG = getConfig();
 
 
@@ -52,12 +50,6 @@ const APP_CONFIG = getConfig();
 // 2. EXTERNAL DEPENDENCIES
 // ============================================================
 
-/**
- * Load Ethers.js using the centralized dependency source.
- *
- * The version is controlled through:
- * config/app-config.json
- */
 const ETHERS_SOURCE = APP_CONFIG.dependencies?.ethers?.source;
 
 if (
@@ -82,8 +74,17 @@ const {
 const NETWORK_CONFIG = APP_CONFIG.network;
 const RPC_CONFIG_DATA = APP_CONFIG.rpc;
 
-const CHAIN_ID = Number(NETWORK_CONFIG.chainId);
+if (
+    !NETWORK_CONFIG ||
+    !RPC_CONFIG_DATA ||
+    !Array.isArray(RPC_CONFIG_DATA.endpoints)
+) {
+    throw new Error(
+        "Invalid network or RPC configuration in app-config.json."
+    );
+}
 
+const CHAIN_ID = Number(NETWORK_CONFIG.chainId);
 const RPC_TIMEOUT = Number(RPC_CONFIG_DATA.timeout);
 
 if (!Number.isInteger(CHAIN_ID) || CHAIN_ID <= 0) {
@@ -107,7 +108,7 @@ if (
 // ============================================================
 
 /**
- * Load enabled RPC endpoints from the central configuration.
+ * Loads enabled RPC endpoints from the central configuration.
  *
  * Endpoint order determines failover priority.
  */
@@ -132,11 +133,8 @@ const RPC_ENDPOINTS = Object.freeze(
             }
 
             return Object.freeze({
-
                 name: endpoint.name,
-
                 url: endpoint.url
-
             });
 
         })
@@ -157,11 +155,8 @@ if (RPC_ENDPOINTS.length === 0) {
 /**
  * Creates one shared provider for each configured endpoint.
  *
- * FetchRequest.timeout applies timeout protection to the
- * underlying HTTP transport.
- *
+ * FetchRequest.timeout protects the underlying HTTP transport.
  * staticNetwork avoids unnecessary network detection requests.
- * Actual network identity is checked using eth_chainId.
  */
 const providers = RPC_ENDPOINTS.map(endpoint => {
 
@@ -178,13 +173,9 @@ const providers = RPC_ENDPOINTS.map(endpoint => {
     );
 
     return {
-
         name: endpoint.name,
-
         url: endpoint.url,
-
         provider
-
     };
 
 });
@@ -210,8 +201,12 @@ let latestProviderUpdateRequestId = 0;
 /**
  * Applies a maximum execution time to an asynchronous operation.
  *
- * The underlying transport timeout is also configured separately
+ * The underlying HTTP transport has its own timeout configured
  * through FetchRequest.
+ *
+ * IMPORTANT:
+ * Promise.race does not cancel an already-running operation.
+ * FetchRequest.timeout remains responsible for transport timeout.
  *
  * @param {Promise} promise - Operation to execute.
  * @param {number} timeout - Maximum duration in milliseconds.
@@ -241,11 +236,8 @@ function withTimeout(
     });
 
     return Promise.race([
-
         Promise.resolve(promise),
-
         timeoutPromise
-
     ]).finally(() => {
 
         clearTimeout(timer);
@@ -260,19 +252,86 @@ function withTimeout(
 // ============================================================
 
 /**
- * Determines whether an error is likely caused by an RPC failure.
+ * Extracts nested error information from Ethers.js errors.
+ *
+ * Ethers may wrap HTTP and JSON-RPC errors inside:
+ * - error.error
+ * - error.info.error
+ * - error.cause
+ * - error.response
+ *
+ * @param {Error} error - Original error.
+ * @returns {Array<object>} Extracted error objects.
+ */
+function getErrorDetails(error) {
+
+    const details = [];
+
+    const queue = [error];
+
+    const visited = new Set();
+
+    while (
+        queue.length > 0 &&
+        details.length < 12
+    ) {
+
+        const current = queue.shift();
+
+        if (
+            !current ||
+            typeof current !== "object" ||
+            visited.has(current)
+        ) {
+            continue;
+        }
+
+        visited.add(current);
+
+        details.push(current);
+
+        if (current.error) {
+            queue.push(current.error);
+        }
+
+        if (current.info?.error) {
+            queue.push(current.info.error);
+        }
+
+        if (current.cause) {
+            queue.push(current.cause);
+        }
+
+        if (current.response) {
+            queue.push(current.response);
+        }
+
+    }
+
+    return details;
+
+}
+
+
+/**
+ * Determines whether an error is caused by an RPC failure.
  *
  * Contract reverts, invalid arguments, and application errors
- * should not trigger unnecessary endpoint retries.
+ * are not retried unnecessarily.
+ *
+ * HTTP transport failures and temporary server errors can
+ * trigger automatic endpoint failover.
  *
  * @param {Error} error - Error returned by an RPC operation.
- * @returns {boolean} True when retrying another endpoint is useful.
+ * @returns {boolean} True when another endpoint should be tried.
  */
 function isRetryableRpcError(error) {
 
-    if (!error) return false;
+    if (!error) {
+        return false;
+    }
 
-    const code = error.code;
+    const details = getErrorDetails(error);
 
     const nonRetryableCodes = new Set([
 
@@ -291,10 +350,6 @@ function isRetryableRpcError(error) {
 
     ]);
 
-    if (nonRetryableCodes.has(code)) {
-        return false;
-    }
-
     const retryableCodes = new Set([
 
         "NETWORK_ERROR",
@@ -310,15 +365,61 @@ function isRetryableRpcError(error) {
 
     ]);
 
-    if (retryableCodes.has(code)) {
+    // Contract and application errors must not trigger failover.
+    if (
+        details.some(item =>
+            nonRetryableCodes.has(item.code)
+        )
+    ) {
+        return false;
+    }
+
+    // Recognized network and transport errors can trigger failover.
+    if (
+        details.some(item =>
+            retryableCodes.has(item.code)
+        )
+    ) {
         return true;
     }
 
-    const message = String(
-        error.shortMessage ||
-        error.message ||
-        ""
-    ).toLowerCase();
+    // Detect HTTP response status codes.
+    const retryableHttpStatuses = new Set([
+        408,
+        425,
+        429,
+        500,
+        502,
+        503,
+        504
+    ]);
+
+    if (
+        details.some(item =>
+            retryableHttpStatuses.has(
+                Number(item.status ?? item.statusCode)
+            )
+        )
+    ) {
+        return true;
+    }
+
+    // Inspect error messages from the original and nested errors.
+    const combinedMessage = details
+        .map(item => {
+
+            return [
+                item.shortMessage,
+                item.message,
+                item.reason,
+                item.statusText
+            ]
+                .filter(Boolean)
+                .join(" ");
+
+        })
+        .join(" ")
+        .toLowerCase();
 
     const retryableMessages = [
 
@@ -341,15 +442,24 @@ function isRetryableRpcError(error) {
         "bad gateway",
         "internal server error",
         "temporarily unavailable",
-        "503",
-        "502",
-        "504",
-        "429"
+        "http 408",
+        "http 425",
+        "http 429",
+        "http 500",
+        "http 502",
+        "http 503",
+        "http 504",
+        "status code 408",
+        "status code 429",
+        "status code 500",
+        "status code 502",
+        "status code 503",
+        "status code 504"
 
     ];
 
     return retryableMessages.some(pattern =>
-        message.includes(pattern)
+        combinedMessage.includes(pattern)
     );
 
 }
@@ -385,13 +495,9 @@ export function getActiveRPC() {
     const endpoint = providers[activeProviderIndex];
 
     return {
-
         name: endpoint.name,
-
         url: endpoint.url,
-
         index: activeProviderIndex
-
     };
 
 }
@@ -411,9 +517,7 @@ export function getRPCList() {
     return providers.map((endpoint, index) => ({
 
         name: endpoint.name,
-
         url: endpoint.url,
-
         active: index === activeProviderIndex
 
     }));
@@ -428,24 +532,25 @@ export function getRPCList() {
 /**
  * Changes the active RPC provider.
  *
- * Request identifiers prevent an older concurrent request
+ * Request identifiers prevent older concurrent requests
  * from overwriting a newer successful provider selection.
  *
  * @param {number} index - Target provider index.
  * @param {number|null} requestId - Optional request identifier.
  */
-function setActiveProvider(index, requestId = null) {
+function setActiveProvider(
+    index,
+    requestId = null
+) {
 
     if (
         !Number.isInteger(index) ||
         index < 0 ||
         index >= providers.length
     ) {
-
         throw new Error(
             "Invalid RPC provider index."
         );
-
     }
 
     if (
@@ -482,7 +587,6 @@ function setActiveProvider(index, requestId = null) {
  * Checks whether an RPC endpoint is operational.
  *
  * The actual remote chain ID is retrieved using eth_chainId.
- * This avoids relying only on the provider's static network.
  *
  * @param {number} index - Provider index.
  * @returns {Promise<boolean>} Endpoint health status.
@@ -647,9 +751,10 @@ export async function getHealthyProvider() {
 /**
  * Executes a read operation using available RPC endpoints.
  *
- * Each endpoint receives an independent timeout.
+ * Each endpoint receives an independent operation timeout.
  *
- * Non-retryable errors are immediately propagated.
+ * Retryable transport and server errors trigger failover.
+ * Contract and application errors are immediately propagated.
  *
  * @param {Function} callback - Operation receiving an RPC provider.
  * @returns {Promise<*>} Operation result.
@@ -708,10 +813,12 @@ export async function rpcRequest(callback) {
             );
 
             if (!isRetryableRpcError(error)) {
-
                 throw error;
-
             }
+
+            console.warn(
+                `[JosJis RPC] Retrying with another endpoint...`
+            );
 
         }
 
@@ -776,6 +883,7 @@ export const RPC_CONFIG = Object.freeze({
 
     totalEndpoints: providers.length,
 
-    ethersVersion: APP_CONFIG.dependencies.ethers.version
+    ethersVersion:
+        APP_CONFIG.dependencies?.ethers?.version ?? "unknown"
 
 });

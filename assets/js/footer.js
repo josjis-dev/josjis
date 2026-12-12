@@ -1,4 +1,3 @@
-
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -18,35 +17,54 @@
  * 5. Insert the footer into the document.
  *
  * ARCHITECTURE:
- * - Uses the centralized application configuration.
- * - Retrieves the JJS contract address from app-config.js.
+ * - Uses the JosJis Core Contract Registry.
+ * - Retrieves the JJS contract address from CONTRACTS.
+ * - Retrieves the blockchain explorer URL from NETWORK.
  * - Keeps footer content in one reusable component.
  *
  * IMPORTANT:
  * - Do not hardcode contract addresses in this file.
- * - Update official contract information through app-config.js.
+ * - Update official contract information through the
+ *   centralized application configuration.
  * - Keep external links secure with noopener and noreferrer.
+ *
+ * DEPENDENCIES:
+ * - assets/js/core/contract-registry.js
+ *
+ * ============================================================
  */
+
+import {
+    CONTRACTS,
+    NETWORK
+} from "./core/contract-registry.js";
 
 // ============================================================
 // 1. INITIALIZE FOOTER
 // ============================================================
 
 /**
- * Loads the centralized configuration and inserts the footer.
+ * Loads centralized contract and network information
+ * and inserts the shared footer into the document.
  */
 async function initializeFooter() {
     try {
-        // Load the centralized application configuration.
-        const { CONTRACT_ADDRESSES } = await import(
-            "./config/app-config.js"
-        );
-
         // Retrieve the official JJS token contract address.
-        const jjsContractAddress = CONTRACT_ADDRESSES.JJS_TOKEN;
+        const jjsContractAddress = CONTRACTS.JJS?.address;
+
+        // Retrieve the blockchain explorer base URL.
+        const explorerUrl = NETWORK.EXPLORER;
 
         if (!jjsContractAddress) {
-            throw new Error("JJS token contract address is missing.");
+            throw new Error(
+                "JJS token contract address is missing."
+            );
+        }
+
+        if (!explorerUrl) {
+            throw new Error(
+                "Blockchain explorer URL is missing."
+            );
         }
 
         // Build the shared footer HTML.
@@ -145,12 +163,12 @@ async function initializeFooter() {
                     <h4>Official JJS Contract</h4>
 
                     <p>
-                        Network: Polygon
+                        Network: ${NETWORK.NAME}
                     </p>
 
                     <div class="contract-address">
                         <a
-                            href="https://polygonscan.com/token/${jjsContractAddress}"
+                            href="${explorerUrl}/token/${jjsContractAddress}"
                             target="_blank"
                             rel="noopener noreferrer">
                             ${jjsContractAddress}
@@ -197,7 +215,7 @@ async function initializeFooter() {
 // ============================================================
 
 /**
- * Initialize the footer after the document is ready.
+ * Initializes the footer after the document is ready.
  */
 if (document.readyState === "loading") {
     document.addEventListener(

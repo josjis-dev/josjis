@@ -5,41 +5,39 @@
  * MODULE: CENTRAL CONFIGURATION LOADER
  * FILE: config/config-loader.js
  * NETWORK: Polygon Mainnet
- * VERSION: 1.1.1
  * ============================================================
  *
  * PURPOSE:
  * Loads, validates, and provides centralized JosJis configuration.
  *
  * RESPONSIBILITIES:
- * 1. Load app-config.json and version.json.
- * 2. Validate core configuration compatibility.
- * 3. Remove documentation-only properties.
- * 4. Cache valid configuration for a maximum of 24 hours.
- * 5. Protect configuration loading against concurrent requests.
- * 6. Provide an immutable configuration API.
+ * 1. Load app-config.json.
+ * 2. Load version.json.
+ * 3. Validate configuration structure and compatibility.
+ * 4. Remove documentation-only properties.
+ * 5. Cache the latest valid configuration in memory.
+ * 6. Provide a consistent configuration API for application modules.
  *
- * COMPATIBILITY:
- * Preserves the public exports and the core validation behavior
- * of loader version 1.0.0. Optional module settings are not
- * subjected to strict validation during global initialization.
+ * USAGE:
+ * import {
+ *   loadConfig,
+ *   getConfig,
+ *   getConfigVersion
+ * } from "../../../config/config-loader.js";
  * ============================================================
  */
 
 const CONFIG_URL = new URL("./app-config.json", import.meta.url);
 const VERSION_URL = new URL("./version.json", import.meta.url);
 
-const CONFIG_LOADER_VERSION = "1.1.1";
+const CONFIG_LOADER_VERSION = "1.0.0";
 
 const CACHE_KEY = "josjis_central_config_v1";
-const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT = 10000;
-const MAX_FUTURE_CACHE_SKEW = 5 * 60 * 1000;
 
 let currentConfig = null;
 let currentVersion = null;
 let loadingPromise = null;
-let loadSequence = 0;
 
 /**
  * Remove documentation-only properties recursively.
@@ -91,57 +89,48 @@ function deepFreeze(value) {
 }
 
 /**
- * Compare semantic version strings.
- *
- * Returns:
- * -1 when version A is lower.
- *  0 when versions are equal.
- *  1 when version A is higher.
+ * Fetch and parse a JSON file with a timeout.
  */
-function compareVersions(versionA, versionB) {
-    const parse = (version) => {
-        if (
-            typeof version !== "string" ||
-            !/^\d+\.\d+\.\d+$/.test(version)
-        ) {
-            throw new Error("Invalid semantic version.");
+async function fetchJSON(url) {
+    const controller = new AbortController();
+
+    const timeoutId = setTimeout(
+        () => controller.abort(),
+        FETCH_TIMEOUT
+    );
+
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            cache: "no-cache",
+            headers: {
+                Accept: "application/json"
+            },
+            signal: controller.signal
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                `Failed to load ${url.pathname}: HTTP ${response.status}`
+            );
         }
 
-        return version.split(".").map(Number);
-    };
+        return await response.json();
 
-    const a = parse(versionA);
-    const b = parse(versionB);
-
-    for (let index = 0; index < 3; index++) {
-        if (a[index] > b[index]) return 1;
-        if (a[index] < b[index]) return -1;
+    } finally {
+        clearTimeout(timeoutId);
     }
-
-    return 0;
 }
 
 /**
- * Validate only the core configuration required by the
- * application-wide initialization process.
- *
- * Module-specific settings remain available to their own
- * modules without introducing new global startup failures.
+ * Validate the central configuration.
  */
 function validateConfig(config, version) {
-    if (
-        !config ||
-        typeof config !== "object" ||
-        Array.isArray(config)
-    ) {
+    if (!config || typeof config !== "object") {
         throw new Error("Invalid application configuration.");
     }
 
-    if (
-        !version ||
-        typeof version !== "object" ||
-        Array.isArray(version)
-    ) {
+    if (!version || typeof version !== "object") {
         throw new Error("Invalid configuration version.");
     }
 
@@ -155,17 +144,9 @@ function validateConfig(config, version) {
     }
 
     if (
-        !Number.isInteger(config.schemaVersion) ||
         config.schemaVersion !== version.schemaVersion
     ) {
         throw new Error("Configuration schema version mismatch.");
-    }
-
-    if (
-        typeof config.configVersion !== "string" ||
-        config.configVersion !== version.configVersion
-    ) {
-        throw new Error("Configuration version mismatch.");
     }
 
     if (
@@ -203,46 +184,34 @@ function validateConfig(config, version) {
 }
 
 /**
- * Fetch and parse a JSON file with a timeout.
+ * Compare semantic version strings.
+ *
+ * Returns:
+ * -1 when version A is lower.
+ *  0 when versions are equal.
+ *  1 when version A is higher.
  */
-async function fetchJSON(url) {
-    const controller = new AbortController();
-
-    const timeoutId = setTimeout(
-        () => controller.abort(),
-        FETCH_TIMEOUT
-    );
-
-    try {
-        const response = await fetch(url, {
-            method: "GET",
-            cache: "no-cache",
-            headers: {
-                Accept: "application/json"
-            },
-            signal: controller.signal
-        });
-
-        if (!response.ok) {
-            throw new Error(
-                `Failed to load ${url.pathname}: HTTP ${response.status}`
-            );
+function compareVersions(versionA, versionB) {
+    const parse = (version) => {
+        if (
+            typeof version !== "string" ||
+            !/^\d+\.\d+\.\d+$/.test(version)
+        ) {
+            throw new Error("Invalid semantic version.");
         }
 
-        return await response.json();
+        return version.split(".").map(Number);
+    };
 
-    } catch (error) {
-        if (error?.name === "AbortError") {
-            throw new Error(
-                `Configuration request timed out: ${url.pathname}`
-            );
-        }
+    const a = parse(versionA);
+    const b = parse(versionB);
 
-        throw error;
-
-    } finally {
-        clearTimeout(timeoutId);
+    for (let index = 0; index < 3; index++) {
+        if (a[index] > b[index]) return 1;
+        if (a[index] < b[index]) return -1;
     }
+
+    return 0;
 }
 
 /**
@@ -274,8 +243,6 @@ function saveLocalCache(config, version) {
 
 /**
  * Load the last valid configuration from local storage.
- *
- * Expired or invalid cache entries are rejected.
  */
 function loadLocalCache() {
     try {
@@ -287,27 +254,8 @@ function loadLocalCache() {
 
         const parsed = JSON.parse(cached);
 
-        if (
-            !parsed ||
-            !parsed.config ||
-            !parsed.version
-        ) {
+        if (!parsed.config || !parsed.version) {
             return null;
-        }
-
-        if (Number.isFinite(parsed.savedAt)) {
-            const cacheAge = Date.now() - parsed.savedAt;
-
-            if (
-                cacheAge < -MAX_FUTURE_CACHE_SKEW ||
-                cacheAge > CACHE_MAX_AGE
-            ) {
-                console.warn(
-                    "[JosJis Config] Cached configuration has expired."
-                );
-
-                return null;
-            }
         }
 
         validateConfig(parsed.config, parsed.version);
@@ -327,26 +275,19 @@ function loadLocalCache() {
 /**
  * Load configuration files from the server.
  *
- * Remote configuration has priority.
- * A valid local cache is used only when remote loading fails.
- *
- * Concurrent requests are deduplicated.
- * Force refresh starts a new loading sequence.
+ * If loading fails, the loader attempts to use
+ * the last valid local configuration.
  */
 export async function loadConfig(options = {}) {
-    const forceRefresh = options?.forceRefresh === true;
-
-    if (currentConfig && !forceRefresh) {
+    if (currentConfig && !options.forceRefresh) {
         return currentConfig;
     }
 
-    if (loadingPromise && !forceRefresh) {
+    if (loadingPromise && !options.forceRefresh) {
         return loadingPromise;
     }
 
-    const requestId = ++loadSequence;
-
-    const requestPromise = (async () => {
+    loadingPromise = (async () => {
         try {
             const [rawConfig, rawVersion] = await Promise.all([
                 fetchJSON(CONFIG_URL),
@@ -359,21 +300,8 @@ export async function loadConfig(options = {}) {
                 rawConfig
             );
 
-            const cleanVersion = removeDocumentationProperties(
-                rawVersion
-            );
-
-            const frozenConfig = deepFreeze(cleanConfig);
-            const frozenVersion = deepFreeze(cleanVersion);
-
-            if (requestId !== loadSequence) {
-                throw new Error(
-                    "Configuration loading was superseded by a newer request."
-                );
-            }
-
-            currentConfig = frozenConfig;
-            currentVersion = frozenVersion;
+            currentConfig = deepFreeze(cleanConfig);
+            currentVersion = deepFreeze({ ...rawVersion });
 
             saveLocalCache(currentConfig, currentVersion);
 
@@ -384,33 +312,16 @@ export async function loadConfig(options = {}) {
             return currentConfig;
 
         } catch (error) {
-            if (requestId !== loadSequence) {
-                throw error;
-            }
-
             console.error(
                 "[JosJis Config] Remote configuration failed:",
                 error
             );
 
-            if (currentConfig && currentVersion) {
-                console.warn(
-                    "[JosJis Config] Keeping the previous valid in-memory configuration."
-                );
-
-                return currentConfig;
-            }
-
             const cached = loadLocalCache();
 
             if (cached) {
-                currentConfig = deepFreeze(
-                    removeDocumentationProperties(cached.config)
-                );
-
-                currentVersion = deepFreeze(
-                    removeDocumentationProperties(cached.version)
-                );
+                currentConfig = deepFreeze(cached.config);
+                currentVersion = deepFreeze(cached.version);
 
                 console.warn(
                     "[JosJis Config] Using last valid local configuration."
@@ -424,15 +335,11 @@ export async function loadConfig(options = {}) {
             );
 
         } finally {
-            if (requestId === loadSequence) {
-                loadingPromise = null;
-            }
+            loadingPromise = null;
         }
     })();
 
-    loadingPromise = requestPromise;
-
-    return requestPromise;
+    return loadingPromise;
 }
 
 /**
@@ -501,14 +408,11 @@ export function getConfigValue(path, fallback = undefined) {
 }
 
 /**
- * Clear the in-memory configuration and invalidate
- * any currently running loading operation.
+ * Clear the in-memory configuration.
  *
  * The next loadConfig() call will fetch fresh files.
  */
 export function clearConfigMemory() {
-    loadSequence++;
-
     currentConfig = null;
     currentVersion = null;
     loadingPromise = null;

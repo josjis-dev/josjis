@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -484,8 +483,42 @@
 
 <script type="module">
 
+// =====================================
+// Central Configuration
+// =====================================
+
+import {
+    configReady,
+    getConfig
+} from "./config/config-loader.js";
+
 import { modal } from "./web3/web3-config.js";
 import { Token } from "./assets/js/core/index.js";
+
+// Wait for the central configuration to finish loading.
+await configReady;
+
+const APP_CONFIG = getConfig();
+
+// Use centralized network and refresh settings.
+const POLYGON_CHAIN_ID = Number(
+    APP_CONFIG.network.chainId
+);
+
+const AUTO_REFRESH_INTERVAL = Number(
+    APP_CONFIG.staking.autoRefresh
+);
+
+if (
+    !Number.isSafeInteger(POLYGON_CHAIN_ID) ||
+    POLYGON_CHAIN_ID <= 0 ||
+    !Number.isFinite(AUTO_REFRESH_INTERVAL) ||
+    AUTO_REFRESH_INTERVAL <= 0
+) {
+    throw new Error(
+        "Invalid Member Area configuration."
+    );
+}
 
 // =====================================
 // Elements
@@ -514,13 +547,6 @@ const membershipElement =
 
 const membershipNote =
     document.getElementById("memberMembershipNote");
-
-// =====================================
-// Configuration
-// =====================================
-
-const POLYGON_CHAIN_ID = 137;
-const AUTO_REFRESH_INTERVAL = 15000;
 
 // =====================================
 // State

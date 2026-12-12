@@ -1,4 +1,3 @@
-
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -14,6 +13,7 @@
  * - Validate wallet connection and network.
  * - Detect and adapt EIP-1193 wallet providers.
  * - Manage BrowserProvider and wallet signer instances.
+ * - Invalidate cached sessions when wallet state changes.
  * - Verify signer identity against the active AppKit account.
  * - Execute ERC20 and native POL transfers.
  * - Execute ERC20 approval transactions.
@@ -143,7 +143,155 @@ const ADAPTER_MARKER = Symbol.for(
 );
 
 // ============================================================
-// 8. WALLET VALIDATION
+// 8. PROVIDER SESSION INVALIDATION
+// ============================================================
+
+/**
+ * Invalidates cached ethers wallet instances.
+ *
+ * The active provider is preserved.
+ * A new signer will be created when needed.
+ */
+function invalidateSignerSession() {
+
+    browserProvider = null;
+
+    walletSigner = null;
+
+    signerAddress = null;
+
+}
+
+/**
+ * Removes an event listener from an EIP-1193 provider.
+ *
+ * @param {object} provider - Original wallet provider.
+ * @param {string} event - Event name.
+ * @param {Function} listener - Event callback.
+ */
+function removeProviderListener(
+    provider,
+    event,
+    listener
+) {
+
+    if (!provider) {
+        return;
+    }
+
+    if (
+        typeof provider.removeListener === "function"
+    ) {
+
+        provider.removeListener(
+            event,
+            listener
+        );
+
+    } else if (
+        typeof provider.off === "function"
+    ) {
+
+        provider.off(
+            event,
+            listener
+        );
+
+    }
+
+}
+
+/**
+ * Handles wallet account changes.
+ *
+ * Cached signer instances must not survive an account change.
+ */
+function handleAccountsChanged() {
+
+    invalidateSignerSession();
+
+}
+
+/**
+ * Handles wallet network changes.
+ *
+ * The next transaction request must validate the new network.
+ */
+function handleChainChanged() {
+
+    invalidateSignerSession();
+
+}
+
+/**
+ * Handles wallet provider disconnection.
+ */
+function handleProviderDisconnect() {
+
+    clearWalletSession();
+
+}
+
+/**
+ * Registers provider lifecycle listeners.
+ *
+ * @param {object} provider - Original wallet provider.
+ */
+function attachProviderListeners(provider) {
+
+    if (
+        !provider ||
+        typeof provider.on !== "function"
+    ) {
+        return;
+    }
+
+    provider.on(
+        "accountsChanged",
+        handleAccountsChanged
+    );
+
+    provider.on(
+        "chainChanged",
+        handleChainChanged
+    );
+
+    provider.on(
+        "disconnect",
+        handleProviderDisconnect
+    );
+
+}
+
+/**
+ * Removes provider lifecycle listeners.
+ *
+ * @param {object} provider - Original wallet provider.
+ */
+function detachProviderListeners(provider) {
+
+    removeProviderListener(
+        provider,
+        "accountsChanged",
+        handleAccountsChanged
+    );
+
+    removeProviderListener(
+        provider,
+        "chainChanged",
+        handleChainChanged
+    );
+
+    removeProviderListener(
+        provider,
+        "disconnect",
+        handleProviderDisconnect
+    );
+
+}
+
+// ============================================================
+// 9. WALLET VALIDATION
 // ============================================================
 
 /**
@@ -159,10 +307,14 @@ function validateWallet() {
         throw new Error("Wallet is not connected.");
     }
 
-    if (Number(getChainId()) !== NETWORK.CHAIN_ID) {
+    if (
+        Number(getChainId()) !== NETWORK.CHAIN_ID
+    ) {
+
         throw new Error(
             "Please switch to Polygon Mainnet."
         );
+
     }
 
     return address;
@@ -170,7 +322,7 @@ function validateWallet() {
 }
 
 // ============================================================
-// 9. ADDRESS VALIDATION
+// 10. ADDRESS VALIDATION
 // ============================================================
 
 /**
@@ -207,7 +359,7 @@ function validateAddress(address) {
 }
 
 // ============================================================
-// 10. PROVIDER DETECTION
+// 11. PROVIDER DETECTION
 // ============================================================
 
 /**
@@ -227,7 +379,7 @@ function isUniversalProvider(provider) {
 }
 
 // ============================================================
-// 11. CREATE PROVIDER ADAPTER
+// 12. CREATE PROVIDER ADAPTER
 // ============================================================
 
 /**
@@ -285,10 +437,12 @@ function createProviderAdapter(provider) {
             }
 
             if (universal) {
+
                 return provider.request(
                     args,
                     POLYGON_CAIP2
                 );
+
             }
 
             return provider.request(args);
@@ -319,17 +473,11 @@ function createProviderAdapter(provider) {
          */
         removeListener(event, listener) {
 
-            if (
-                typeof provider.removeListener === "function"
-            ) {
-
-                provider.removeListener(event, listener);
-
-            } else {
-
-                provider.off?.(event, listener);
-
-            }
+            removeProviderListener(
+                provider,
+                event,
+                listener
+            );
 
             return adapter;
 
@@ -344,18 +492,11 @@ function createProviderAdapter(provider) {
          */
         off(event, listener) {
 
-            if (typeof provider.off === "function") {
-
-                provider.off(event, listener);
-
-            } else {
-
-                provider.removeListener?.(
-                    event,
-                    listener
-                );
-
-            }
+            removeProviderListener(
+                provider,
+                event,
+                listener
+            );
 
             return adapter;
 
@@ -363,20 +504,24 @@ function createProviderAdapter(provider) {
 
     };
 
-    adapterCache.set(provider, adapter);
+    adapterCache.set(
+        provider,
+        adapter
+    );
 
     return adapter;
 
 }
 
 // ============================================================
-// 12. SET WALLET PROVIDER
+// 13. SET WALLET PROVIDER
 // ============================================================
 
 /**
  * Sets the active wallet provider.
  *
- * Replacing the provider invalidates cached wallet instances.
+ * Replacing the provider invalidates cached wallet instances
+ * and removes listeners from the previous provider.
  *
  * @param {object} provider - EIP-1193 wallet provider.
  * @returns {boolean} Provider configuration status.
@@ -393,26 +538,24 @@ export function setWalletProvider(provider) {
 
     const adapter = createProviderAdapter(provider);
 
-    if (walletProvider !== adapter) {
-
-        rawWalletProvider = provider;
-
-        walletProvider = adapter;
-
-        browserProvider = null;
-
-        walletSigner = null;
-
-        signerAddress = null;
-
+    if (walletProvider === adapter) {
+        return true;
     }
+
+    clearWalletSession();
+
+    rawWalletProvider = provider;
+
+    walletProvider = adapter;
+
+    attachProviderListeners(provider);
 
     return true;
 
 }
 
 // ============================================================
-// 13. GET WALLET PROVIDER
+// 14. GET WALLET PROVIDER
 // ============================================================
 
 /**
@@ -427,30 +570,35 @@ export function getWalletProvider() {
 }
 
 // ============================================================
-// 14. CLEAR WALLET SESSION
+// 15. CLEAR WALLET SESSION
 // ============================================================
 
 /**
  * Clears cached wallet provider and signer references.
  *
+ * Removes provider event listeners.
  * Does not disconnect the user's wallet from AppKit.
  */
 export function clearWalletSession() {
+
+    if (rawWalletProvider) {
+
+        detachProviderListeners(
+            rawWalletProvider
+        );
+
+    }
 
     rawWalletProvider = null;
 
     walletProvider = null;
 
-    browserProvider = null;
-
-    walletSigner = null;
-
-    signerAddress = null;
+    invalidateSignerSession();
 
 }
 
 // ============================================================
-// 15. FIND WALLET PROVIDER
+// 16. FIND WALLET PROVIDER
 // ============================================================
 
 /**
@@ -495,7 +643,7 @@ async function findWalletProvider() {
 
             console.warn(
                 "[JosJis Core] AppKit provider unavailable:",
-                error.message
+                error?.message || String(error)
             );
 
         }
@@ -521,9 +669,11 @@ async function findWalletProvider() {
                 method: "eth_accounts"
             });
 
-            const account = Array.isArray(accounts)
-                ? accounts[0]
-                : null;
+            const account =
+                Array.isArray(accounts) &&
+                typeof accounts[0] === "string"
+                    ? accounts[0]
+                    : null;
 
             if (
                 account &&
@@ -549,7 +699,7 @@ async function findWalletProvider() {
 }
 
 // ============================================================
-// 16. GET BROWSER PROVIDER
+// 17. GET BROWSER PROVIDER
 // ============================================================
 
 /**
@@ -575,7 +725,7 @@ export async function getBrowserProvider() {
 }
 
 // ============================================================
-// 17. GET WALLET SIGNER
+// 18. GET WALLET SIGNER
 // ============================================================
 
 /**
@@ -620,7 +770,7 @@ export async function getWalletSigner() {
 
     if (
         !Array.isArray(accounts) ||
-        accounts.length === 0
+        typeof accounts[0] !== "string"
     ) {
 
         clearWalletSession();
@@ -683,7 +833,7 @@ export async function getWalletSigner() {
 }
 
 // ============================================================
-// 18. GET SIGNER SESSION
+// 19. GET SIGNER SESSION
 // ============================================================
 
 /**
@@ -710,7 +860,7 @@ export async function getSignerSession() {
 }
 
 // ============================================================
-// 19. GET WRITABLE ERC20 CONTRACT
+// 20. GET WRITABLE ERC20 CONTRACT
 // ============================================================
 
 /**
@@ -745,7 +895,7 @@ async function getWritableToken(tokenName) {
 }
 
 // ============================================================
-// 20. PARSE TOKEN AMOUNT
+// 21. PARSE TOKEN AMOUNT
 // ============================================================
 
 /**
@@ -754,7 +904,7 @@ async function getWritableToken(tokenName) {
  * Uses exact decimal parsing without floating-point arithmetic.
  *
  * @param {string} tokenName - Registered token identifier.
- * @param {string|number} amount - Human-readable amount.
+ * @param {string|number} amount - Human-readable token amount.
  * @returns {bigint} Parsed token amount.
  */
 function parseTokenAmount(tokenName, amount) {
@@ -813,7 +963,7 @@ function parseTokenAmount(tokenName, amount) {
 }
 
 // ============================================================
-// 21. PARSE NATIVE POL AMOUNT
+// 22. PARSE NATIVE POL AMOUNT
 // ============================================================
 
 /**
@@ -865,7 +1015,7 @@ function parseNativeAmount(amount) {
 }
 
 // ============================================================
-// 22. TRANSFER ERC20 TOKEN
+// 23. TRANSFER ERC20 TOKEN
 // ============================================================
 
 /**
@@ -909,7 +1059,7 @@ export async function transferToken(
 }
 
 // ============================================================
-// 23. TRANSFER NATIVE POL
+// 24. TRANSFER NATIVE POL
 // ============================================================
 
 /**
@@ -951,7 +1101,7 @@ export async function transferNative(
 }
 
 // ============================================================
-// 24. APPROVE ERC20 TOKEN
+// 25. APPROVE ERC20 TOKEN
 // ============================================================
 
 /**
@@ -995,7 +1145,7 @@ export async function approveToken(
 }
 
 // ============================================================
-// 25. APPROVE UNLIMITED ERC20 TOKEN
+// 26. APPROVE UNLIMITED ERC20 TOKEN
 // ============================================================
 
 /**
@@ -1003,7 +1153,7 @@ export async function approveToken(
  *
  * This operation explicitly authorizes the maximum uint256 amount.
  *
- * @param {string} tokenName - Registered token identifier.
+ * @param {string} tokenName - Registered ERC20 token identifier.
  * @param {string} spender - Authorized spender address.
  * @returns {Promise<object>} Transaction information.
  */
@@ -1037,7 +1187,7 @@ export async function approveUnlimited(
 }
 
 // ============================================================
-// 26. CHECK ERC20 ALLOWANCE
+// 27. CHECK ERC20 ALLOWANCE
 // ============================================================
 
 /**
@@ -1045,7 +1195,7 @@ export async function approveUnlimited(
  *
  * This operation does not require wallet signing.
  *
- * @param {string} tokenName - Registered ERC20 token identifier.
+ * @param {string} tokenName - Registered token identifier.
  * @param {string} owner - Token owner address.
  * @param {string} spender - Authorized spender address.
  * @returns {Promise<object>} Raw and formatted allowance.
@@ -1102,7 +1252,7 @@ export async function checkAllowance(
 }
 
 // ============================================================
-// 27. WAIT FOR TRANSACTION
+// 28. WAIT FOR TRANSACTION
 // ============================================================
 
 /**
@@ -1156,7 +1306,7 @@ export async function waitForTransaction(txHash) {
 }
 
 // ============================================================
-// 28. GENERATE POLYGONSCAN TRANSACTION URL
+// 29. GENERATE POLYGONSCAN TRANSACTION URL
 // ============================================================
 
 /**
@@ -1183,7 +1333,7 @@ export function getTransactionUrl(txHash) {
 }
 
 // ============================================================
-// 29. GENERATE POLYGONSCAN ADDRESS URL
+// 30. GENERATE POLYGONSCAN ADDRESS URL
 // ============================================================
 
 /**
@@ -1201,7 +1351,7 @@ export function getAddressUrl(address) {
 }
 
 // ============================================================
-// 30. DIAGNOSE WALLET SIGNER
+// 31. DIAGNOSE WALLET SIGNER
 // ============================================================
 
 /**

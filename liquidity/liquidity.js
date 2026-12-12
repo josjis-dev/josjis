@@ -3,592 +3,354 @@
  * ============================================================
  * PROJECT: JOSJIS
  * MODULE: LIQUIDITY CENTER
- * FILE: liquidity.js
+ * FILE: liquidity/liquidity.js
  * NETWORK: Polygon Mainnet
- * PROTOCOL: Uniswap V4
  * ============================================================
  *
  * PURPOSE:
- * Displays JosJis liquidity pool information and reserve data.
+ * Loads and displays read-only Uniswap V4 liquidity data.
  *
  * RESPONSIBILITIES:
- * - Load centralized liquidity configuration.
- * - Synchronize the expected Pool ID with the HTML.
- * - Verify the expected Uniswap V4 Pool ID.
- * - Retrieve on-chain pool reserve information.
- * - Calculate approximate JJS price and total liquidity.
- * - Display reserve audit diagnostics.
- * - Support Pool ID and Reserve Audit copying.
- * - Refresh pool information automatically.
- *
- * ARCHITECTURE:
- * - Central Configuration Loader manages dependencies.
- * - RPC Manager handles blockchain read requests.
- * - Contract Registry provides contract configuration and ABIs.
+ * - Load centralized application configuration.
+ * - Load Core RPC Manager and Contract Registry.
+ * - Verify the configured Pool ID.
+ * - Read pool data through the Reserve Lens contract.
+ * - Display liquidity statistics and reserve diagnostics.
+ * - Handle initialization and RPC errors visibly.
+ * - Refresh pool data using the configured interval.
  *
  * SECURITY:
- * All blockchain operations in this module are read-only.
+ * - Read-only blockchain access.
+ * - No wallet connection required.
+ * - No transaction signing or execution.
+ * ============================================================
  */
-
-// ============================================================
-// 1. CENTRAL CONFIGURATION AND IMPORTS
-// ============================================================
 
 import {
     configReady,
     getConfig
 } from "../config/config-loader.js";
 
-import {
-    rpcRequest
-} from "../assets/js/core/rpc-manager.js";
-
-import {
-    LIQUIDITY,
-    CONTRACTS,
-    ABIS
-} from "../assets/js/core/contract-registry.js";
-
-// Wait until the central configuration is loaded.
-await configReady;
-
-// Retrieve the application configuration.
-const APP_CONFIG = getConfig();
-
-// Validate the centralized Ethers dependency.
-if (!APP_CONFIG?.dependencies?.ethers?.source) {
-    throw new Error(
-        "Ethers dependency is missing from the central configuration."
-    );
+/**
+ * Initialize the page after the document is ready.
+ */
+function runWhenReady(callback) {
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", callback, {
+            once: true
+        });
+    } else {
+        callback();
+    }
 }
 
-// Load Ethers from the centralized dependency source.
-const {
-    Contract,
-    formatUnits,
-    AbiCoder,
-    keccak256
-} = await import(APP_CONFIG.dependencies.ethers.source);
-
-
-// ============================================================
-// 2. INITIALIZATION
-// ============================================================
-
-document.addEventListener("DOMContentLoaded", async () => {
-
-    // ========================================================
-    // 3. HTML ELEMENTS
-    // ========================================================
-
-    const ELEMENTS = {
-
-        year: document.getElementById("year"),
-
-        copyButton:
-            document.getElementById("copyPoolId"),
-
-        poolId:
-            document.getElementById("poolId"),
-
-        totalLiquidity:
-            document.getElementById("totalLiquidity"),
-
-        volume24h:
-            document.getElementById("volume24h"),
-
-        jjsReserve:
-            document.getElementById("jjsReserve"),
-
-        usdtReserve:
-            document.getElementById("usdtReserve"),
-
-        lastUpdated:
-            document.getElementById("lastUpdated")
-
-    };
-
-
-    // ========================================================
-    // 4. CENTRALIZED POOL ID
-    // ========================================================
-
-    const EXPECTED_POOL_ID =
-        LIQUIDITY.EXPECTED_POOL_ID;
-
-    if (
-        typeof EXPECTED_POOL_ID !== "string" ||
-        !/^0x[0-9a-fA-F]{64}$/.test(EXPECTED_POOL_ID)
-    ) {
-        throw new Error(
-            "Invalid Pool ID in the central configuration."
-        );
+/**
+ * Safely convert an error into readable text.
+ */
+function getErrorMessage(error) {
+    if (error instanceof Error) {
+        return error.message;
     }
 
-    // Synchronize the HTML Pool ID with Contract Registry.
-    if (ELEMENTS.poolId) {
+    return String(error || "Unknown initialization error.");
+}
 
-        ELEMENTS.poolId.textContent =
-            EXPECTED_POOL_ID;
+/**
+ * Display an initialization error without hiding the cause.
+ */
+function displayInitializationError(error) {
+    const message = getErrorMessage(error);
 
+    const poolIdElement = document.getElementById("poolId");
+    const lastUpdatedElement = document.getElementById("lastUpdated");
+    const auditElement = document.getElementById("josjisAuditContent");
+
+    if (poolIdElement) {
+        poolIdElement.textContent = "Initialization failed";
     }
 
-
-    // ========================================================
-    // 5. TOKEN PRECISION
-    // ========================================================
-
-    const JJS_DECIMALS = CONTRACTS.JJS.decimals;
-
-    const USDT_DECIMALS = CONTRACTS.USDT0.decimals;
-
-    const Q96 = 2n ** 96n;
-
-    let isLoading = false;
-
-
-    // ========================================================
-    // 6. FOOTER YEAR
-    // ========================================================
-
-    if (ELEMENTS.year) {
-
-        ELEMENTS.year.textContent =
-            new Date().getFullYear();
-
+    if (lastUpdatedElement) {
+        lastUpdatedElement.textContent = `Initialization error: ${message}`;
     }
 
-
-    // ========================================================
-    // 7. CREATE RESERVE AUDIT PANEL
-    // ========================================================
-
-    const auditPanel = document.createElement("section");
-
-    auditPanel.id = "josjisReserveAudit";
-
-    auditPanel.style.cssText = `
-        margin: 24px 0;
-        padding: 18px;
-        background: #111827;
-        color: #e5e7eb;
-        border: 1px solid #374151;
-        border-radius: 12px;
-        width: 100%;
-        box-sizing: border-box;
-        overflow: hidden;
-    `;
-
-
-    // ========================================================
-    // 8. CREATE AUDIT HEADER
-    // ========================================================
-
-    const auditHeader = document.createElement("div");
-
-    auditHeader.style.cssText = `
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 8px;
-    `;
-
-
-    const auditTitle = document.createElement("h3");
-
-    auditTitle.textContent = "JOSJIS RESERVE AUDIT";
-
-    auditTitle.style.cssText = `
-        margin: 0;
-        font-size: 17px;
-        color: #facc15;
-    `;
-
-
-    // ========================================================
-    // 9. CREATE AUDIT COPY BUTTON
-    // ========================================================
-
-    const copyAuditButton = document.createElement("button");
-
-    copyAuditButton.type = "button";
-
-    copyAuditButton.textContent = "Copy Audit";
-
-    copyAuditButton.style.cssText = `
-        padding: 8px 14px;
-        border: 1px solid #4b5563;
-        border-radius: 7px;
-        background: #1f2937;
-        color: #f9fafb;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-    `;
-
-
-    auditHeader.appendChild(auditTitle);
-
-    auditHeader.appendChild(copyAuditButton);
-
-
-    // ========================================================
-    // 10. AUDIT DESCRIPTION
-    // ========================================================
-
-    const auditDescription = document.createElement("p");
-
-    auditDescription.textContent =
-        "Detailed on-chain reserve diagnostics. Values are read-only.";
-
-    auditDescription.style.cssText = `
-        margin: 0 0 14px;
-        font-size: 12px;
-        color: #9ca3af;
-    `;
-
-
-    // ========================================================
-    // 11. AUDIT CONTENT
-    // ========================================================
-
-    const auditContent = document.createElement("pre");
-
-    auditContent.id = "josjisAuditContent";
-
-    auditContent.textContent =
-        "Waiting for blockchain data...";
-
-    auditContent.style.cssText = `
-        margin: 0;
-        padding: 14px;
-        background: #030712;
-        border-radius: 8px;
-        color: #d1d5db;
-        font-size: 12px;
-        line-height: 1.7;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-        word-break: break-word;
-        font-family: monospace;
-        overflow-x: auto;
-    `;
-
-
-    auditPanel.appendChild(auditHeader);
-
-    auditPanel.appendChild(auditDescription);
-
-    auditPanel.appendChild(auditContent);
-
-
-    if (ELEMENTS.lastUpdated?.parentElement) {
-
-        ELEMENTS.lastUpdated.parentElement.insertAdjacentElement(
-            "afterend",
-            auditPanel
-        );
-
-    } else {
-
-        document.body.appendChild(auditPanel);
-
+    if (auditElement) {
+        auditElement.textContent =
+            "LIQUIDITY INITIALIZATION ERROR\n\n" + message;
     }
 
+    console.error("[JosJis Liquidity] Initialization failed:", error);
+}
 
-    // ========================================================
-    // 12. CLIPBOARD HELPER
-    // ========================================================
+/**
+ * Initialize the Liquidity Center.
+ */
+async function initializeLiquidity() {
+    let refreshTimer = null;
 
-    async function copyText(text) {
+    try {
+        // ----------------------------------------------------
+        // 1. Load centralized application configuration
+        // ----------------------------------------------------
 
-        if (!text) {
+        await configReady;
 
-            throw new Error("Nothing to copy.");
+        const APP_CONFIG = getConfig();
 
+        if (!APP_CONFIG) {
+            throw new Error("Application configuration is unavailable.");
         }
 
+        if (!APP_CONFIG.dependencies?.ethers?.source) {
+            throw new Error("Ethers.js source is missing from application configuration.");
+        }
 
-        if (navigator.clipboard?.writeText) {
+        // ----------------------------------------------------
+        // 2. Load Core modules dynamically
+        // ----------------------------------------------------
 
-            try {
+        const [
+            rpcModule,
+            registryModule,
+            ethersModule
+        ] = await Promise.all([
+            import("../assets/js/core/rpc-manager.js"),
+            import("../assets/js/core/contract-registry.js"),
+            import(APP_CONFIG.dependencies.ethers.source)
+        ]);
 
+        const {
+            rpcRequest
+        } = rpcModule;
+
+        const {
+            LIQUIDITY,
+            CONTRACTS,
+            ABIS
+        } = registryModule;
+
+        const {
+            Contract,
+            AbiCoder,
+            keccak256,
+            formatUnits
+        } = ethersModule;
+
+        if (typeof rpcRequest !== "function") {
+            throw new Error("Core RPC Manager is unavailable.");
+        }
+
+        if (!LIQUIDITY?.POOL_KEY || !LIQUIDITY?.EXPECTED_POOL_ID) {
+            throw new Error("Liquidity configuration is incomplete.");
+        }
+
+        if (!LIQUIDITY.RESERVES_LENS || !LIQUIDITY.POOL_MANAGER) {
+            throw new Error("Reserve Lens configuration is incomplete.");
+        }
+
+        if (!ABIS?.UNISWAP_V4_RESERVES_LENS) {
+            throw new Error("Reserve Lens ABI is unavailable.");
+        }
+
+        if (!CONTRACTS?.JJS?.decimals || !CONTRACTS?.USDT0?.decimals) {
+            throw new Error("Token decimal configuration is invalid.");
+        }
+
+        // ----------------------------------------------------
+        // 3. Locate page elements
+        // ----------------------------------------------------
+
+        const elements = {
+            year: document.getElementById("year"),
+            copyPoolId: document.getElementById("copyPoolId"),
+            poolId: document.getElementById("poolId"),
+            totalLiquidity: document.getElementById("totalLiquidity"),
+            volume24h: document.getElementById("volume24h"),
+            jjsReserve: document.getElementById("jjsReserve"),
+            usdtReserve: document.getElementById("usdtReserve"),
+            lastUpdated: document.getElementById("lastUpdated")
+        };
+
+        if (!elements.poolId) {
+            throw new Error('Required HTML element "#poolId" was not found.');
+        }
+
+        if (!elements.lastUpdated) {
+            throw new Error('Required HTML element "#lastUpdated" was not found.');
+        }
+
+        // ----------------------------------------------------
+        // 4. Initialize page information
+        // ----------------------------------------------------
+
+        if (elements.year) {
+            elements.year.textContent = new Date().getFullYear();
+        }
+
+        const expectedPoolId = LIQUIDITY.EXPECTED_POOL_ID;
+
+        elements.poolId.textContent = expectedPoolId;
+
+        elements.lastUpdated.textContent =
+            "Connecting to Polygon blockchain...";
+
+        const jjsDecimals = Number(CONTRACTS.JJS.decimals);
+        const usdtDecimals = Number(CONTRACTS.USDT0.decimals);
+
+        // ----------------------------------------------------
+        // 5. Create reserve audit panel
+        // ----------------------------------------------------
+
+        let auditSection = document.getElementById("josjisReserveAudit");
+        let auditContent = document.getElementById("josjisAuditContent");
+
+        if (!auditSection) {
+            auditSection = document.createElement("section");
+            auditSection.id = "josjisReserveAudit";
+
+            auditSection.innerHTML = `
+                <div class="audit-header">
+                    <h3>JOSJIS RESERVE AUDIT</h3>
+                    <p>
+                        Detailed on-chain reserve diagnostics.
+                        Values are read-only.
+                    </p>
+                </div>
+                <pre id="josjisAuditContent">Waiting for blockchain data...</pre>
+            `;
+
+            const parent =
+                elements.lastUpdated.closest("section") ||
+                elements.lastUpdated.parentElement ||
+                document.body;
+
+            parent.appendChild(auditSection);
+
+            auditContent = auditSection.querySelector("#josjisAuditContent");
+        }
+
+        if (!auditContent) {
+            auditContent = document.getElementById("josjisAuditContent");
+        }
+
+        /**
+         * Display structured reserve audit information.
+         */
+        function displayReserveAudit(data) {
+            if (!auditContent) return;
+
+            auditContent.textContent = Object.entries(data)
+                .map(([key, value]) => {
+                    return `${key}: ${String(value)}`;
+                })
+                .join("\n");
+        }
+
+        // ----------------------------------------------------
+        // 6. Clipboard functionality
+        // ----------------------------------------------------
+
+        async function copyText(text) {
+            if (navigator.clipboard && window.isSecureContext) {
                 await navigator.clipboard.writeText(text);
-
                 return true;
+            }
 
+            const textArea = document.createElement("textarea");
+
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.opacity = "0";
+
+            document.body.appendChild(textArea);
+
+            textArea.select();
+
+            const successful = document.execCommand("copy");
+
+            textArea.remove();
+
+            if (!successful) {
+                throw new Error("Clipboard copy operation failed.");
+            }
+
+            return true;
+        }
+
+        if (elements.copyPoolId) {
+            elements.copyPoolId.addEventListener("click", async () => {
+                try {
+                    await copyText(expectedPoolId);
+
+                    const originalText =
+                        elements.copyPoolId.textContent;
+
+                    elements.copyPoolId.textContent = "Copied!";
+
+                    setTimeout(() => {
+                        elements.copyPoolId.textContent = originalText;
+                    }, 1500);
+
+                } catch (error) {
+                    console.error(
+                        "[JosJis Liquidity] Clipboard error:",
+                        error
+                    );
+
+                    elements.lastUpdated.textContent =
+                        `Copy failed: ${getErrorMessage(error)}`;
+                }
+            });
+        }
+
+        // ----------------------------------------------------
+        // 7. Number formatting helpers
+        // ----------------------------------------------------
+
+        function formatNumber(value, maximumFractionDigits = 2) {
+            const number = Number(value);
+
+            if (!Number.isFinite(number)) {
+                return "—";
+            }
+
+            return new Intl.NumberFormat("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits
+            }).format(number);
+        }
+
+        function formatTokenAmount(value, decimals, maximumFractionDigits = 4) {
+            try {
+                const formatted = formatUnits(value, decimals);
+                return formatNumber(formatted, maximumFractionDigits);
             } catch (error) {
-
-                console.warn(
-                    "Clipboard API failed. Trying fallback.",
+                console.error(
+                    "[JosJis Liquidity] Token formatting error:",
                     error
                 );
 
+                return "—";
+            }
+        }
+
+        function formatUSD(value) {
+            const number = Number(value);
+
+            if (!Number.isFinite(number)) {
+                return "—";
             }
 
+            return "$" + formatNumber(number, 2);
         }
 
+        // ----------------------------------------------------
+        // 8. Verify Pool ID
+        // ----------------------------------------------------
 
-        const textarea = document.createElement("textarea");
+        function verifyPoolId() {
+            const poolKey = LIQUIDITY.POOL_KEY;
 
-        textarea.value = text;
-
-        textarea.setAttribute("readonly", "");
-
-        textarea.style.position = "fixed";
-
-        textarea.style.left = "-9999px";
-
-        textarea.style.top = "0";
-
-        document.body.appendChild(textarea);
-
-        textarea.select();
-
-        textarea.setSelectionRange(
-            0,
-            textarea.value.length
-        );
-
-
-        let copied = false;
-
-        try {
-
-            copied = document.execCommand("copy");
-
-        } finally {
-
-            document.body.removeChild(textarea);
-
-        }
-
-
-        if (!copied) {
-
-            throw new Error("Clipboard copy failed.");
-
-        }
-
-
-        return true;
-
-    }
-
-
-    // ========================================================
-    // 13. COPY BUTTON FEEDBACK
-    // ========================================================
-
-    async function handleCopy(button, text, originalText) {
-
-        if (!button) return;
-
-        try {
-
-            await copyText(text);
-
-            button.textContent = "Copied!";
-
-            button.style.background = "#14532d";
-
-            button.style.borderColor = "#16a34a";
-
-        } catch (error) {
-
-            console.error("COPY ERROR:", error);
-
-            button.textContent = "Copy Failed";
-
-            button.style.background = "#7f1d1d";
-
-            button.style.borderColor = "#dc2626";
-
-        }
-
-
-        setTimeout(() => {
-
-            button.textContent = originalText;
-
-            button.style.background = "#1f2937";
-
-            button.style.borderColor = "#4b5563";
-
-        }, 2000);
-
-    }
-
-
-    // ========================================================
-    // 14. UPDATE AUDIT PANEL
-    // ========================================================
-
-    function displayReserveAudit(data) {
-
-        auditContent.textContent =
-            Object.entries(data)
-
-                .map(([key, value]) => {
-
-                    return key + ": " + String(value);
-
-                })
-
-                .join("\n");
-
-    }
-
-
-    // ========================================================
-    // 15. COPY POOL ID
-    // ========================================================
-
-    if (ELEMENTS.copyButton && ELEMENTS.poolId) {
-
-        const originalText =
-            ELEMENTS.copyButton.textContent;
-
-
-        ELEMENTS.copyButton.addEventListener(
-            "click",
-            async () => {
-
-                await handleCopy(
-                    ELEMENTS.copyButton,
-                    EXPECTED_POOL_ID,
-                    originalText
-                );
-
-            }
-        );
-
-    }
-
-
-    // ========================================================
-    // 16. COPY RESERVE AUDIT
-    // ========================================================
-
-    copyAuditButton.addEventListener(
-        "click",
-        async () => {
-
-            const auditText =
-                auditContent.textContent.trim();
-
-            await handleCopy(
-                copyAuditButton,
-                auditText,
-                "Copy Audit"
-            );
-
-        }
-    );
-
-
-    // ========================================================
-    // 17. NUMBER FORMATTING
-    // ========================================================
-
-    function formatNumber(value, decimals = 4) {
-
-        if (!Number.isFinite(value)) {
-
-            return "—";
-
-        }
-
-        return new Intl.NumberFormat("en-US", {
-
-            maximumFractionDigits: decimals
-
-        }).format(value);
-
-    }
-
-
-    // ========================================================
-    // 18. PRECISION-SAFE TOKEN FORMATTING
-    // ========================================================
-
-    function formatTokenAmount(rawValue, maxFraction = 18) {
-
-        const parts = String(rawValue).split(".");
-
-        const integerPart = parts[0] || "0";
-
-        const fractionPart = parts[1] || "";
-
-        const formattedInteger =
-            BigInt(integerPart).toLocaleString("en-US");
-
-        const formattedFraction =
-            fractionPart
-                .slice(0, maxFraction)
-                .replace(/0+$/, "");
-
-
-        return formattedFraction
-
-            ? formattedInteger + "." + formattedFraction
-
-            : formattedInteger;
-
-    }
-
-
-    // ========================================================
-    // 19. USD FORMATTING
-    // ========================================================
-
-    function formatUSD(value) {
-
-        if (!Number.isFinite(value)) {
-
-            return "—";
-
-        }
-
-        return "$" + new Intl.NumberFormat("en-US", {
-
-            minimumFractionDigits: 2,
-
-            maximumFractionDigits: 2
-
-        }).format(value);
-
-    }
-
-
-    // ========================================================
-    // 20. STATUS MANAGEMENT
-    // ========================================================
-
-    function setStatus(message) {
-
-        if (ELEMENTS.lastUpdated) {
-
-            ELEMENTS.lastUpdated.textContent = message;
-
-        }
-
-    }
-
-
-    // ========================================================
-    // 21. POOL ID VERIFICATION
-    // ========================================================
-
-    function verifyPoolId() {
-
-        const poolKey = LIQUIDITY.POOL_KEY;
-
-        const encodedPoolKey =
-            AbiCoder.defaultAbiCoder().encode(
-
+            const encoded = AbiCoder.defaultAbiCoder().encode(
                 [
                     "address",
                     "address",
@@ -596,7 +358,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                     "int24",
                     "address"
                 ],
-
                 [
                     poolKey.currency0,
                     poolKey.currency1,
@@ -604,483 +365,332 @@ document.addEventListener("DOMContentLoaded", async () => {
                     poolKey.tickSpacing,
                     poolKey.hooks
                 ]
-
             );
 
+            const calculatedPoolId = keccak256(encoded);
 
-        const calculatedPoolId =
-            keccak256(encodedPoolKey);
-
-
-        const isMatch =
-            calculatedPoolId.toLowerCase() ===
-            EXPECTED_POOL_ID.toLowerCase();
-
-
-        console.log("JOSJIS POOL ID VERIFICATION", {
-
-            expectedPoolId: EXPECTED_POOL_ID,
-
-            calculatedPoolId,
-
-            isMatch
-
-        });
-
-
-        if (!isMatch) {
-
-            throw new Error(
-
-                "Pool ID mismatch! Expected: " +
-                EXPECTED_POOL_ID +
-                " | Calculated: " +
-                calculatedPoolId
-
-            );
-
+            return {
+                calculatedPoolId,
+                expectedPoolId,
+                isValid:
+                    calculatedPoolId.toLowerCase() ===
+                    expectedPoolId.toLowerCase()
+            };
         }
 
+        const poolVerification = verifyPoolId();
 
-        return calculatedPoolId;
-
-    }
-
-
-    // ========================================================
-    // 22. FETCH POOL DATA
-    // ========================================================
-
-    async function fetchPoolData() {
-
-        if (isLoading) return;
-
-        isLoading = true;
-
-
-        try {
-
-            setStatus(
-                "Verifying Uniswap V4 Pool ID..."
+        if (!poolVerification.isValid) {
+            throw new Error(
+                "Pool ID verification failed. Check the centralized Pool Key configuration."
             );
+        }
 
+        elements.poolId.textContent = expectedPoolId;
 
-            auditContent.textContent =
-                "Fetching on-chain reserve data...";
+        // ----------------------------------------------------
+        // 9. Fetch on-chain pool data
+        // ----------------------------------------------------
 
+        async function fetchPoolData() {
+            try {
+                elements.lastUpdated.textContent =
+                    "Fetching on-chain reserve data...";
 
-            // =================================================
-            // 23. VERIFY POOL ID
-            // =================================================
-
-            const verifiedPoolId =
-                verifyPoolId();
-
-
-            // =================================================
-            // 24. CENTRALIZED RPC REQUEST
-            // =================================================
-
-            setStatus(
-                "Pool ID verified. Connecting to Polygon..."
-            );
-
-
-            const result = await rpcRequest(
-                async (provider) => {
-
-                    const network =
-                        await provider.getNetwork();
-
+                const poolData = await rpcRequest(async (provider) => {
+                    const network = await provider.getNetwork();
 
                     if (
                         Number(network.chainId) !==
-                        LIQUIDITY.NETWORK_CHAIN_ID
+                        Number(LIQUIDITY.NETWORK_CHAIN_ID)
                     ) {
-
                         throw new Error(
-                            "Wrong network. Polygon required."
+                            "Wrong network. Polygon Mainnet is required."
                         );
-
                     }
 
-
                     const lens = new Contract(
-
                         LIQUIDITY.RESERVES_LENS,
-
                         ABIS.UNISWAP_V4_RESERVES_LENS,
-
                         provider
-
                     );
-
 
                     return await lens[
                         "getPoolTVL(address,(address,address,uint24,int24,address))"
                     ](
-
                         LIQUIDITY.POOL_MANAGER,
-
                         LIQUIDITY.POOL_KEY
-
                     );
+                });
 
+                // ------------------------------------------------
+                // 10. Validate Reserve Lens response
+                // ------------------------------------------------
+
+                const requiredFields = [
+                    "coreAmount0",
+                    "coreAmount1",
+                    "hookReserves0",
+                    "hookReserves1",
+                    "hookEffective0",
+                    "hookEffective1",
+                    "sqrtPriceX96",
+                    "tick",
+                    "activeLiquidity",
+                    "blockNumber",
+                    "statsProvider",
+                    "hookPermissions",
+                    "hasCustomAccounting",
+                    "statsStatus"
+                ];
+
+                for (const field of requiredFields) {
+                    if (poolData[field] === undefined) {
+                        throw new Error(
+                            `Reserve Lens response is missing field: ${field}`
+                        );
+                    }
                 }
-            );
 
+                // ------------------------------------------------
+                // 11. Calculate reserves
+                // ------------------------------------------------
 
-            // =================================================
-            // 25. VALIDATE RESERVE LENS RESULT
-            // =================================================
+                const coreAmount0 = BigInt(poolData.coreAmount0);
+                const coreAmount1 = BigInt(poolData.coreAmount1);
 
-            const requiredFields = [
-                "coreAmount0",
-                "coreAmount1",
-                "hookReserves0",
-                "hookReserves1",
-                "hookEffective0",
-                "hookEffective1",
-                "sqrtPriceX96",
-                "tick",
-                "activeLiquidity",
-                "blockNumber",
-                "statsProvider",
-                "hookPermissions",
-                "hasCustomAccounting",
-                "statsStatus"
-            ];
+                const hookReserves0 = BigInt(poolData.hookReserves0);
+                const hookReserves1 = BigInt(poolData.hookReserves1);
 
-            const missingFields = requiredFields.filter(
-                field => result?.[field] === undefined ||
-                    result?.[field] === null
-            );
+                const hookEffective0 = BigInt(poolData.hookEffective0);
+                const hookEffective1 = BigInt(poolData.hookEffective1);
 
-            if (missingFields.length > 0) {
+                const jjsRaw = coreAmount0 + hookEffective0;
+                const usdtRaw = coreAmount1 + hookEffective1;
 
-                throw new Error(
-                    "Reserve Lens returned incomplete data: " +
-                    missingFields.join(", ")
+                const jjsAmount = Number(
+                    formatUnits(jjsRaw, jjsDecimals)
                 );
 
-            }
-
-
-            // =================================================
-            // 26. READ CORE RESERVES
-            // =================================================
-
-            const rawJJS =
-                result.coreAmount0;
-
-            const rawUSDT =
-                result.coreAmount1;
-
-
-            const jjsAmountRaw =
-                formatUnits(
-                    rawJJS,
-                    JJS_DECIMALS
+                const usdtAmount = Number(
+                    formatUnits(usdtRaw, usdtDecimals)
                 );
 
+                // ------------------------------------------------
+                // 12. Calculate token price
+                // ------------------------------------------------
 
-            const usdtAmountRaw =
-                formatUnits(
-                    rawUSDT,
-                    USDT_DECIMALS
+                const sqrtPriceX96 = BigInt(poolData.sqrtPriceX96);
+
+                const sqrtRatio =
+                    Number(sqrtPriceX96) /
+                    Number(2n ** 96n);
+
+                const priceRaw = sqrtRatio * sqrtRatio;
+
+                const jjsPriceUSDT =
+                    priceRaw * Math.pow(10, jjsDecimals - usdtDecimals);
+
+                const totalLiquidityUSD =
+                    (jjsAmount * jjsPriceUSDT) + usdtAmount;
+
+                // ------------------------------------------------
+                // 13. Update dashboard
+                // ------------------------------------------------
+
+                if (elements.totalLiquidity) {
+                    elements.totalLiquidity.textContent =
+                        formatUSD(totalLiquidityUSD);
+                }
+
+                if (elements.jjsReserve) {
+                    elements.jjsReserve.textContent =
+                        formatTokenAmount(
+                            jjsRaw,
+                            jjsDecimals
+                        );
+                }
+
+                if (elements.usdtReserve) {
+                    elements.usdtReserve.textContent =
+                        formatTokenAmount(
+                            usdtRaw,
+                            usdtDecimals
+                        );
+                }
+
+                if (elements.volume24h) {
+                    elements.volume24h.textContent = "—";
+                }
+
+                // ------------------------------------------------
+                // 14. Update reserve audit
+                // ------------------------------------------------
+
+                const auditData = {
+                    verifiedPoolId: expectedPoolId,
+                    calculatedPoolId:
+                        poolVerification.calculatedPoolId,
+
+                    blockNumber: poolData.blockNumber,
+
+                    coreAmount0_JJS:
+                        formatTokenAmount(
+                            coreAmount0,
+                            jjsDecimals
+                        ),
+
+                    coreAmount1_USDT0:
+                        formatTokenAmount(
+                            coreAmount1,
+                            usdtDecimals
+                        ),
+
+                    hookReserves0_JJS:
+                        formatTokenAmount(
+                            hookReserves0,
+                            jjsDecimals
+                        ),
+
+                    hookReserves1_USDT0:
+                        formatTokenAmount(
+                            hookReserves1,
+                            usdtDecimals
+                        ),
+
+                    hookEffective0_JJS:
+                        formatTokenAmount(
+                            hookEffective0,
+                            jjsDecimals
+                        ),
+
+                    hookEffective1_USDT0:
+                        formatTokenAmount(
+                            hookEffective1,
+                            usdtDecimals
+                        ),
+
+                    hasCustomAccounting:
+                        poolData.hasCustomAccounting,
+
+                    hookPermissions:
+                        poolData.hookPermissions,
+
+                    statsProvider:
+                        poolData.statsProvider,
+
+                    statsStatus:
+                        poolData.statsStatus,
+
+                    sqrtPriceX96:
+                        String(sqrtPriceX96),
+
+                    tick:
+                        String(poolData.tick),
+
+                    activeLiquidity:
+                        String(poolData.activeLiquidity),
+
+                    jjsReserve:
+                        formatTokenAmount(
+                            jjsRaw,
+                            jjsDecimals
+                        ),
+
+                    usdtReserve:
+                        formatTokenAmount(
+                            usdtRaw,
+                            usdtDecimals
+                        ),
+
+                    jjsPriceUSDT:
+                        formatNumber(jjsPriceUSDT, 12),
+
+                    totalLiquidityUSD:
+                        formatUSD(totalLiquidityUSD),
+
+                    network: "Polygon Mainnet",
+                    readOnly: true
+                };
+
+                displayReserveAudit(auditData);
+
+                // ------------------------------------------------
+                // 15. Update status
+                // ------------------------------------------------
+
+                const updatedAt = new Date().toLocaleString("en-US");
+
+                elements.lastUpdated.textContent =
+                    `Last updated: ${updatedAt} | Block: ${poolData.blockNumber}`;
+
+                console.info(
+                    "[JosJis Liquidity] Pool data updated.",
+                    auditData
                 );
 
-
-            const jjsAmount =
-                Number(jjsAmountRaw);
-
-            const usdtAmount =
-                Number(usdtAmountRaw);
-
-
-            // =================================================
-            // 27. CALCULATE CURRENT PRICE
-            // =================================================
-
-            const sqrtPriceX96 =
-                result.sqrtPriceX96;
-
-
-            const sqrtRatio =
-                Number(sqrtPriceX96) / Number(Q96);
-
-
-            const priceRaw =
-                sqrtRatio * sqrtRatio;
-
-
-            // Currency0 = JJS
-            // Currency1 = USDT0
-            // Human price = raw price * 10^(JJS decimals - USDT decimals)
-
-            const jjsPriceUSDT =
-                priceRaw * Math.pow(
-                    10,
-                    JJS_DECIMALS - USDT_DECIMALS
+            } catch (error) {
+                console.error(
+                    "[JosJis Liquidity] Pool data request failed:",
+                    error
                 );
 
+                const message = getErrorMessage(error);
 
-            // =================================================
-            // 28. CALCULATE TOTAL LIQUIDITY
-            // =================================================
+                elements.lastUpdated.textContent =
+                    `Unable to fetch pool data: ${message}`;
 
-            const jjsValueUSD =
-                jjsAmount * jjsPriceUSDT;
-
-
-            const totalLiquidity =
-                jjsValueUSD + usdtAmount;
-
-
-            // =================================================
-            // 29. DISPLAY JJS RESERVE
-            // =================================================
-
-            if (ELEMENTS.jjsReserve) {
-
-                ELEMENTS.jjsReserve.textContent =
-                    formatTokenAmount(
-                        jjsAmountRaw,
-                        JJS_DECIMALS
-                    ) + " JJS";
-
+                displayReserveAudit({
+                    status: "AUDIT ERROR",
+                    error: message,
+                    expectedPoolId,
+                    network: "Polygon Mainnet",
+                    readOnly: true
+                });
             }
-
-
-            // =================================================
-            // 30. DISPLAY USDT RESERVE
-            // =================================================
-
-            if (ELEMENTS.usdtReserve) {
-
-                ELEMENTS.usdtReserve.textContent =
-                    formatTokenAmount(
-                        usdtAmountRaw,
-                        USDT_DECIMALS
-                    ) + " USDT0";
-
-            }
-
-
-            // =================================================
-            // 31. DISPLAY TOTAL LIQUIDITY
-            // =================================================
-
-            if (ELEMENTS.totalLiquidity) {
-
-                ELEMENTS.totalLiquidity.textContent =
-                    formatUSD(totalLiquidity);
-
-            }
-
-
-            // =================================================
-            // 32. VOLUME 24H
-            // =================================================
-
-            if (ELEMENTS.volume24h) {
-
-                ELEMENTS.volume24h.textContent = "—";
-
-            }
-
-
-            // =================================================
-            // 33. UPDATE STATUS
-            // =================================================
-
-            const blockNumber =
-                result.blockNumber.toString();
-
-
-            const approximate =
-                result.hasCustomAccounting;
-
-
-            setStatus(
-
-                "On-chain data updated: " +
-
-                new Date().toLocaleTimeString() +
-
-                " | Block: " + blockNumber +
-
-                " | Pool ID verified" +
-
-                (
-                    approximate
-                        ? " | Custom accounting: inspect reserve audit"
-                        : ""
-                ) +
-
-                " | 24H volume unavailable via RPC-only mode."
-
-            );
-
-
-            // =================================================
-            // 34. VISIBLE RESERVE AUDIT
-            // =================================================
-
-            const reserveAudit = {
-
-                verifiedPoolId,
-
-                blockNumber,
-
-                coreAmount0_JJS:
-                    jjsAmountRaw,
-
-                coreAmount1_USDT0:
-                    usdtAmountRaw,
-
-                hookReserves0_JJS:
-                    formatUnits(
-                        result.hookReserves0,
-                        JJS_DECIMALS
-                    ),
-
-                hookReserves1_USDT0:
-                    formatUnits(
-                        result.hookReserves1,
-                        USDT_DECIMALS
-                    ),
-
-                hookEffective0_JJS:
-                    formatUnits(
-                        result.hookEffective0,
-                        JJS_DECIMALS
-                    ),
-
-                hookEffective1_USDT0:
-                    formatUnits(
-                        result.hookEffective1,
-                        USDT_DECIMALS
-                    ),
-
-                hasCustomAccounting:
-                    result.hasCustomAccounting,
-
-                hookPermissions:
-                    result.hookPermissions.toString(),
-
-                statsProvider:
-                    result.statsProvider,
-
-                statsStatus:
-                    result.statsStatus.toString(),
-
-                sqrtPriceX96:
-                    sqrtPriceX96.toString(),
-
-                tick:
-                    result.tick.toString(),
-
-                activeLiquidity:
-                    result.activeLiquidity.toString(),
-
-                jjsReserve:
-                    jjsAmountRaw,
-
-                usdtReserve:
-                    usdtAmountRaw,
-
-                jjsPriceUSDT,
-
-                totalLiquidityUSD:
-                    totalLiquidity
-
-            };
-
-
-            displayReserveAudit(reserveAudit);
-
-
-            console.log(
-                "JOSJIS RESERVE AUDIT",
-                reserveAudit
-            );
-
-
-            console.log("JOSJIS POOL DATA", {
-
-                verifiedPoolId,
-
-                blockNumber,
-
-                jjsReserve: jjsAmountRaw,
-
-                usdtReserve: usdtAmountRaw,
-
-                jjsPriceUSDT,
-
-                totalLiquidityUSD: totalLiquidity,
-
-                hasCustomAccounting: approximate
-
-            });
-
-
-        } catch (error) {
-
-            console.error(
-                "JOSJIS LIQUIDITY ERROR:",
-                error
-            );
-
-
-            setStatus(
-
-                "Blockchain data unavailable: " +
-
-                (
-                    error.shortMessage ||
-                    error.message ||
-                    "Unknown error"
-                )
-
-            );
-
-
-            auditContent.textContent =
-                "AUDIT ERROR\n\n" +
-                (
-                    error.shortMessage ||
-                    error.message ||
-                    "Unknown error"
-                );
-
-        } finally {
-
-            isLoading = false;
-
         }
 
+        // ----------------------------------------------------
+        // 16. Initial data request and automatic refresh
+        // ----------------------------------------------------
+
+        await fetchPoolData();
+
+        const refreshInterval = Number(
+            LIQUIDITY.REFRESH_INTERVAL
+        );
+
+        if (
+            Number.isFinite(refreshInterval) &&
+            refreshInterval > 0
+        ) {
+            refreshTimer = setInterval(
+                fetchPoolData,
+                refreshInterval
+            );
+        } else {
+            throw new Error(
+                "Invalid Liquidity Center refresh interval."
+            );
+        }
+
+        console.info(
+            "[JosJis Liquidity] Initialization completed."
+        );
+
+    } catch (error) {
+        if (refreshTimer) {
+            clearInterval(refreshTimer);
+        }
+
+        displayInitializationError(error);
     }
+}
 
+// ------------------------------------------------------------
+// Start application
+// ------------------------------------------------------------
 
-    // ========================================================
-    // 35. INITIALIZE
-    // ========================================================
-
-    await fetchPoolData();
-
-
-    // ========================================================
-    // 36. AUTOMATIC REFRESH
-    // ========================================================
-
-    setInterval(
-
-        fetchPoolData,
-
-        LIQUIDITY.REFRESH_INTERVAL
-
-    );
-
+runWhenReady(() => {
+    initializeLiquidity().catch(displayInitializationError);
 });

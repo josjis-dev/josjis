@@ -1,4 +1,3 @@
-
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -19,13 +18,13 @@
  * 6. Escape HTML content before inserting dynamic text.
  *
  * ARCHITECTURE:
- * - Uses the centralized application configuration.
- * - Retrieves the JJS contract address from app-config.js.
+ * - Uses the centralized Core Contract Registry.
+ * - Retrieves the JJS contract address from contract-registry.js.
  * - Exposes component functions through the global window object.
  *
  * IMPORTANT:
  * - Do not hardcode contract addresses in this file.
- * - Manage official contract information through app-config.js.
+ * - Manage official contract information through config/config-loader.js.
  * - Keep global function names available for existing HTML calls.
  */
 
@@ -33,12 +32,12 @@
 // 1. IMPORT CENTRALIZED CONFIGURATION
 // ============================================================
 
-import { CONTRACT_ADDRESSES } from "./config/app-config.js";
+import { CONTRACTS } from "./core/contract-registry.js";
 
 /**
  * Official JJS token contract address.
  */
-const JJS_CONTRACT = CONTRACT_ADDRESSES.JJS_TOKEN;
+const JJS_CONTRACT = CONTRACTS.JJS?.address;
 
 
 // ============================================================

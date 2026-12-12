@@ -20,7 +20,7 @@
 │       │   └── footer.js
 │       ├── components.js
 │       ├── config
-│       │   └── app-config.js
+│       │   └── app-configaa.js
 │       ├── core
 │       │   ├── contract-registry.js
 │       │   ├── data-manager.js

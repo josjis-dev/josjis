@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -11,6 +10,8 @@
 
     <meta name="description"
         content="Learn how to buy JosJis (JJS) on Polygon using MetaMask mobile. Follow our official step-by-step buying guide.">
+
+    <link rel="canonical" href="https://josjis-dev.github.io/josjis/buy.html">
 
     <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
@@ -651,15 +652,26 @@
     <script type="module">
 
         /**
-         * Loads the official JJS contract address from
-         * the centralized application configuration.
+         * Loads the official JJS contract address
+         * from the centralized Core Contract Registry.
          */
         import {
-            CONTRACT_ADDRESSES
-        } from "./assets/js/config/app-config.js";
+            CONTRACTS
+        } from "./assets/js/core/contract-registry.js";
 
-        const jjsContractAddress =
-            CONTRACT_ADDRESSES.JJS_TOKEN;
+        const jjsContractAddress = CONTRACTS.JJS?.address;
+
+        /**
+         * Validates the configured JJS contract address.
+         */
+        if (
+            !jjsContractAddress ||
+            !/^0x[a-fA-F0-9]{40}$/.test(jjsContractAddress)
+        ) {
+            throw new Error(
+                "JJS contract address is missing or invalid in the Core Contract Registry."
+            );
+        }
 
         /**
          * Updates every JJS contract address element.

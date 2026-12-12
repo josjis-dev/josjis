@@ -1,3 +1,4 @@
+
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -40,20 +41,25 @@
  * ============================================================
  */
 
+// ============================================================
+// 1. IMPORT CORE DEPENDENCIES
+// ============================================================
+
 import { modal } from "../../web3/web3-config.js";
+
 import {
     Token,
     Transaction,
-    NETWORK
+    Registry
 } from "./core/index.js";
 
-// =====================================
-// JOSJIS MY ASSETS
-// =====================================
+// Retrieve network configuration through Contract Registry.
+const NETWORK = Registry.NETWORK;
 
-// =====================================
-// DOM ELEMENT REFERENCES
-// =====================================
+
+// ============================================================
+// 2. DOM ELEMENT REFERENCES
+// ============================================================
 
 /**
  * Wallet connection and action buttons.
@@ -81,9 +87,10 @@ const usdt0Balance = document.getElementById("usdt0Balance");
  */
 const explorerLink = document.getElementById("explorerLink");
 
-// =====================================
-// CONFIGURATION
-// =====================================
+
+// ============================================================
+// 3. CONFIGURATION
+// ============================================================
 
 /**
  * Polygon Mainnet chain ID from the Core Contract Registry.
@@ -112,9 +119,10 @@ const RESTORE_ATTEMPTS = 40;
  */
 const RESTORE_DELAY = 250;
 
-// =====================================
-// APPLICATION STATE
-// =====================================
+
+// ============================================================
+// 4. APPLICATION STATE
+// ============================================================
 
 /**
  * Currently active wallet address.
@@ -165,9 +173,10 @@ let isInitializing = true;
  */
 let providerSyncSequence = 0;
 
-// =====================================
-// PROVIDER EXTRACTION
-// =====================================
+
+// ============================================================
+// 5. PROVIDER EXTRACTION
+// ============================================================
 
 /**
  * Extracts an EIP-1193 provider from AppKit provider data.
@@ -222,9 +231,10 @@ function getEvmProvider(providers) {
     return null;
 }
 
-// =====================================
-// SYNCHRONIZE TRANSACTION PROVIDER
-// =====================================
+
+// ============================================================
+// 6. SYNCHRONIZE TRANSACTION PROVIDER
+// ============================================================
 
 /**
  * Synchronizes the active AppKit EVM provider with
@@ -270,9 +280,10 @@ function syncTransactionProvider(providers) {
     }
 }
 
-// =====================================
-// INITIAL PROVIDER SYNCHRONIZATION
-// =====================================
+
+// ============================================================
+// 7. INITIAL PROVIDER SYNCHRONIZATION
+// ============================================================
 
 /**
  * Retrieves the current EVM provider from AppKit when
@@ -343,9 +354,10 @@ async function syncInitialTransactionProvider() {
     }
 }
 
-// =====================================
-// FORMAT BALANCE
-// =====================================
+
+// ============================================================
+// 8. FORMAT BALANCE
+// ============================================================
 
 /**
  * Formats a token balance for user-friendly display.
@@ -386,9 +398,10 @@ function formatBalance(value, decimals = 4) {
         : integerPart;
 }
 
-// =====================================
-// RESET BALANCES
-// =====================================
+
+// ============================================================
+// 9. RESET BALANCES
+// ============================================================
 
 /**
  * Resets all displayed token balances to their default state.
@@ -404,9 +417,10 @@ function resetBalances() {
     usdt0Balance.textContent = "--";
 }
 
-// =====================================
-// SHOW CONNECTED WALLET
-// =====================================
+
+// ============================================================
+// 10. SHOW CONNECTED WALLET
+// ============================================================
 
 /**
  * Updates the interface to display a connected wallet.
@@ -437,9 +451,10 @@ function showWallet(address) {
     refreshBtn.disabled = false;
 }
 
-// =====================================
-// STOP AUTO REFRESH
-// =====================================
+
+// ============================================================
+// 11. STOP AUTO REFRESH
+// ============================================================
 
 /**
  * Stops the automatic wallet and balance refresh process.
@@ -455,9 +470,10 @@ function stopAutoRefresh() {
     }
 }
 
-// =====================================
-// START AUTO REFRESH
-// =====================================
+
+// ============================================================
+// 12. START AUTO REFRESH
+// ============================================================
 
 /**
  * Starts periodic wallet synchronization.
@@ -475,9 +491,10 @@ function startAutoRefresh() {
     }, AUTO_REFRESH_INTERVAL);
 }
 
-// =====================================
-// DISCONNECTED
-// =====================================
+
+// ============================================================
+// 13. HANDLE WALLET DISCONNECTION
+// ============================================================
 
 /**
  * Handles wallet disconnection.
@@ -520,22 +537,16 @@ function showDisconnected() {
     Transaction.clearWalletSession();
 }
 
-// =====================================
-// WRONG NETWORK
-// =====================================
+
+// ============================================================
+// 14. HANDLE WRONG NETWORK
+// ============================================================
 
 /**
  * Handles wallet connections on unsupported networks.
  *
  * The wallet remains connected, but asset information
  * is not displayed until Polygon Mainnet is selected.
- *
- * Responsibilities:
- * - Invalidates pending balance requests.
- * - Invalidates pending provider synchronization.
- * - Displays the connected address and network warning.
- * - Resets displayed balances.
- * - Stops automatic refresh.
  *
  * @param {string} address - Connected wallet address.
  * @returns {void}
@@ -564,16 +575,13 @@ function showWrongNetwork(address) {
     stopAutoRefresh();
 }
 
-// =====================================
-// DISPLAY ASSET BALANCE
-// =====================================
+
+// ============================================================
+// 15. DISPLAY ASSET BALANCE
+// ============================================================
 
 /**
  * Displays an individual token balance.
- *
- * If the balance result is invalid or contains an error,
- * the display is reset and the token symbol is added
- * to the failed asset collection.
  *
  * @param {HTMLElement} element - Target balance element.
  * @param {object} result - Token balance result from Core.
@@ -608,9 +616,10 @@ function displayAssetBalance(
     );
 }
 
-// =====================================
-// READ ASSET BALANCES USING CORE
-// =====================================
+
+// ============================================================
+// 16. READ ASSET BALANCES USING CORE
+// ============================================================
 
 /**
  * Retrieves and updates all supported wallet asset balances.
@@ -630,11 +639,6 @@ function displayAssetBalance(
  * - Prevents simultaneous balance requests.
  * - Queues a refresh if another request is running.
  * - Ignores outdated responses after account changes.
- *
- * ERROR HANDLING:
- * - Handles individual token balance errors.
- * - Displays partial success when some balances fail.
- * - Preserves the interface when a request fails.
  *
  * @async
  * @returns {Promise<void>}
@@ -741,20 +745,13 @@ async function refreshAssets() {
     }
 }
 
-// =====================================
-// SYNC WALLET
-// =====================================
+
+// ============================================================
+// 17. SYNCHRONIZE WALLET
+// ============================================================
 
 /**
  * Synchronizes the current AppKit wallet state with the interface.
- *
- * Responsibilities:
- * - Retrieves the active wallet address.
- * - Checks the active network.
- * - Handles account changes.
- * - Synchronizes the Transaction Manager provider.
- * - Starts automatic refresh.
- * - Retrieves the latest token balances.
  *
  * @param {string|null} accountAddress - Optional account address.
  * @returns {void}
@@ -818,14 +815,13 @@ function syncWallet(accountAddress = null) {
     refreshAssets();
 }
 
-// =====================================
-// CONNECT WALLET
-// =====================================
+
+// ============================================================
+// 18. CONNECT WALLET
+// ============================================================
 
 /**
  * Opens the AppKit wallet connection interface.
- *
- * Connection and authorization are handled by AppKit.
  *
  * @async
  * @returns {Promise<void>}
@@ -846,15 +842,13 @@ connectBtn.addEventListener("click", async () => {
     }
 });
 
-// =====================================
-// COPY WALLET ADDRESS
-// =====================================
+
+// ============================================================
+// 19. COPY WALLET ADDRESS
+// ============================================================
 
 /**
  * Copies the active wallet address to the clipboard.
- *
- * Uses the browser Clipboard API.
- * Displays a success or failure message.
  *
  * @async
  * @returns {Promise<void>}
@@ -880,29 +874,25 @@ copyBtn.addEventListener("click", async () => {
     }
 });
 
-// =====================================
-// MANUAL BALANCE REFRESH
-// =====================================
+
+// ============================================================
+// 20. MANUAL BALANCE REFRESH
+// ============================================================
 
 /**
  * Handles manual balance refresh requests.
- *
- * Delegates balance retrieval to refreshAssets().
  */
 refreshBtn.addEventListener("click", () => {
     refreshAssets();
 });
 
-// =====================================
-// APPKIT STATE LISTENER
-// =====================================
+
+// ============================================================
+// 21. APPKIT STATE LISTENER
+// ============================================================
 
 /**
  * Listens for general AppKit state changes.
- *
- * When an active wallet is available:
- * - Synchronizes the wallet interface.
- * - Attempts initial provider synchronization.
  */
 modal.subscribeState(() => {
     const address = modal.getAddress();
@@ -913,9 +903,10 @@ modal.subscribeState(() => {
     }
 });
 
-// =====================================
-// ACCOUNT LISTENER
-// =====================================
+
+// ============================================================
+// 22. ACCOUNT LISTENER
+// ============================================================
 
 /**
  * Listens for wallet account changes.
@@ -924,10 +915,6 @@ modal.subscribeState(() => {
  * - Account connection.
  * - Account switching.
  * - Wallet disconnection.
- *
- * Disconnection is handled after initial restoration
- * to avoid treating an incomplete initialization state
- * as an actual wallet disconnection.
  */
 modal.subscribeAccount(account => {
     if (account?.address) {
@@ -942,15 +929,13 @@ modal.subscribeAccount(account => {
     }
 });
 
-// =====================================
-// NETWORK LISTENER
-// =====================================
+
+// ============================================================
+// 23. NETWORK LISTENER
+// ============================================================
 
 /**
  * Listens for AppKit network changes.
- *
- * Rechecks wallet state and provider synchronization
- * whenever the active network changes.
  */
 modal.subscribeNetwork(() => {
     const address = modal.getAddress();
@@ -961,25 +946,24 @@ modal.subscribeNetwork(() => {
     }
 });
 
-// =====================================
-// PROVIDER LISTENER
-// =====================================
+
+// ============================================================
+// 24. PROVIDER LISTENER
+// ============================================================
 
 /**
  * Listens for AppKit provider updates.
  *
- * Passes provider changes to Transaction Manager
- * through the centralized provider synchronization function.
- *
- * This listener does not create a signer or submit transactions.
+ * Passes provider changes to Transaction Manager.
  */
 modal.subscribeProviders(providers => {
     syncTransactionProvider(providers);
 });
 
-// =====================================
-// RESTORE WALLET SESSION
-// =====================================
+
+// ============================================================
+// 25. RESTORE WALLET SESSION
+// ============================================================
 
 /**
  * Attempts to restore an existing AppKit wallet session.
@@ -990,8 +974,6 @@ modal.subscribeProviders(providers => {
  * 3. Synchronize the wallet interface.
  * 4. Attempt initial provider synchronization.
  * 5. Finish initialization.
- *
- * The process stops after RESTORE_ATTEMPTS attempts.
  *
  * @async
  * @returns {Promise<void>}
@@ -1045,15 +1027,16 @@ async function restoreWalletSession() {
     }
 }
 
-// =====================================
-// MODULE INITIALIZATION
-// =====================================
+
+// ============================================================
+// 26. MODULE INITIALIZATION
+// ============================================================
 
 /**
  * Initializes the My Assets module.
  *
- * Starts the wallet session restoration process after
- * AppKit listeners have been registered.
+ * Starts wallet session restoration after AppKit listeners
+ * have been registered.
  *
  * @returns {void}
  */

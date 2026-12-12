@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,10 +15,7 @@
      SHARED PROJECT MODULES
      ============================================================ -->
 
-<!-- Load the shared header using a classic deferred script. -->
 <script src="assets/js/header.js" defer></script>
-
-<!-- Load shared modules that use ES module imports. -->
 <script type="module" src="assets/js/footer.js"></script>
 <script type="module" src="assets/js/components.js"></script>
 
@@ -553,9 +549,7 @@
 
 <main class="container">
 
-    <!-- ========================================================
-         ABOUT JOSJIS
-         ======================================================== -->
+    <!-- ABOUT JOSJIS -->
 
     <section class="home-section">
 
@@ -587,9 +581,7 @@
     </section>
 
 
-    <!-- ========================================================
-         TOKEN OVERVIEW
-         ======================================================== -->
+    <!-- TOKEN OVERVIEW -->
 
     <section class="home-section">
 
@@ -643,9 +635,7 @@
     </section>
 
 
-    <!-- ========================================================
-         OFFICIAL CONTRACT
-         ======================================================== -->
+    <!-- OFFICIAL CONTRACT -->
 
     <section class="home-section">
 
@@ -696,9 +686,7 @@
     </section>
 
 
-    <!-- ========================================================
-         JOSJIS UTILITY
-         ======================================================== -->
+    <!-- JOSJIS UTILITY -->
 
     <section class="home-section">
 
@@ -742,9 +730,7 @@
     </section>
 
 
-    <!-- ========================================================
-         JJS STAKING
-         ======================================================== -->
+    <!-- JJS STAKING -->
 
     <section class="home-section" id="jjs-staking">
 
@@ -787,9 +773,7 @@
     </section>
 
 
-    <!-- ========================================================
-         JOSJIS ECOSYSTEM
-         ======================================================== -->
+    <!-- JOSJIS ECOSYSTEM -->
 
     <section class="home-section">
 
@@ -880,9 +864,7 @@
     </section>
 
 
-    <!-- ========================================================
-         JOSJIS DEVELOPER TOOLS
-         ======================================================== -->
+    <!-- JOSJIS DEVELOPER TOOLS -->
 
     <section class="home-section">
 
@@ -923,9 +905,7 @@
     </section>
 
 
-    <!-- ========================================================
-         DEVELOPMENT ROADMAP
-         ======================================================== -->
+    <!-- DEVELOPMENT ROADMAP -->
 
     <section class="home-section">
 
@@ -955,9 +935,7 @@
     </section>
 
 
-    <!-- ========================================================
-         CONTRACT MIGRATION NOTICE
-         ======================================================== -->
+    <!-- CONTRACT MIGRATION NOTICE -->
 
     <section class="home-section">
 
@@ -993,9 +971,7 @@
     </section>
 
 
-    <!-- ========================================================
-         COMMUNITY
-         ======================================================== -->
+    <!-- COMMUNITY -->
 
     <section class="home-section">
 
@@ -1055,7 +1031,7 @@
                 <p>Explore website development.</p>
                 <a
                     class="home-btn"
-                    href="https://github.com/josjis-dev/JosJis"
+                    href="https://github.com/josjis-dev/josjis"
                     target="_blank"
                     rel="noopener noreferrer"
                 >
@@ -1076,9 +1052,7 @@
 </main>
 
 
-<!-- ============================================================
-     PROJECT DISCLAIMER
-     ============================================================ -->
+<!-- PROJECT DISCLAIMER -->
 
 <div class="home-disclaimer">
     This website does not promise profits or investment returns.
@@ -1086,38 +1060,65 @@
 </div>
 
 
-<!-- ============================================================
-     SHARED FOOTER
-     Rendered by assets/js/footer.js
-     ============================================================ -->
+<!-- SHARED FOOTER
+     Rendered by assets/js/footer.js -->
 
 
 <!-- ============================================================
      HOMEPAGE CONFIGURATION
      PURPOSE:
-     Loads the official JJS contract address from the central
-     application configuration and updates homepage references.
+     Loads official JJS contract and network information from
+     the JosJis Core Contract Registry.
      ============================================================ -->
 
 <script type="module">
 /**
- * Import the official contract configuration.
+ * Import centralized contract and network information.
  */
-import { CONTRACT_ADDRESSES } from "./assets/js/config/app-config.js";
+import {
+    CONTRACTS,
+    NETWORK
+} from "./assets/js/core/contract-registry.js";
 
 /**
  * Initialize official JJS contract references.
  */
 function initializeHomeContract() {
-    const contractAddress = CONTRACT_ADDRESSES?.JJS_TOKEN;
+    const contractAddress = CONTRACTS.JJS?.address;
+    const chainId = Number(NETWORK.CHAIN_ID);
+    const explorerUrl = NETWORK.EXPLORER;
 
     if (
         typeof contractAddress !== "string" ||
         !/^0x[a-fA-F0-9]{40}$/.test(contractAddress)
     ) {
-        console.error("Invalid JJS contract address in app-config.js");
+        console.error(
+            "Invalid JJS contract address in the Core Contract Registry."
+        );
         return;
     }
+
+    if (
+        !Number.isInteger(chainId) ||
+        chainId <= 0
+    ) {
+        console.error(
+            "Invalid network chain ID in the Core Contract Registry."
+        );
+        return;
+    }
+
+    if (
+        typeof explorerUrl !== "string" ||
+        !explorerUrl
+    ) {
+        console.error(
+            "Blockchain explorer URL is missing from the Core Contract Registry."
+        );
+        return;
+    }
+
+    const normalizedExplorerUrl = explorerUrl.replace(/\/+$/, "");
 
     /**
      * Update all visible JJS contract addresses.
@@ -1129,24 +1130,24 @@ function initializeHomeContract() {
     );
 
     /**
-     * Build the official PolygonScan token URL.
+     * Build the official blockchain explorer token URL.
      */
-    const explorerUrl =
-        `https://polygonscan.com/token/${contractAddress}`;
+    const tokenExplorerUrl =
+        `${normalizedExplorerUrl}/token/${contractAddress}`;
 
     /**
-     * Update all PolygonScan links.
+     * Update all blockchain explorer links.
      */
     document.querySelectorAll("[data-jjs-explorer-link]").forEach(
         (element) => {
-            element.href = explorerUrl;
+            element.href = tokenExplorerUrl;
         }
     );
 
     /**
-     * Build the MetaMask asset URL for Polygon.
+     * Build the MetaMask asset URL using the configured chain ID.
      */
-    const assetId = `eip155:137/erc20:${contractAddress}`;
+    const assetId = `eip155:${chainId}/erc20:${contractAddress}`;
 
     const metamaskUrl =
         `https://link.metamask.io/asset?assetId=${encodeURIComponent(assetId)}`;
@@ -1194,6 +1195,14 @@ async function copyContract() {
     if (!contractElement) return;
 
     const address = contractElement.innerText.trim();
+
+    if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+        if (messageElement) {
+            messageElement.textContent =
+                "The contract address is not available yet.";
+        }
+        return;
+    }
 
     try {
         await navigator.clipboard.writeText(address);

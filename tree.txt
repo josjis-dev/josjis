@@ -19,8 +19,6 @@
 │       ├── components
 │       │   └── footer.js
 │       ├── components.js
-│       ├── config
-│       │   └── app-configaa.js
 │       ├── core
 │       │   ├── contract-registry.js
 │       │   ├── data-manager.js
@@ -87,4 +85,4 @@
     ├── README.md
     └── web3-config.js
 
-16 directories, 72 files
+15 directories, 71 files

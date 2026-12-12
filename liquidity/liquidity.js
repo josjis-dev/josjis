@@ -13,6 +13,7 @@
  *
  * RESPONSIBILITIES:
  * - Load centralized liquidity configuration.
+ * - Synchronize the expected Pool ID with the HTML.
  * - Verify the expected Uniswap V4 Pool ID.
  * - Retrieve on-chain pool reserve information.
  * - Calculate approximate JJS price and total liquidity.
@@ -109,7 +110,32 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 4. TOKEN PRECISION
+    // 4. CENTRALIZED POOL ID
+    // ========================================================
+
+    const EXPECTED_POOL_ID =
+        LIQUIDITY.EXPECTED_POOL_ID;
+
+    if (
+        typeof EXPECTED_POOL_ID !== "string" ||
+        !/^0x[0-9a-fA-F]{64}$/.test(EXPECTED_POOL_ID)
+    ) {
+        throw new Error(
+            "Invalid Pool ID in the central configuration."
+        );
+    }
+
+    // Synchronize the HTML Pool ID with Contract Registry.
+    if (ELEMENTS.poolId) {
+
+        ELEMENTS.poolId.textContent =
+            EXPECTED_POOL_ID;
+
+    }
+
+
+    // ========================================================
+    // 5. TOKEN PRECISION
     // ========================================================
 
     const JJS_DECIMALS = CONTRACTS.JJS.decimals;
@@ -122,7 +148,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 5. FOOTER YEAR
+    // 6. FOOTER YEAR
     // ========================================================
 
     if (ELEMENTS.year) {
@@ -134,7 +160,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 6. CREATE RESERVE AUDIT PANEL
+    // 7. CREATE RESERVE AUDIT PANEL
     // ========================================================
 
     const auditPanel = document.createElement("section");
@@ -155,7 +181,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 7. CREATE AUDIT HEADER
+    // 8. CREATE AUDIT HEADER
     // ========================================================
 
     const auditHeader = document.createElement("div");
@@ -182,7 +208,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 8. CREATE AUDIT COPY BUTTON
+    // 9. CREATE AUDIT COPY BUTTON
     // ========================================================
 
     const copyAuditButton = document.createElement("button");
@@ -209,7 +235,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 9. AUDIT DESCRIPTION
+    // 10. AUDIT DESCRIPTION
     // ========================================================
 
     const auditDescription = document.createElement("p");
@@ -225,7 +251,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 10. AUDIT CONTENT
+    // 11. AUDIT CONTENT
     // ========================================================
 
     const auditContent = document.createElement("pre");
@@ -273,7 +299,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 11. CLIPBOARD HELPER
+    // 12. CLIPBOARD HELPER
     // ========================================================
 
     async function copyText(text) {
@@ -353,7 +379,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 12. COPY BUTTON FEEDBACK
+    // 13. COPY BUTTON FEEDBACK
     // ========================================================
 
     async function handleCopy(button, text, originalText) {
@@ -397,7 +423,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 13. UPDATE AUDIT PANEL
+    // 14. UPDATE AUDIT PANEL
     // ========================================================
 
     function displayReserveAudit(data) {
@@ -417,7 +443,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 14. COPY POOL ID
+    // 15. COPY POOL ID
     // ========================================================
 
     if (ELEMENTS.copyButton && ELEMENTS.poolId) {
@@ -430,12 +456,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             "click",
             async () => {
 
-                const poolId =
-                    ELEMENTS.poolId.textContent.trim();
-
                 await handleCopy(
                     ELEMENTS.copyButton,
-                    poolId,
+                    EXPECTED_POOL_ID,
                     originalText
                 );
 
@@ -446,7 +469,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 15. COPY RESERVE AUDIT
+    // 16. COPY RESERVE AUDIT
     // ========================================================
 
     copyAuditButton.addEventListener(
@@ -467,7 +490,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 16. NUMBER FORMATTING
+    // 17. NUMBER FORMATTING
     // ========================================================
 
     function formatNumber(value, decimals = 4) {
@@ -488,7 +511,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 17. PRECISION-SAFE TOKEN FORMATTING
+    // 18. PRECISION-SAFE TOKEN FORMATTING
     // ========================================================
 
     function formatTokenAmount(rawValue, maxFraction = 18) {
@@ -518,7 +541,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 18. USD FORMATTING
+    // 19. USD FORMATTING
     // ========================================================
 
     function formatUSD(value) {
@@ -541,7 +564,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 19. STATUS MANAGEMENT
+    // 20. STATUS MANAGEMENT
     // ========================================================
 
     function setStatus(message) {
@@ -556,7 +579,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 20. POOL ID VERIFICATION
+    // 21. POOL ID VERIFICATION
     // ========================================================
 
     function verifyPoolId() {
@@ -591,13 +614,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const isMatch =
             calculatedPoolId.toLowerCase() ===
-            LIQUIDITY.EXPECTED_POOL_ID.toLowerCase();
+            EXPECTED_POOL_ID.toLowerCase();
 
 
         console.log("JOSJIS POOL ID VERIFICATION", {
 
-            expectedPoolId:
-                LIQUIDITY.EXPECTED_POOL_ID,
+            expectedPoolId: EXPECTED_POOL_ID,
 
             calculatedPoolId,
 
@@ -611,7 +633,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             throw new Error(
 
                 "Pool ID mismatch! Expected: " +
-                LIQUIDITY.EXPECTED_POOL_ID +
+                EXPECTED_POOL_ID +
                 " | Calculated: " +
                 calculatedPoolId
 
@@ -626,7 +648,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 21. FETCH POOL DATA
+    // 22. FETCH POOL DATA
     // ========================================================
 
     async function fetchPoolData() {
@@ -648,7 +670,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 22. VERIFY POOL ID
+            // 23. VERIFY POOL ID
             // =================================================
 
             const verifiedPoolId =
@@ -656,7 +678,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 23. CENTRALIZED RPC REQUEST
+            // 24. CENTRALIZED RPC REQUEST
             // =================================================
 
             setStatus(
@@ -709,7 +731,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 24. VALIDATE RESERVE LENS RESULT
+            // 25. VALIDATE RESERVE LENS RESULT
             // =================================================
 
             const requiredFields = [
@@ -745,7 +767,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 25. READ CORE RESERVES
+            // 26. READ CORE RESERVES
             // =================================================
 
             const rawJJS =
@@ -777,7 +799,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 26. CALCULATE CURRENT PRICE
+            // 27. CALCULATE CURRENT PRICE
             // =================================================
 
             const sqrtPriceX96 =
@@ -804,7 +826,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 27. CALCULATE TOTAL LIQUIDITY
+            // 28. CALCULATE TOTAL LIQUIDITY
             // =================================================
 
             const jjsValueUSD =
@@ -816,7 +838,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 28. DISPLAY JJS RESERVE
+            // 29. DISPLAY JJS RESERVE
             // =================================================
 
             if (ELEMENTS.jjsReserve) {
@@ -831,7 +853,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 29. DISPLAY USDT RESERVE
+            // 30. DISPLAY USDT RESERVE
             // =================================================
 
             if (ELEMENTS.usdtReserve) {
@@ -846,7 +868,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 30. DISPLAY TOTAL LIQUIDITY
+            // 31. DISPLAY TOTAL LIQUIDITY
             // =================================================
 
             if (ELEMENTS.totalLiquidity) {
@@ -858,7 +880,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 31. VOLUME 24H
+            // 32. VOLUME 24H
             // =================================================
 
             if (ELEMENTS.volume24h) {
@@ -869,7 +891,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 32. UPDATE STATUS
+            // 33. UPDATE STATUS
             // =================================================
 
             const blockNumber =
@@ -902,7 +924,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
             // =================================================
-            // 33. VISIBLE RESERVE AUDIT
+            // 34. VISIBLE RESERVE AUDIT
             // =================================================
 
             const reserveAudit = {
@@ -1043,14 +1065,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // ========================================================
-    // 34. INITIALIZE
+    // 35. INITIALIZE
     // ========================================================
 
     await fetchPoolData();
 
 
     // ========================================================
-    // 35. AUTOMATIC REFRESH
+    // 36. AUTOMATIC REFRESH
     // ========================================================
 
     setInterval(

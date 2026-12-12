@@ -1,4 +1,3 @@
-
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -25,6 +24,7 @@
  * - Token Manager: Token balance retrieval.
  * - RPC Manager: Read-only blockchain communication.
  * - Transaction Manager: Wallet provider synchronization.
+ * - Contract Registry: Centralized network configuration.
  *
  * SECURITY:
  * - Balance retrieval uses the Core read-only architecture.
@@ -36,7 +36,6 @@
  * DEPENDENCIES:
  * - web3/web3-config.js
  * - assets/js/core/index.js
- * - assets/js/config/app-config.js
  *
  * ============================================================
  */
@@ -44,9 +43,9 @@
 import { modal } from "../../web3/web3-config.js";
 import {
     Token,
-    Transaction
+    Transaction,
+    NETWORK
 } from "./core/index.js";
-import { NETWORK_CONFIG } from "./config/app-config.js";
 
 // =====================================
 // JOSJIS MY ASSETS
@@ -87,10 +86,14 @@ const explorerLink = document.getElementById("explorerLink");
 // =====================================
 
 /**
- * Polygon Mainnet chain ID loaded from centralized
- * application network configuration.
+ * Polygon Mainnet chain ID from the Core Contract Registry.
  */
-const POLYGON_CHAIN_ID = Number(NETWORK_CONFIG.CHAIN_ID);
+const POLYGON_CHAIN_ID = Number(NETWORK.CHAIN_ID);
+
+/**
+ * PolygonScan base URL from the Core Contract Registry.
+ */
+const EXPLORER_URL = NETWORK.EXPLORER;
 
 /**
  * Automatic wallet and balance refresh interval.
@@ -412,7 +415,7 @@ function resetBalances() {
  * - Stores the active wallet address.
  * - Updates connection status.
  * - Toggles wallet action buttons.
- * - Generates the PolygonScan address link.
+ * - Generates the blockchain explorer address link.
  *
  * @param {string} address - Connected wallet address.
  * @returns {void}
@@ -429,7 +432,7 @@ function showWallet(address) {
     explorerLink.hidden = false;
 
     explorerLink.href =
-        `https://polygonscan.com/address/${address}`;
+        `${EXPLORER_URL}/address/${address}`;
 
     refreshBtn.disabled = false;
 }

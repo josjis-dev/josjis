@@ -11,47 +11,86 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>JosJis Liquidity Center</title>
-
-    <meta
-        name="description"
-        content="Support the JosJis ecosystem through liquidity provision on Uniswap V4 Polygon."
-    >
-
     <meta
         name="theme-color"
         content="#0c0914"
     >
 
-    <!-- JosJis Global Stylesheet -->
+    <title>JosJis Liquidity Center | JJS Web3</title>
+
+    <meta
+        name="description"
+        content="Explore the JosJis JJS/USDT0 liquidity pool on Uniswap V4 Polygon. View pool statistics and learn about providing liquidity."
+    >
+
+    <meta
+        name="robots"
+        content="index, follow"
+    >
+
+    <link
+        rel="canonical"
+        href="https://josjis.dev/liquidity/"
+    >
+
+    <meta
+        property="og:type"
+        content="website"
+    >
+
+    <meta
+        property="og:title"
+        content="JosJis Liquidity Center"
+    >
+
+    <meta
+        property="og:description"
+        content="Explore the JosJis JJS/USDT0 liquidity pool on Uniswap V4 Polygon."
+    >
+
+    <meta
+        property="og:url"
+        content="https://josjis.dev/liquidity/"
+    >
+
+    <meta
+        property="og:site_name"
+        content="JosJis"
+    >
+
+    <!-- Global Stylesheet -->
+
     <link
         rel="stylesheet"
         href="../assets/css/style.css"
     >
 
     <!-- Liquidity Center Stylesheet -->
+
     <link
         rel="stylesheet"
         href="liquidity.css"
     >
 
     <!-- Shared Header, Footer and Components -->
+
     <script
-        src="../assets/js/header.js"
-        defer
+        type="module"
+        src="https://josjis.dev/assets/js/header.js"
     ></script>
 
     <script
         type="module"
-        src="../assets/js/footer.js"
+        src="https://josjis.dev/assets/js/footer.js"
     ></script>
 
     <script
         type="module"
-        src="../assets/js/components.js"
+        src="https://josjis.dev/assets/js/components.js"
     ></script>
 
-    <!-- Liquidity Center JavaScript -->
+    <!-- Liquidity Center Application -->
+
     <script
         type="module"
         src="liquidity.js"
@@ -60,6 +99,10 @@
 </head>
 
 <body>
+
+<!-- SHARED HEADER -->
+
+<div data-josjis-header></div>
 
 <main>
 
@@ -126,11 +169,13 @@
                     <img
                         src="../assets/images/josjis-logo-circle.png"
                         alt="JosJis JJS token"
+                        loading="lazy"
                     >
 
                     <img
                         src="../assets/images/usdt0-logo.png"
                         alt="USDT0 token"
+                        loading="lazy"
                     >
 
                 </div>
@@ -312,6 +357,7 @@
         <p
             class="update-info"
             id="lastUpdated"
+            aria-live="polite"
         >
             Waiting for Polygon blockchain data...
         </p>
@@ -518,6 +564,10 @@
     </section>
 
 </main>
+
+<!-- SHARED FOOTER -->
+
+<div data-josjis-footer></div>
 
 </body>
 

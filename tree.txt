@@ -8,6 +8,7 @@
 │   ├── css
 │   │   ├── README.md
 │   │   ├── my-assets.css
+│   │   ├── shared-layout.css
 │   │   └── style.css
 │   ├── images
 │   │   ├── README.md
@@ -86,4 +87,4 @@
     ├── README.md
     └── web3-config.js
 
-15 directories, 72 files
+15 directories, 73 files

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,30 +12,19 @@
 
 <link rel="stylesheet" href="assets/css/style.css">
 
-<!-- ============================================================
-     SHARED PROJECT MODULES
-     ============================================================ -->
-
-<script src="assets/js/header.js" defer></script>
+<!-- Shared Project Modules -->
+<script type="module" src="assets/js/header.js"></script>
 <script type="module" src="assets/js/footer.js"></script>
 <script type="module" src="assets/js/components.js"></script>
 
 <style>
-/* ============================================================
-   PROJECT: JOSJIS
-   MODULE: HOMEPAGE STYLES
-   PURPOSE:
-   Defines the visual layout and responsive styling
-   for the JosJis official homepage.
-   ============================================================ */
-
 :root {
     --home-glow: rgba(155, 92, 255, 0.22);
     --home-glass: rgba(23, 18, 34, 0.82);
     --home-border: rgba(189, 145, 255, 0.18);
 }
 
-/* GLOBAL HOME LAYOUT */
+/* Homepage Layout */
 
 .home-hero,
 .home-hero *,
@@ -195,7 +185,7 @@
     letter-spacing: 1px;
 }
 
-/* SECTION LAYOUT */
+/* Section Layout */
 
 .home-section {
     margin: 0 auto;
@@ -229,7 +219,7 @@
     background: linear-gradient(90deg, #7138c7, #bd91ff);
 }
 
-/* CARD COMPONENTS */
+/* Card Components */
 
 .home-grid {
     display: grid;
@@ -246,8 +236,10 @@
     padding: 24px;
     border-radius: 15px;
     overflow-wrap: anywhere;
-    transition: transform 0.22s ease, border-color 0.22s ease,
-                box-shadow 0.22s ease;
+    transition:
+        transform 0.22s ease,
+        border-color 0.22s ease,
+        box-shadow 0.22s ease;
 }
 
 .home-card:hover {
@@ -308,7 +300,7 @@
     border-color: rgba(91, 210, 145, 0.2);
 }
 
-/* ABOUT SECTION */
+/* About Section */
 
 .home-about-card {
     max-width: 850px;
@@ -322,7 +314,7 @@
     margin-right: auto;
 }
 
-/* CONTRACT SECTION */
+/* Contract Section */
 
 .home-address {
     background: #0b0811;
@@ -353,7 +345,7 @@
     margin-top: 12px;
 }
 
-/* STAKING FEATURE */
+/* Staking Feature */
 
 .home-staking-card {
     max-width: 850px;
@@ -387,7 +379,7 @@
     margin-top: 15px;
 }
 
-/* NOTICE SECTION */
+/* Notice Section */
 
 .home-notice {
     border-left: 4px solid var(--purple);
@@ -408,7 +400,7 @@
     padding: 15px 20px 30px;
 }
 
-/* MOBILE RESPONSIVENESS */
+/* Mobile Responsiveness */
 
 @media (max-width: 600px) {
     .home-hero {
@@ -465,7 +457,7 @@
     }
 }
 
-/* ACCESSIBILITY */
+/* Accessibility */
 
 @media (prefers-reduced-motion: reduce) {
     .home-card,
@@ -478,15 +470,10 @@
 
 <body>
 
-<!-- ============================================================
-     SHARED HEADER
-     Rendered by assets/js/header.js
-     ============================================================ -->
+<!-- Shared Header -->
+<div data-josjis-header></div>
 
-
-<!-- ============================================================
-     HERO SECTION
-     ============================================================ -->
+<!-- Hero Section -->
 
 <div class="home-hero">
     <div class="home-hero-content">
@@ -546,10 +533,9 @@
     </div>
 </div>
 
-
 <main class="container">
 
-    <!-- ABOUT JOSJIS -->
+    <!-- About JosJis -->
 
     <section class="home-section">
 
@@ -580,8 +566,7 @@
 
     </section>
 
-
-    <!-- TOKEN OVERVIEW -->
+    <!-- Token Overview -->
 
     <section class="home-section">
 
@@ -634,8 +619,7 @@
 
     </section>
 
-
-    <!-- OFFICIAL CONTRACT -->
+    <!-- Official Contract -->
 
     <section class="home-section">
 
@@ -662,7 +646,7 @@
                 <button
                     type="button"
                     class="primary-btn"
-                    onclick="copyContract()"
+                    onclick="window.copyContract()"
                 >
                     Copy Address
                 </button>
@@ -685,8 +669,7 @@
 
     </section>
 
-
-    <!-- JOSJIS UTILITY -->
+    <!-- JosJis Utility -->
 
     <section class="home-section">
 
@@ -729,8 +712,7 @@
 
     </section>
 
-
-    <!-- JJS STAKING -->
+    <!-- JJS Staking -->
 
     <section class="home-section" id="jjs-staking">
 
@@ -772,8 +754,7 @@
 
     </section>
 
-
-    <!-- JOSJIS ECOSYSTEM -->
+    <!-- JosJis Ecosystem -->
 
     <section class="home-section">
 
@@ -863,8 +844,7 @@
 
     </section>
 
-
-    <!-- JOSJIS DEVELOPER TOOLS -->
+    <!-- JosJis Developer Tools -->
 
     <section class="home-section">
 
@@ -892,10 +872,7 @@
             </span>
 
             <div class="home-section-action">
-                <a
-                    href="core-test.html"
-                    class="home-btn"
-                >
+                <a href="core-test.html" class="home-btn">
                     Open Core Test →
                 </a>
             </div>
@@ -904,8 +881,7 @@
 
     </section>
 
-
-    <!-- DEVELOPMENT ROADMAP -->
+    <!-- Development Roadmap -->
 
     <section class="home-section">
 
@@ -934,8 +910,7 @@
 
     </section>
 
-
-    <!-- CONTRACT MIGRATION NOTICE -->
+    <!-- Contract Migration Notice -->
 
     <section class="home-section">
 
@@ -970,8 +945,7 @@
 
     </section>
 
-
-    <!-- COMMUNITY -->
+    <!-- Community -->
 
     <section class="home-section">
 
@@ -1051,38 +1025,24 @@
 
 </main>
 
-
-<!-- PROJECT DISCLAIMER -->
+<!-- Project Disclaimer -->
 
 <div class="home-disclaimer">
     This website does not promise profits or investment returns.
     Cryptocurrency participation involves risks.
 </div>
 
+<!-- Shared Footer -->
+<div data-josjis-footer></div>
 
-<!-- SHARED FOOTER
-     Rendered by assets/js/footer.js -->
-
-
-<!-- ============================================================
-     HOMEPAGE CONFIGURATION
-     PURPOSE:
-     Loads official JJS contract and network information from
-     the JosJis Core Contract Registry.
-     ============================================================ -->
+<!-- Homepage Configuration -->
 
 <script type="module">
-/**
- * Import centralized contract and network information.
- */
 import {
     CONTRACTS,
     NETWORK
 } from "./assets/js/core/contract-registry.js";
 
-/**
- * Initialize official JJS contract references.
- */
 function initializeHomeContract() {
     const contractAddress = CONTRACTS.JJS?.address;
     const chainId = Number(NETWORK.CHAIN_ID);
@@ -1098,10 +1058,7 @@ function initializeHomeContract() {
         return;
     }
 
-    if (
-        !Number.isInteger(chainId) ||
-        chainId <= 0
-    ) {
+    if (!Number.isInteger(chainId) || chainId <= 0) {
         console.error(
             "Invalid network chain ID in the Core Contract Registry."
         );
@@ -1120,41 +1077,26 @@ function initializeHomeContract() {
 
     const normalizedExplorerUrl = explorerUrl.replace(/\/+$/, "");
 
-    /**
-     * Update all visible JJS contract addresses.
-     */
     document.querySelectorAll("[data-jjs-contract-address]").forEach(
         (element) => {
             element.textContent = contractAddress;
         }
     );
 
-    /**
-     * Build the official blockchain explorer token URL.
-     */
     const tokenExplorerUrl =
         `${normalizedExplorerUrl}/token/${contractAddress}`;
 
-    /**
-     * Update all blockchain explorer links.
-     */
     document.querySelectorAll("[data-jjs-explorer-link]").forEach(
         (element) => {
             element.href = tokenExplorerUrl;
         }
     );
 
-    /**
-     * Build the MetaMask asset URL using the configured chain ID.
-     */
     const assetId = `eip155:${chainId}/erc20:${contractAddress}`;
 
     const metamaskUrl =
         `https://link.metamask.io/asset?assetId=${encodeURIComponent(assetId)}`;
 
-    /**
-     * Update the MetaMask token link.
-     */
     document.querySelectorAll("[data-jjs-metamask-link]").forEach(
         (element) => {
             element.href = metamaskUrl;
@@ -1162,9 +1104,6 @@ function initializeHomeContract() {
     );
 }
 
-/**
- * Run homepage configuration after the DOM is ready.
- */
 if (document.readyState === "loading") {
     document.addEventListener(
         "DOMContentLoaded",
@@ -1176,25 +1115,18 @@ if (document.readyState === "loading") {
 }
 </script>
 
-
-<!-- ============================================================
-     CONTRACT COPY FUNCTION
-     PURPOSE:
-     Copies the official JJS contract address to the clipboard
-     and displays the operation result.
-     ============================================================ -->
+<!-- Contract Copy Function -->
 
 <script>
-/**
- * Copy the official JJS token contract address.
- */
-async function copyContract() {
+window.copyContract = async function () {
     const contractElement = document.getElementById("contract");
     const messageElement = document.getElementById("copied");
 
-    if (!contractElement) return;
+    if (!contractElement) {
+        return;
+    }
 
-    const address = contractElement.innerText.trim();
+    const address = contractElement.textContent.trim();
 
     if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
         if (messageElement) {
@@ -1234,7 +1166,7 @@ async function copyContract() {
             );
         }
     }
-}
+};
 </script>
 
 </body>

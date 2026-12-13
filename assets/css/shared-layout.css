@@ -1,0 +1,789 @@
+
+/**
+ * ============================================================
+ * PROJECT: JOSJIS
+ * MODULE: SHARED LAYOUT STYLES
+ * FILE: assets/css/shared-layout.css
+ * ============================================================
+ *
+ * PURPOSE:
+ * Provides centralized styling for shared JosJis components.
+ *
+ * COMPONENTS:
+ * - Shared Header
+ * - Shared Footer
+ * - Navigation
+ * - Community Links
+ * - Contract Information
+ *
+ * ARCHITECTURE:
+ * - Shared across all JosJis applications.
+ * - Independent from application-specific stylesheets.
+ * - Responsive for desktop, tablet, and mobile devices.
+ * - Uses isolated component selectors to minimize conflicts.
+ *
+ * ============================================================
+ */
+
+
+/* ============================================================
+   1. SHARED DESIGN VARIABLES
+   ============================================================ */
+
+:root {
+
+    --josjis-primary: #8b5cf6;
+
+    --josjis-primary-hover: #a78bfa;
+
+    --josjis-accent: #c084fc;
+
+    --josjis-background: #0c0914;
+
+    --josjis-surface: #151020;
+
+    --josjis-surface-light: #1d172b;
+
+    --josjis-text: #f5f3ff;
+
+    --josjis-text-secondary: #a8a0b8;
+
+    --josjis-border: rgba(255, 255, 255, 0.09);
+
+    --josjis-footer-background: #0a0711;
+
+    --josjis-footer-max-width: 1200px;
+
+    --josjis-footer-padding: 64px 24px 24px;
+
+    --josjis-transition: 0.25s ease;
+
+}
+
+
+/* ============================================================
+   2. SHARED COMPONENT BASE
+   ============================================================ */
+
+#josjis-shared-footer,
+#josjis-shared-header {
+
+    width: 100%;
+
+    box-sizing: border-box;
+
+    font-family:
+        Inter,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+    color: var(--josjis-text);
+
+}
+
+#josjis-shared-footer *,
+#josjis-shared-header * {
+
+    box-sizing: border-box;
+
+}
+
+
+/* ============================================================
+   3. FOOTER MAIN CONTAINER
+   ============================================================ */
+
+#josjis-shared-footer .site-footer {
+
+    width: 100%;
+
+    background:
+        linear-gradient(
+            180deg,
+            #100b1a 0%,
+            var(--josjis-footer-background) 100%
+        );
+
+    border-top: 1px solid var(--josjis-border);
+
+    color: var(--josjis-text);
+
+    padding: var(--josjis-footer-padding);
+
+    position: relative;
+
+    overflow: hidden;
+
+}
+
+
+/* ============================================================
+   4. FOOTER CONTENT GRID
+   ============================================================ */
+
+#josjis-shared-footer .footer-content {
+
+    width: 100%;
+
+    max-width: var(--josjis-footer-max-width);
+
+    margin: 0 auto;
+
+    display: grid;
+
+    grid-template-columns:
+        1.5fr 1fr 1fr 1fr;
+
+    gap: 42px;
+
+    align-items: start;
+
+}
+
+
+/* ============================================================
+   5. FOOTER BRAND
+   ============================================================ */
+
+#josjis-shared-footer .footer-brand h3 {
+
+    margin: 0 0 14px;
+
+    font-size: 25px;
+
+    font-weight: 800;
+
+    letter-spacing: 0.3px;
+
+    color: var(--josjis-text);
+
+}
+
+#josjis-shared-footer .footer-brand > p:first-of-type {
+
+    margin: 0 0 14px;
+
+    color: var(--josjis-accent);
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    line-height: 1.7;
+
+}
+
+#josjis-shared-footer .footer-description {
+
+    max-width: 310px;
+
+    margin: 0;
+
+    color: var(--josjis-text-secondary);
+
+    font-size: 13px;
+
+    line-height: 1.9;
+
+}
+
+
+/* ============================================================
+   6. FOOTER SECTION HEADINGS
+   ============================================================ */
+
+#josjis-shared-footer .footer-links h4,
+#josjis-shared-footer .footer-social h4,
+#josjis-shared-footer .footer-contract h4 {
+
+    margin: 0 0 20px;
+
+    color: var(--josjis-text);
+
+    font-size: 14px;
+
+    font-weight: 700;
+
+    letter-spacing: 0.4px;
+
+}
+
+
+/* ============================================================
+   7. FOOTER NAVIGATION LINKS
+   ============================================================ */
+
+#josjis-shared-footer .footer-links,
+#josjis-shared-footer .footer-social {
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: flex-start;
+
+    gap: 12px;
+
+}
+
+#josjis-shared-footer .footer-links a,
+#josjis-shared-footer .footer-social a {
+
+    display: inline-block;
+
+    color: var(--josjis-text-secondary);
+
+    font-size: 13px;
+
+    line-height: 1.6;
+
+    text-decoration: none;
+
+    transition:
+        color var(--josjis-transition),
+        transform var(--josjis-transition);
+
+}
+
+#josjis-shared-footer .footer-links a:hover,
+#josjis-shared-footer .footer-social a:hover {
+
+    color: var(--josjis-primary-hover);
+
+    transform: translateX(3px);
+
+}
+
+
+/* ============================================================
+   8. OFFICIAL CONTRACT SECTION
+   ============================================================ */
+
+#josjis-shared-footer .footer-contract {
+
+    width: 100%;
+
+    max-width: var(--josjis-footer-max-width);
+
+    margin: 48px auto 0;
+
+    padding: 25px;
+
+    background: var(--josjis-surface);
+
+    border: 1px solid var(--josjis-border);
+
+    border-radius: 14px;
+
+}
+
+#josjis-shared-footer .footer-contract h4 {
+
+    margin-bottom: 12px;
+
+}
+
+#josjis-shared-footer .footer-contract > p {
+
+    margin: 0 0 12px;
+
+    color: var(--josjis-text-secondary);
+
+    font-size: 13px;
+
+    line-height: 1.7;
+
+}
+
+#josjis-shared-footer .contract-address {
+
+    display: flex;
+
+    align-items: center;
+
+    width: 100%;
+
+    padding: 13px 15px;
+
+    background: var(--josjis-background);
+
+    border: 1px solid var(--josjis-border);
+
+    border-radius: 9px;
+
+    overflow-wrap: anywhere;
+
+}
+
+#josjis-shared-footer .contract-address a {
+
+    color: var(--josjis-primary-hover);
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+    line-height: 1.7;
+
+    text-decoration: none;
+
+    overflow-wrap: anywhere;
+
+    transition: color var(--josjis-transition);
+
+}
+
+#josjis-shared-footer .contract-address a:hover {
+
+    color: var(--josjis-accent);
+
+    text-decoration: underline;
+
+}
+
+#josjis-shared-footer .footer-contract .footer-contract-note {
+
+    margin: 13px 0 0;
+
+    font-size: 12px;
+
+    line-height: 1.7;
+
+}
+
+
+/* ============================================================
+   9. FOOTER BOTTOM
+   ============================================================ */
+
+#josjis-shared-footer .footer-bottom {
+
+    width: 100%;
+
+    max-width: var(--josjis-footer-max-width);
+
+    margin: 35px auto 0;
+
+    padding-top: 22px;
+
+    border-top: 1px solid var(--josjis-border);
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 15px;
+
+}
+
+#josjis-shared-footer .footer-bottom p {
+
+    margin: 0;
+
+    color: var(--josjis-text-secondary);
+
+    font-size: 12px;
+
+    line-height: 1.7;
+
+}
+
+
+/* ============================================================
+   10. SHARED HEADER FOUNDATION
+   ============================================================ */
+
+#josjis-shared-header {
+
+    width: 100%;
+
+    position: relative;
+
+    z-index: 1000;
+
+}
+
+#josjis-shared-header .site-header {
+
+    width: 100%;
+
+    background: rgba(12, 9, 20, 0.96);
+
+    border-bottom: 1px solid var(--josjis-border);
+
+    backdrop-filter: blur(14px);
+
+    -webkit-backdrop-filter: blur(14px);
+
+}
+
+#josjis-shared-header .header-content {
+
+    width: 100%;
+
+    max-width: var(--josjis-footer-max-width);
+
+    min-height: 76px;
+
+    margin: 0 auto;
+
+    padding: 12px 24px;
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 24px;
+
+}
+
+#josjis-shared-header .header-brand {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    color: var(--josjis-text);
+
+    text-decoration: none;
+
+    font-size: 20px;
+
+    font-weight: 800;
+
+}
+
+#josjis-shared-header .header-brand img {
+
+    width: 42px;
+
+    height: 42px;
+
+    object-fit: contain;
+
+}
+
+#josjis-shared-header .header-navigation {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 24px;
+
+}
+
+#josjis-shared-header .header-navigation a {
+
+    color: var(--josjis-text-secondary);
+
+    font-size: 13px;
+
+    text-decoration: none;
+
+    transition: color var(--josjis-transition);
+
+}
+
+#josjis-shared-header .header-navigation a:hover {
+
+    color: var(--josjis-primary-hover);
+
+}
+
+
+/* ============================================================
+   11. SHARED BUTTON FOUNDATION
+   ============================================================ */
+
+#josjis-shared-header .shared-button {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 8px;
+
+    min-height: 42px;
+
+    padding: 10px 18px;
+
+    border: 1px solid transparent;
+
+    border-radius: 9px;
+
+    background: var(--josjis-primary);
+
+    color: #ffffff;
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+    text-decoration: none;
+
+    cursor: pointer;
+
+    transition:
+        background var(--josjis-transition),
+        transform var(--josjis-transition);
+
+}
+
+#josjis-shared-header .shared-button:hover {
+
+    background: var(--josjis-primary-hover);
+
+    transform: translateY(-1px);
+
+}
+
+
+/* ============================================================
+   12. TABLET RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 900px) {
+
+    #josjis-shared-footer .footer-content {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 35px;
+
+    }
+
+    #josjis-shared-footer .footer-brand {
+
+        grid-column: 1 / -1;
+
+    }
+
+    #josjis-shared-footer .footer-description {
+
+        max-width: 500px;
+
+    }
+
+    #josjis-shared-header .header-content {
+
+        flex-wrap: wrap;
+
+    }
+
+    #josjis-shared-header .header-navigation {
+
+        gap: 16px;
+
+    }
+
+}
+
+
+/* ============================================================
+   13. MOBILE RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 600px) {
+
+    #josjis-shared-footer .site-footer {
+
+        padding: 45px 20px 22px;
+
+    }
+
+    #josjis-shared-footer .footer-content {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 30px 20px;
+
+    }
+
+    #josjis-shared-footer .footer-brand {
+
+        grid-column: 1 / -1;
+
+    }
+
+    #josjis-shared-footer .footer-brand h3 {
+
+        font-size: 23px;
+
+    }
+
+    #josjis-shared-footer .footer-links h4,
+    #josjis-shared-footer .footer-social h4 {
+
+        font-size: 13px;
+
+        margin-bottom: 14px;
+
+    }
+
+    #josjis-shared-footer .footer-links,
+    #josjis-shared-footer .footer-social {
+
+        gap: 11px;
+
+    }
+
+    #josjis-shared-footer .footer-links a,
+    #josjis-shared-footer .footer-social a {
+
+        font-size: 12px;
+
+    }
+
+    #josjis-shared-footer .footer-contract {
+
+        margin-top: 35px;
+
+        padding: 18px;
+
+    }
+
+    #josjis-shared-footer .contract-address {
+
+        padding: 11px;
+
+    }
+
+    #josjis-shared-footer .contract-address a {
+
+        font-size: 11px;
+
+    }
+
+    #josjis-shared-footer .footer-bottom {
+
+        margin-top: 25px;
+
+        padding-top: 18px;
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+        gap: 8px;
+
+    }
+
+    #josjis-shared-header .header-content {
+
+        min-height: auto;
+
+        padding: 14px 18px;
+
+        gap: 15px;
+
+    }
+
+    #josjis-shared-header .header-brand {
+
+        font-size: 18px;
+
+    }
+
+    #josjis-shared-header .header-navigation {
+
+        width: 100%;
+
+        flex-wrap: wrap;
+
+        gap: 12px 18px;
+
+    }
+
+    #josjis-shared-header .header-navigation a {
+
+        font-size: 12px;
+
+    }
+
+}
+
+
+/* ============================================================
+   14. SMALL MOBILE RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 360px) {
+
+    #josjis-shared-footer .site-footer {
+
+        padding-left: 15px;
+
+        padding-right: 15px;
+
+    }
+
+    #josjis-shared-footer .footer-content {
+
+        gap: 25px 14px;
+
+    }
+
+    #josjis-shared-footer .footer-links a,
+    #josjis-shared-footer .footer-social a {
+
+        font-size: 11px;
+
+    }
+
+}
+
+
+/* ============================================================
+   15. ACCESSIBILITY
+   ============================================================ */
+
+#josjis-shared-footer a:focus-visible,
+#josjis-shared-header a:focus-visible,
+#josjis-shared-header button:focus-visible {
+
+    outline: 2px solid var(--josjis-primary-hover);
+
+    outline-offset: 4px;
+
+}
+
+
+/* ============================================================
+   16. REDUCED MOTION
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+
+    #josjis-shared-footer *,
+    #josjis-shared-header * {
+
+        scroll-behavior: auto !important;
+
+        transition-duration: 0.01ms !important;
+
+        animation-duration: 0.01ms !important;
+
+        animation-iteration-count: 1 !important;
+
+    }
+
+}
+
+
+/* ============================================================
+   END OF SHARED LAYOUT STYLES
+   ============================================================ */

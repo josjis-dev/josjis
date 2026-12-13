@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,6 +11,11 @@
     <meta name="description" content="Welcome to the official JosJis Web3 Member Area.">
 
     <link rel="stylesheet" href="assets/css/style.css">
+
+    <!-- Shared Project Modules -->
+    <script type="module" src="assets/js/header.js"></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
 
     <style>
         .member-page {
@@ -239,12 +245,23 @@
                 align-items: flex-start;
             }
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            .service-link {
+                transition: none;
+            }
+        }
     </style>
 </head>
 
 <body>
 
+<!-- Shared Header -->
+<div data-josjis-header></div>
+
 <main class="member-page">
+
+    <!-- Member Hero -->
 
     <section class="member-hero">
         <div class="member-label">JOSJIS WEB3 ECOSYSTEM</div>
@@ -269,14 +286,16 @@
 
                 <div
                     class="member-wallet-address"
-                    id="memberWalletAddress">
+                    id="memberWalletAddress"
+                >
                     Not connected
                 </div>
             </div>
 
             <span
                 class="member-status"
-                id="memberWalletStatus">
+                id="memberWalletStatus"
+            >
                 Checking wallet session...
             </span>
 
@@ -289,7 +308,8 @@
         <button
             class="member-button"
             id="memberConnectBtn"
-            type="button">
+            type="button"
+        >
             Connect Wallet
         </button>
 
@@ -347,8 +367,8 @@
 
                 <a
                     href="member/my-assets/"
-                    class="service-card service-link">
-
+                    class="service-card service-link"
+                >
                     <div class="service-icon">💰</div>
 
                     <h3>My Assets</h3>
@@ -361,15 +381,14 @@
                     <span class="service-available">
                         AVAILABLE
                     </span>
-
                 </a>
 
                 <!-- JJS Staking -->
 
                 <a
                     href="member/staking/"
-                    class="service-card service-link">
-
+                    class="service-card service-link"
+                >
                     <div class="service-icon">🔒</div>
 
                     <h3>JJS Staking</h3>
@@ -382,13 +401,11 @@
                     <span class="service-early-access">
                         EARLY ACCESS
                     </span>
-
                 </a>
 
                 <!-- Governance -->
 
                 <div class="service-card">
-
                     <div class="service-icon">🏛️</div>
 
                     <h3>Governance</h3>
@@ -401,13 +418,11 @@
                     <span class="coming-soon">
                         COMING SOON
                     </span>
-
                 </div>
 
                 <!-- Utilities -->
 
                 <div class="service-card">
-
                     <div class="service-icon">🛠️</div>
 
                     <h3>Utilities</h3>
@@ -420,13 +435,11 @@
                     <span class="coming-soon">
                         COMING SOON
                     </span>
-
                 </div>
 
                 <!-- Community -->
 
                 <div class="service-card">
-
                     <div class="service-icon">👥</div>
 
                     <h3>Community</h3>
@@ -439,13 +452,11 @@
                     <span class="coming-soon">
                         COMING SOON
                     </span>
-
                 </div>
 
                 <!-- Member Benefits -->
 
                 <div class="service-card">
-
                     <div class="service-icon">🎁</div>
 
                     <h3>Member Benefits</h3>
@@ -458,7 +469,6 @@
                     <span class="coming-soon">
                         COMING SOON
                     </span>
-
                 </div>
 
             </div>
@@ -473,11 +483,8 @@
 
 </main>
 
-<!-- Shared Website Scripts -->
-
-<script src="assets/js/header.js" defer></script>
-<script type="module" src="assets/js/footer.js"></script>
-<script type="module" src="assets/js/components.js"></script>
+<!-- Shared Footer -->
+<div data-josjis-footer></div>
 
 <!-- Member Wallet Logic -->
 
@@ -495,12 +502,16 @@ import {
 import { modal } from "./web3/web3-config.js";
 import { Token } from "./assets/js/core/index.js";
 
-// Wait for the central configuration to finish loading.
 await configReady;
 
 const APP_CONFIG = getConfig();
 
-// Use centralized network and refresh settings.
+if (!APP_CONFIG?.network || !APP_CONFIG?.staking) {
+    throw new Error(
+        "Member Area configuration is incomplete."
+    );
+}
+
 const POLYGON_CHAIN_ID = Number(
     APP_CONFIG.network.chainId
 );
@@ -567,7 +578,7 @@ function setMemberStatus(message, type = "") {
     walletStatusElement.textContent = message;
 
     walletStatusElement.className =
-        "member-status " + type;
+        "member-status" + (type ? " " + type : "");
 
 }
 
@@ -586,6 +597,21 @@ function showConnectedWallet(address) {
     connectBtn.style.display = "none";
 
     memberContent.hidden = false;
+
+}
+
+// =====================================
+// Stop Auto Refresh
+// =====================================
+
+function stopAutoRefresh() {
+
+    if (refreshInterval) {
+
+        clearInterval(refreshInterval);
+        refreshInterval = null;
+
+    }
 
 }
 
@@ -620,12 +646,7 @@ function showDisconnected() {
 
     memberContent.hidden = true;
 
-    if (refreshInterval) {
-
-        clearInterval(refreshInterval);
-        refreshInterval = null;
-
-    }
+    stopAutoRefresh();
 
 }
 
@@ -642,10 +663,7 @@ function showWrongNetwork(address) {
 
     walletAddressElement.textContent = address;
 
-    setMemberStatus(
-        "Wrong Network",
-        "warning"
-    );
+    setMemberStatus("Wrong Network", "warning");
 
     memberMessage.textContent =
         "Please switch your wallet to Polygon Mainnet.";
@@ -663,12 +681,7 @@ function showWrongNetwork(address) {
 
     memberContent.hidden = false;
 
-    if (refreshInterval) {
-
-        clearInterval(refreshInterval);
-        refreshInterval = null;
-
-    }
+    stopAutoRefresh();
 
 }
 
@@ -721,22 +734,18 @@ async function refreshMemberArea() {
 
     try {
 
-        // Read balances through Core Token Manager.
         const balances =
             await Token.getAllBalances(address);
 
-        // Ignore outdated requests.
         if (
             !activeAddress ||
             activeAddress.toLowerCase() !== address.toLowerCase() ||
             requestId !== refreshNumber
         ) {
-
             return;
-
         }
 
-        const jjs = balances.JJS;
+        const jjs = balances?.JJS;
 
         if (
             !jjs ||
@@ -759,11 +768,9 @@ async function refreshMemberArea() {
 
         }
 
-        // Display JJS balance.
         balanceElement.textContent =
             formatTokenAmount(jjs.formatted) + " JJS";
 
-        // Determine membership status.
         const rawBalance = jjs.raw;
 
         const hasJJS =
@@ -873,7 +880,12 @@ function syncWallet(accountAddress = null) {
 
     }
 
-    if (!address) return;
+    if (!address) {
+
+        showDisconnected();
+        return;
+
+    }
 
     if (chainId === undefined || chainId === null) {
 
@@ -930,6 +942,8 @@ function syncWallet(accountAddress = null) {
 
 connectBtn.addEventListener("click", async () => {
 
+    connectBtn.disabled = true;
+
     try {
 
         await modal.open({
@@ -945,6 +959,10 @@ connectBtn.addEventListener("click", async () => {
 
         memberMessage.textContent =
             "Unable to open wallet selection.";
+
+    } finally {
+
+        connectBtn.disabled = false;
 
     }
 

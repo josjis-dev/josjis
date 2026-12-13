@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -640,138 +639,68 @@
 </main>
 
 <script type="module">
+    const donationWalletAddressElement =
+        document.getElementById("donationWalletAddress");
 
-    import { modal } from "./web3/web3-config.js";
+    const copyDonationAddressButton =
+        document.getElementById("copyDonationAddressButton");
 
-    import {
-        configReady,
-        getConfig
-    } from "./config/config-loader.js";
+    const copyAddressStatus =
+        document.getElementById("copyAddressStatus");
 
-    import {
-        CONTRACTS
-    } from "./assets/js/core/contract-registry.js";
+    const statusBox =
+        document.getElementById("donationStatus");
 
-    import {
-        getTokenBalance,
-        getTokenDetails
-    } from "./assets/js/core/token-manager.js";
+    let DONATION_WALLET = null;
+    let EXPLORER_TRANSACTION_URL = null;
+    let NETWORK_NAME = "Polygon";
+    let NATIVE_SYMBOL = "POL";
+    let POLYGON_CHAIN_ID = 137;
+    let NATIVE_DECIMALS = 18;
+    let JJS_CONTRACT = null;
+    let USDT_CONTRACT = null;
+    let BrowserProvider;
+    let Contract;
+    let parseUnits;
+    let formatEther;
+    let isAddress;
+    let modal;
+    let getTokenBalance;
+    let getTokenDetails;
 
-
-    // LOAD CENTRAL CONFIGURATION
-
-    await configReady;
-
-    const APP_CONFIG = getConfig();
-
-    if (!APP_CONFIG) {
-        throw new Error("Unable to load the central application configuration.");
-    }
-
-
-    // LOAD CENTRALIZED ETHERS DEPENDENCY
-
-    const ETHERS_SOURCE = APP_CONFIG.dependencies?.ethers?.source;
-
-    if (!ETHERS_SOURCE) {
-        throw new Error("Ethers.js source is missing from the central configuration.");
-    }
-
-    const {
-        BrowserProvider,
-        Contract,
-        parseUnits,
-        parseEther,
-        formatEther,
-        isAddress
-    } = await import(ETHERS_SOURCE);
-
-
-    // CENTRAL CONFIGURATION
-
-    const DONATION_WALLET =
-        APP_CONFIG.donations?.walletAddress;
-
-    const POLYGON_CHAIN_ID =
-        Number(APP_CONFIG.network?.chainId);
-
-    const NETWORK_NAME =
-        APP_CONFIG.network?.name || "Polygon";
-
-    const EXPLORER =
-        APP_CONFIG.network?.explorer;
-
-    const EXPLORER_ADDRESS_URL =
-        EXPLORER?.addressUrl;
-
-    const EXPLORER_TOKEN_URL =
-        EXPLORER?.tokenUrl;
-
-    const EXPLORER_TRANSACTION_URL =
-        EXPLORER?.transactionUrl;
-
-    const JJS_CONTRACT =
-        CONTRACTS.JJS;
-
-    const USDT_CONTRACT =
-        CONTRACTS.USDT0;
-
-    const NATIVE_DECIMALS =
-        Number(APP_CONFIG.network?.nativeCurrency?.decimals ?? 18);
-
-    const NATIVE_SYMBOL =
-        APP_CONFIG.network?.nativeCurrency?.symbol || "POL";
+    let connectedAddress = null;
+    let isSending = false;
+    let balanceRequestId = 0;
+    let accountSubscription = null;
+    let initializationComplete = false;
 
     const ERC20_ABI = [
         "function transfer(address to, uint256 amount) returns (bool)"
     ];
 
-
-    // VALIDATE CONFIGURATION
-
-    function validateConfiguration() {
-
-        if (!DONATION_WALLET || !isAddress(DONATION_WALLET)) {
-            throw new Error("Invalid donation wallet address in central configuration.");
+    const TOKEN_CONFIG = {
+        JJS: {
+            title: "JosJis Donation",
+            description: "Support the JosJis ecosystem directly using JJS on Polygon.",
+            button: "Donate JJS",
+            managerSymbol: "JJS",
+            contractAddress: null
+        },
+        POL: {
+            title: "POL Donation",
+            description: "Support JosJis using native POL on the Polygon network.",
+            button: "Donate POL",
+            managerSymbol: null,
+            contractAddress: null
+        },
+        USDT: {
+            title: "USDT Donation",
+            description: "Support JosJis using USDT0 on the Polygon network.",
+            button: "Donate USDT",
+            managerSymbol: "USDT0",
+            contractAddress: null
         }
-
-        if (!JJS_CONTRACT || !isAddress(JJS_CONTRACT)) {
-            throw new Error("Invalid JJS contract address in Core Contract Registry.");
-        }
-
-        if (!USDT_CONTRACT || !isAddress(USDT_CONTRACT)) {
-            throw new Error("Invalid USDT0 contract address in Core Contract Registry.");
-        }
-
-        if (!Number.isInteger(POLYGON_CHAIN_ID) || POLYGON_CHAIN_ID <= 0) {
-            throw new Error("Invalid network chain ID in central configuration.");
-        }
-
-        if (
-            !EXPLORER_ADDRESS_URL ||
-            !EXPLORER_TOKEN_URL ||
-            !EXPLORER_TRANSACTION_URL
-        ) {
-            throw new Error("Blockchain explorer URLs are missing from central configuration.");
-        }
-
-        const supportedTokens =
-            APP_CONFIG.donations?.supportedTokens;
-
-        if (
-            !Array.isArray(supportedTokens) ||
-            !["JJS", "POL", "USDT0"].every(token =>
-                supportedTokens.includes(token)
-            )
-        ) {
-            throw new Error("Donation token configuration is incomplete.");
-        }
-    }
-
-    validateConfiguration();
-
-
-    // ELEMENTS
+    };
 
     const tokenOptions =
         document.querySelectorAll(".token-option");
@@ -803,82 +732,6 @@
     const donateButton =
         document.getElementById("donateButton");
 
-    const statusBox =
-        document.getElementById("donationStatus");
-
-    const copyDonationAddressButton =
-        document.getElementById("copyDonationAddressButton");
-
-    const copyAddressStatus =
-        document.getElementById("copyAddressStatus");
-
-    const donationWalletAddressElement =
-        document.getElementById("donationWalletAddress");
-
-
-    // INITIALIZE CENTRALIZED DISPLAY VALUES
-
-    donationWalletAddressElement.textContent = DONATION_WALLET;
-
-    document.getElementById("manualNetworkName").textContent =
-        NETWORK_NAME;
-
-    document.getElementById("donationNetworkName").textContent =
-        NETWORK_NAME;
-
-    document.getElementById("donationWalletExplorerLink").href =
-        EXPLORER_ADDRESS_URL + DONATION_WALLET;
-
-    document.getElementById("jjsContractLink").href =
-        EXPLORER_TOKEN_URL + JJS_CONTRACT;
-
-    document.getElementById("usdtContractLink").href =
-        EXPLORER_TOKEN_URL + USDT_CONTRACT;
-
-    copyDonationAddressButton.disabled = false;
-
-
-    // STATE
-
-    let connectedAddress = null;
-    let isSending = false;
-    let balanceRequestId = 0;
-    let accountSubscription = null;
-
-
-    // TOKEN CONFIGURATION
-
-    const TOKEN_CONFIG = {
-
-        JJS: {
-            title: "JosJis Donation",
-            description: "Support the JosJis ecosystem directly using JJS on Polygon.",
-            button: "Donate JJS",
-            managerSymbol: "JJS",
-            contractAddress: JJS_CONTRACT
-        },
-
-        POL: {
-            title: "POL Donation",
-            description: "Support JosJis using native POL on the Polygon network.",
-            button: "Donate POL",
-            managerSymbol: null,
-            contractAddress: null
-        },
-
-        USDT: {
-            title: "USDT Donation",
-            description: "Support JosJis using USDT0 on the Polygon network.",
-            button: "Donate USDT",
-            managerSymbol: "USDT0",
-            contractAddress: USDT_CONTRACT
-        }
-
-    };
-
-
-    // STATUS MESSAGE
-
     function showStatus(message, type = "info") {
         statusBox.replaceChildren();
         statusBox.className = "donation-status " + type;
@@ -891,8 +744,25 @@
         statusBox.textContent = "";
     }
 
+    function showInitializationError(error) {
+        console.error("Donation application initialization error:", error);
 
-    // FORMAT ADDRESS
+        const message =
+            error?.message ||
+            "Unable to initialize the donation application.";
+
+        if (!DONATION_WALLET) {
+            donationWalletAddressElement.textContent =
+                "Donation address is temporarily unavailable.";
+
+            copyDonationAddressButton.disabled = true;
+        }
+
+        showStatus(
+            "Donation application initialization failed: " + message,
+            "error"
+        );
+    }
 
     function shortAddress(address) {
         if (!address) return "Not Connected";
@@ -900,15 +770,9 @@
         return address.slice(0, 6) + "..." + address.slice(-4);
     }
 
-
-    // CURRENT ACCOUNT
-
     function getCurrentAccount() {
-
         try {
-
-            if (typeof modal.getAccount === "function") {
-
+            if (modal && typeof modal.getAccount === "function") {
                 const account = modal.getAccount();
 
                 if (
@@ -919,20 +783,83 @@
                     return account.address;
                 }
             }
-
         } catch (error) {
-
             console.warn("Unable to read AppKit account:", error);
         }
 
         return connectedAddress;
     }
 
+    function validateConfiguration(APP_CONFIG) {
+        if (!DONATION_WALLET || !isAddress(DONATION_WALLET)) {
+            throw new Error("Invalid donation wallet address in central configuration.");
+        }
 
-    // GET WALLET CONTEXT
+        if (!JJS_CONTRACT || !isAddress(JJS_CONTRACT)) {
+            throw new Error("Invalid JJS contract address in Core Contract Registry.");
+        }
+
+        if (!USDT_CONTRACT || !isAddress(USDT_CONTRACT)) {
+            throw new Error("Invalid USDT0 contract address in Core Contract Registry.");
+        }
+
+        if (!Number.isInteger(POLYGON_CHAIN_ID) || POLYGON_CHAIN_ID <= 0) {
+            throw new Error("Invalid network chain ID in central configuration.");
+        }
+
+        if (
+            !Number.isInteger(NATIVE_DECIMALS) ||
+            NATIVE_DECIMALS < 0 ||
+            NATIVE_DECIMALS > 255
+        ) {
+            throw new Error("Invalid native token decimals.");
+        }
+
+        const supportedTokens =
+            APP_CONFIG.donations?.supportedTokens;
+
+        if (
+            !Array.isArray(supportedTokens) ||
+            !["JJS", "POL", "USDT0"].every(token =>
+                supportedTokens.includes(token)
+            )
+        ) {
+            throw new Error("Donation token configuration is incomplete.");
+        }
+
+        if (
+            !APP_CONFIG.network?.explorer?.addressUrl ||
+            !APP_CONFIG.network?.explorer?.tokenUrl ||
+            !APP_CONFIG.network?.explorer?.transactionUrl
+        ) {
+            throw new Error("Blockchain explorer URLs are missing from central configuration.");
+        }
+    }
+
+    function initializeDonationDisplay(APP_CONFIG) {
+        const explorer = APP_CONFIG.network.explorer;
+
+        donationWalletAddressElement.textContent = DONATION_WALLET;
+
+        document.getElementById("manualNetworkName").textContent =
+            NETWORK_NAME + " Network";
+
+        document.getElementById("donationNetworkName").textContent =
+            NETWORK_NAME;
+
+        document.getElementById("donationWalletExplorerLink").href =
+            explorer.addressUrl + DONATION_WALLET;
+
+        document.getElementById("jjsContractLink").href =
+            explorer.tokenUrl + JJS_CONTRACT;
+
+        document.getElementById("usdtContractLink").href =
+            explorer.tokenUrl + USDT_CONTRACT;
+
+        copyDonationAddressButton.disabled = false;
+    }
 
     async function getWalletContext() {
-
         const walletProvider =
             await modal.getWalletProvider();
 
@@ -973,11 +900,7 @@
         };
     }
 
-
-    // GET SELECTED TOKEN
-
     function getSelectedToken() {
-
         const activeOption =
             document.querySelector(".token-option.active");
 
@@ -986,12 +909,8 @@
             : "JJS";
     }
 
-
-    // READ TOKEN BALANCE THROUGH CORE TOKEN MANAGER
-
     async function refreshBalance() {
-
-        if (!connectedAddress) return;
+        if (!connectedAddress || !initializationComplete) return;
 
         const requestId = ++balanceRequestId;
         const address = connectedAddress;
@@ -1000,11 +919,9 @@
         tokenBalance.textContent = "Loading...";
 
         try {
-
             let formattedBalance;
 
             if (selectedToken === "POL") {
-
                 const { provider } =
                     await getWalletContext();
 
@@ -1013,9 +930,7 @@
 
                 formattedBalance =
                     formatEther(balance);
-
             } else {
-
                 const config =
                     TOKEN_CONFIG[selectedToken];
 
@@ -1047,7 +962,6 @@
                 ) + " " + selectedToken;
 
         } catch (error) {
-
             console.error("Balance error:", error);
 
             if (requestId === balanceRequestId) {
@@ -1056,15 +970,10 @@
         }
     }
 
-
-    // UPDATE WALLET UI
-
     async function updateWallet(address) {
-
         connectedAddress = address || null;
 
         if (!connectedAddress) {
-
             balanceRequestId++;
 
             walletStatus.textContent = "Not Connected";
@@ -1086,15 +995,10 @@
         await refreshBalance();
     }
 
-
-    // TOKEN SELECTION
-
     function updateSelectedToken(selectedToken) {
-
         if (isSending || !TOKEN_CONFIG[selectedToken]) return;
 
         tokenOptions.forEach(option => {
-
             const isActive =
                 option.dataset.token === selectedToken;
 
@@ -1122,140 +1026,7 @@
         }
     }
 
-    tokenOptions.forEach(option => {
-
-        option.addEventListener("click", () => {
-            updateSelectedToken(option.dataset.token);
-        });
-
-    });
-
-
-    // INITIAL TOKEN UI
-
-    updateSelectedToken("JJS");
-
-
-    // COPY DONATION ADDRESS
-
-    copyDonationAddressButton.addEventListener("click", async () => {
-
-        copyDonationAddressButton.disabled = true;
-        copyAddressStatus.textContent = "";
-
-        try {
-
-            if (
-                navigator.clipboard &&
-                window.isSecureContext
-            ) {
-                await navigator.clipboard.writeText(DONATION_WALLET);
-
-            } else {
-
-                const temporaryInput =
-                    document.createElement("textarea");
-
-                temporaryInput.value = DONATION_WALLET;
-                temporaryInput.setAttribute("readonly", "");
-
-                temporaryInput.style.position = "fixed";
-                temporaryInput.style.top = "0";
-                temporaryInput.style.left = "-9999px";
-                temporaryInput.style.opacity = "0";
-
-                document.body.appendChild(temporaryInput);
-
-                temporaryInput.focus();
-                temporaryInput.select();
-
-                temporaryInput.setSelectionRange(
-                    0,
-                    temporaryInput.value.length
-                );
-
-                const copied =
-                    document.execCommand("copy");
-
-                temporaryInput.remove();
-
-                if (!copied) {
-                    throw new Error("Copy command was unsuccessful.");
-                }
-            }
-
-            copyAddressStatus.textContent =
-                "Donation wallet address copied successfully.";
-
-        } catch (error) {
-
-            console.error("Copy address error:", error);
-
-            copyAddressStatus.textContent =
-                "Copy unavailable. Please select and copy the wallet address manually.";
-
-        } finally {
-
-            copyDonationAddressButton.disabled = false;
-        }
-    });
-
-
-    // CONNECT WALLET
-
-    connectButton.addEventListener("click", async () => {
-
-        try {
-
-            clearStatus();
-            await modal.open();
-
-        } catch (error) {
-
-            console.error("Wallet connection error:", error);
-
-            showStatus(
-                "Unable to open wallet connection. Please try again.",
-                "error"
-            );
-        }
-    });
-
-
-    // APPKIT ACCOUNT SUBSCRIPTION
-
-    if (typeof modal.subscribeAccount === "function") {
-
-        accountSubscription = modal.subscribeAccount(async account => {
-
-            if (
-                account &&
-                account.isConnected &&
-                account.address
-            ) {
-                await updateWallet(account.address);
-
-            } else {
-
-                await updateWallet(null);
-            }
-        });
-    }
-
-
-    // INITIAL ACCOUNT CHECK
-
-    const initialAccount = getCurrentAccount();
-
-    if (initialAccount) {
-        await updateWallet(initialAccount);
-    }
-
-
-    // VALIDATE AMOUNT
-
     function validateAmount(value) {
-
         if (!value || !/^\d+(\.\d+)?$/.test(value)) {
             throw new Error("Please enter a valid donation amount.");
         }
@@ -1265,35 +1036,27 @@
         }
     }
 
-
-    // TRANSACTION ERROR MESSAGE
-
     function getTransactionError(error) {
-
         if (
-            error.code === 4001 ||
-            error.code === "ACTION_REJECTED"
+            error?.code === 4001 ||
+            error?.code === "ACTION_REJECTED"
         ) {
             return "Transaction was rejected in your wallet.";
         }
 
-        if (error.code === "INSUFFICIENT_FUNDS") {
+        if (error?.code === "INSUFFICIENT_FUNDS") {
             return "Insufficient POL for network gas fees.";
         }
 
         return (
-            error.shortMessage ||
-            error.reason ||
-            error.message ||
+            error?.shortMessage ||
+            error?.reason ||
+            error?.message ||
             "Donation failed."
         );
     }
 
-
-    // SUCCESS MESSAGE
-
     function showSuccess(hash, token) {
-
         const txLink =
             EXPLORER_TRANSACTION_URL + hash;
 
@@ -1311,24 +1074,264 @@
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.className = "donation-link";
-        link.textContent = "View Transaction on " + EXPLORER.name + " ↗";
+        link.textContent = "View Transaction on PolygonScan ↗";
 
         statusBox.appendChild(document.createElement("br"));
         statusBox.appendChild(link);
     }
 
+    async function initializeApplication() {
+        const [
+            configModule,
+            registryModule,
+            tokenModule,
+            web3Module
+        ] = await Promise.all([
+            import("./config/config-loader.js"),
+            import("./assets/js/core/contract-registry.js"),
+            import("./assets/js/core/token-manager.js"),
+            import("./web3/web3-config.js")
+        ]);
 
-    // DONATE
+        await configModule.configReady;
 
-    donateButton.addEventListener("click", async () => {
+        const APP_CONFIG =
+            configModule.getConfig();
 
-        if (isSending) return;
+        if (!APP_CONFIG) {
+            throw new Error("Unable to load the central application configuration.");
+        }
 
-        const selectedToken = getSelectedToken();
-        const config = TOKEN_CONFIG[selectedToken];
+        DONATION_WALLET =
+            APP_CONFIG.donations?.walletAddress;
+
+        NETWORK_NAME =
+            APP_CONFIG.network?.name || "Polygon";
+
+        POLYGON_CHAIN_ID =
+            Number(APP_CONFIG.network?.chainId);
+
+        NATIVE_DECIMALS =
+            Number(APP_CONFIG.network?.nativeCurrency?.decimals ?? 18);
+
+        NATIVE_SYMBOL =
+            APP_CONFIG.network?.nativeCurrency?.symbol || "POL";
+
+        const explorer =
+            APP_CONFIG.network?.explorer;
+
+        EXPLORER_TRANSACTION_URL =
+            explorer?.transactionUrl;
+
+        const contracts =
+            registryModule.CONTRACTS;
+
+        JJS_CONTRACT =
+            contracts?.JJS?.address;
+
+        USDT_CONTRACT =
+            contracts?.USDT0?.address;
+
+        TOKEN_CONFIG.JJS.contractAddress =
+            JJS_CONTRACT;
+
+        TOKEN_CONFIG.USDT.contractAddress =
+            USDT_CONTRACT;
+
+        const ethersSource =
+            APP_CONFIG.dependencies?.ethers?.source;
+
+        if (!ethersSource) {
+            throw new Error("Ethers.js source is missing from the central configuration.");
+        }
+
+        const ethersModule =
+            await import(ethersSource);
+
+        BrowserProvider =
+            ethersModule.BrowserProvider;
+
+        Contract =
+            ethersModule.Contract;
+
+        parseUnits =
+            ethersModule.parseUnits;
+
+        formatEther =
+            ethersModule.formatEther;
+
+        isAddress =
+            ethersModule.isAddress;
+
+        modal =
+            web3Module.modal;
+
+        getTokenBalance =
+            tokenModule.getTokenBalance;
+
+        getTokenDetails =
+            tokenModule.getTokenDetails;
+
+        if (
+            !BrowserProvider ||
+            !Contract ||
+            !parseUnits ||
+            !formatEther ||
+            !isAddress ||
+            !modal ||
+            !getTokenBalance ||
+            !getTokenDetails
+        ) {
+            throw new Error("One or more required Web3 modules are unavailable.");
+        }
+
+        if (!DONATION_WALLET || !isAddress(DONATION_WALLET)) {
+            throw new Error("Invalid donation wallet address in central configuration.");
+        }
+
+        initializeDonationDisplay(APP_CONFIG);
+
+        validateConfiguration(APP_CONFIG);
+
+        initializationComplete = true;
+
+        tokenOptions.forEach(option => {
+            option.addEventListener("click", () => {
+                updateSelectedToken(option.dataset.token);
+            });
+        });
+
+        updateSelectedToken("JJS");
+
+        copyDonationAddressButton.addEventListener("click", async () => {
+            if (!DONATION_WALLET) return;
+
+            copyDonationAddressButton.disabled = true;
+            copyAddressStatus.textContent = "";
+
+            try {
+                if (
+                    navigator.clipboard &&
+                    window.isSecureContext
+                ) {
+                    await navigator.clipboard.writeText(DONATION_WALLET);
+                } else {
+                    const temporaryInput =
+                        document.createElement("textarea");
+
+                    temporaryInput.value = DONATION_WALLET;
+                    temporaryInput.setAttribute("readonly", "");
+
+                    temporaryInput.style.position = "fixed";
+                    temporaryInput.style.top = "0";
+                    temporaryInput.style.left = "-9999px";
+                    temporaryInput.style.opacity = "0";
+
+                    document.body.appendChild(temporaryInput);
+
+                    temporaryInput.focus();
+                    temporaryInput.select();
+
+                    temporaryInput.setSelectionRange(
+                        0,
+                        temporaryInput.value.length
+                    );
+
+                    const copied =
+                        document.execCommand("copy");
+
+                    temporaryInput.remove();
+
+                    if (!copied) {
+                        throw new Error("Copy command was unsuccessful.");
+                    }
+                }
+
+                copyAddressStatus.textContent =
+                    "Donation wallet address copied successfully.";
+
+            } catch (error) {
+                console.error("Copy address error:", error);
+
+                copyAddressStatus.textContent =
+                    "Copy unavailable. Please select and copy the wallet address manually.";
+
+            } finally {
+                copyDonationAddressButton.disabled = false;
+            }
+        });
+
+        connectButton.addEventListener("click", async () => {
+            try {
+                clearStatus();
+                await modal.open();
+            } catch (error) {
+                console.error("Wallet connection error:", error);
+
+                showStatus(
+                    "Unable to open wallet connection. Please try again.",
+                    "error"
+                );
+            }
+        });
+
+        if (typeof modal.subscribeAccount === "function") {
+            accountSubscription =
+                modal.subscribeAccount(async account => {
+                    try {
+                        if (
+                            account &&
+                            account.isConnected &&
+                            account.address
+                        ) {
+                            await updateWallet(account.address);
+                        } else {
+                            await updateWallet(null);
+                        }
+                    } catch (error) {
+                        console.error("Wallet account update error:", error);
+                    }
+                });
+        }
+
+        const initialAccount =
+            getCurrentAccount();
+
+        if (initialAccount) {
+            await updateWallet(initialAccount);
+        }
+
+        donateButton.addEventListener("click", handleDonation);
+
+        window.addEventListener("focus", async () => {
+            const address = getCurrentAccount();
+
+            if (
+                address &&
+                address !== connectedAddress
+            ) {
+                await updateWallet(address);
+            } else if (
+                !address &&
+                connectedAddress
+            ) {
+                await updateWallet(null);
+            } else if (address) {
+                await refreshBalance();
+            }
+        });
+    }
+
+    async function handleDonation() {
+        if (isSending || !initializationComplete) return;
+
+        const selectedToken =
+            getSelectedToken();
+
+        const config =
+            TOKEN_CONFIG[selectedToken];
 
         try {
-
             clearStatus();
 
             const amountText =
@@ -1344,7 +1347,6 @@
                 getCurrentAccount();
 
             if (!currentAddress) {
-
                 showStatus(
                     "Please connect your wallet first.",
                     "error"
@@ -1364,11 +1366,7 @@
                 address
             } = await getWalletContext();
 
-
-            // POL DONATION
-
             if (selectedToken === "POL") {
-
                 const donationAmount =
                     parseUnits(amountText, NATIVE_DECIMALS);
 
@@ -1401,20 +1399,16 @@
                     "info"
                 );
 
-                const receipt = await transaction.wait();
+                const receipt =
+                    await transaction.wait();
 
-                if (!receipt || receipt.status !== 1) {
+                if (!receipt || Number(receipt.status) !== 1) {
                     throw new Error("POL transaction failed on the blockchain.");
                 }
 
                 showSuccess(transaction.hash, NATIVE_SYMBOL);
-            }
 
-
-            // ERC20 DONATION
-
-            else {
-
+            } else {
                 const managerSymbol =
                     config.managerSymbol;
 
@@ -1456,11 +1450,12 @@
                     throw new Error("Insufficient " + selectedToken + " balance.");
                 }
 
-                const contract = new Contract(
-                    config.contractAddress,
-                    ERC20_ABI,
-                    signer
-                );
+                const contract =
+                    new Contract(
+                        config.contractAddress,
+                        ERC20_ABI,
+                        signer
+                    );
 
                 donateButton.textContent = "Waiting for Confirmation...";
 
@@ -1483,9 +1478,10 @@
                     "info"
                 );
 
-                const receipt = await transaction.wait();
+                const receipt =
+                    await transaction.wait();
 
-                if (!receipt || receipt.status !== 1) {
+                if (!receipt || Number(receipt.status) !== 1) {
                     throw new Error(
                         selectedToken + " transaction failed on the blockchain."
                     );
@@ -1493,9 +1489,6 @@
 
                 showSuccess(transaction.hash, selectedToken);
             }
-
-
-            // CLEAR INPUT AND REFRESH BALANCE
 
             amountInput.value = "";
 
@@ -1509,45 +1502,24 @@
             }
 
         } catch (error) {
-
             console.error(selectedToken + " donation error:", error);
 
             showStatus(getTransactionError(error), "error");
 
         } finally {
-
             isSending = false;
             donateButton.disabled = false;
 
             donateButton.textContent =
                 TOKEN_CONFIG[getSelectedToken()].button;
         }
-    });
+    }
 
-
-    // REFRESH WALLET STATE
-
-    window.addEventListener("focus", async () => {
-
-        const address = getCurrentAccount();
-
-        if (
-            address &&
-            address !== connectedAddress
-        ) {
-            await updateWallet(address);
-
-        } else if (
-            !address &&
-            connectedAddress
-        ) {
-            await updateWallet(null);
-
-        } else if (address) {
-            await refreshBalance();
-        }
-    });
-
+    try {
+        await initializeApplication();
+    } catch (error) {
+        showInitializationError(error);
+    }
 </script>
 
 </body>

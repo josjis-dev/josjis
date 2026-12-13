@@ -9,7 +9,8 @@
       "Core Modules",
       "Web3 Configuration",
       "Staking Application",
-      "Liquidity Application"
+      "Liquidity Application",
+      "Donation Application"
     ],
     "rules": [
       "Keep public configuration values in this file.",
@@ -29,7 +30,7 @@
     "description": "Official JosJis Web3 Dashboard",
     "environment": "production",
     "tagline": "One token. One community. Many possibilities.",
-    "websiteUrl": "https://josjis-dev.github.io/josjis/",
+    "websiteUrl": "https://josjis.dev/",
     "defaultChainId": 137,
     "defaultTokenSymbol": "JJS"
   },
@@ -160,6 +161,16 @@
     }
   },
 
+  "donations": {
+    "_comment": "Public wallet address used to receive voluntary community donations on Polygon.",
+    "walletAddress": "0xc9F21B3e48C92dA0FBC31c782836F2b75ac9761C",
+    "supportedTokens": [
+      "JJS",
+      "POL",
+      "USDT0"
+    ]
+  },
+
   "appKit": {
     "_comment": "Reown AppKit public project configuration.",
     "projectId": "ea2b7e670f2c0331bca41ba7f66f0126",
@@ -169,9 +180,9 @@
     "metadata": {
       "name": "JosJis",
       "description": "Official JosJis Web3 Dashboard",
-      "url": "https://josjis-dev.github.io/josjis/",
+      "url": "https://josjis.dev/",
       "icons": [
-        "https://josjis-dev.github.io/josjis/assets/images/josjis-logo.jpg"
+        "https://josjis.dev/assets/images/josjis-logo.jpg"
       ]
     }
   },

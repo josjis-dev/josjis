@@ -3,29 +3,27 @@
  * PROJECT: JOSJIS
  * MODULE: SHARED COMPONENTS
  * FILE: assets/js/components.js
- * NETWORK: Polygon Mainnet
  * ============================================================
  *
  * PURPOSE:
- * Provides reusable interface components across the JosJis website.
+ * Provides reusable interface components across the JosJis ecosystem.
  *
  * RESPONSIBILITIES:
- * 1. Render the official JJS contract address.
- * 2. Copy the JJS contract address to the clipboard.
- * 3. Display temporary notification messages.
- * 4. Display reusable modal dialogs.
- * 5. Render reusable information cards.
- * 6. Escape HTML content before inserting dynamic text.
+ * - Render the official JJS contract address.
+ * - Copy the JJS contract address to the clipboard.
+ * - Display temporary notification messages.
+ * - Display reusable modal dialogs.
+ * - Render reusable information cards.
+ * - Escape HTML content before inserting dynamic text.
  *
  * ARCHITECTURE:
  * - Uses the centralized Core Contract Registry.
- * - Retrieves the JJS contract address from contract-registry.js.
+ * - Retrieves contract information from the central configuration.
  * - Exposes component functions through the global window object.
  *
  * IMPORTANT:
- * - Do not hardcode contract addresses in this file.
- * - Manage official contract information through config/config-loader.js.
- * - Keep global function names available for existing HTML calls.
+ * - Never hardcode contract addresses.
+ * - Preserve existing global function names.
  */
 
 // ============================================================
@@ -34,10 +32,13 @@
 
 import { CONTRACTS } from "./core/contract-registry.js";
 
-/**
- * Official JJS token contract address.
- */
-const JJS_CONTRACT = CONTRACTS.JJS?.address;
+const JJS_CONTRACT = CONTRACTS?.JJS?.address ?? "";
+
+const IS_VALID_JJS_CONTRACT =
+    typeof JJS_CONTRACT === "string" &&
+    /^0x[a-fA-F0-9]{40}$/.test(JJS_CONTRACT);
+
+const ALERT_DURATION = 4000;
 
 
 // ============================================================
@@ -55,31 +56,59 @@ function renderContract(targetId) {
 
     if (!target) return;
 
-    target.innerHTML = `
-        <div class="jjs-contract-component">
+    target.replaceChildren();
 
-            <span class="jjs-contract-address">
-                ${escapeJJSHTML(JJS_CONTRACT)}
-            </span>
+    const container = document.createElement("div");
+    container.className = "jjs-contract-component";
 
-            <button
-                type="button"
-                onclick="copyJJSContract()">
-                Copy Address
-            </button>
+    const address = document.createElement("span");
+    address.className = "jjs-contract-address";
 
-        </div>
-    `;
+    address.textContent = IS_VALID_JJS_CONTRACT
+        ? JJS_CONTRACT
+        : "Contract address unavailable";
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = "Copy Address";
+    button.disabled = !IS_VALID_JJS_CONTRACT;
+    button.addEventListener("click", copyJJSContract);
+
+    container.append(address, button);
+    target.appendChild(container);
 
 }
 
 
 /**
  * Copy the official JJS contract address to the clipboard.
+ *
+ * @returns {Promise<boolean>} Clipboard operation status.
  */
 async function copyJJSContract() {
 
+    if (!IS_VALID_JJS_CONTRACT) {
+
+        showJJSAlert(
+            "JJS contract address is unavailable.",
+            "error"
+        );
+
+        return false;
+
+    }
+
     try {
+
+        if (
+            !navigator.clipboard ||
+            typeof navigator.clipboard.writeText !== "function"
+        ) {
+            throw new Error(
+                "Clipboard API is unavailable."
+            );
+        }
 
         await navigator.clipboard.writeText(JJS_CONTRACT);
 
@@ -87,6 +116,8 @@ async function copyJJSContract() {
             "Contract address copied successfully!",
             "success"
         );
+
+        return true;
 
     } catch (error) {
 
@@ -99,6 +130,8 @@ async function copyJJSContract() {
             "Unable to copy contract address.",
             "error"
         );
+
+        return false;
 
     }
 
@@ -130,9 +163,19 @@ function showJJSAlert(message, type = "info") {
 
     }
 
-    alertBox.textContent = message;
-    alertBox.className = "jjs-alert " + type;
+    const allowedTypes = [
+        "info",
+        "success",
+        "error",
+        "warning"
+    ];
 
+    const alertType = allowedTypes.includes(type)
+        ? type
+        : "info";
+
+    alertBox.textContent = String(message ?? "");
+    alertBox.className = `jjs-alert ${alertType}`;
     alertBox.style.display = "block";
 
     clearTimeout(alertBox.hideTimer);
@@ -141,7 +184,7 @@ function showJJSAlert(message, type = "info") {
 
         alertBox.style.display = "none";
 
-    }, 4000);
+    }, ALERT_DURATION);
 
 }
 
@@ -171,22 +214,28 @@ function showJJSModal(title, message) {
 
     }
 
-    modal.innerHTML = `
-        <div class="jjs-modal-content">
+    const content = document.createElement("div");
+    content.className = "jjs-modal-content";
 
-            <h2>${escapeJJSHTML(title)}</h2>
+    const heading = document.createElement("h2");
+    heading.textContent = String(title ?? "");
 
-            <p>${escapeJJSHTML(message)}</p>
+    const paragraph = document.createElement("p");
+    paragraph.textContent = String(message ?? "");
 
-            <button
-                type="button"
-                onclick="closeJJSModal()">
-                Close
-            </button>
+    const closeButton = document.createElement("button");
 
-        </div>
-    `;
+    closeButton.type = "button";
+    closeButton.textContent = "Close";
+    closeButton.addEventListener("click", closeJJSModal);
 
+    content.append(
+        heading,
+        paragraph,
+        closeButton
+    );
+
+    modal.replaceChildren(content);
     modal.style.display = "flex";
 
 }
@@ -229,21 +278,26 @@ function renderJJSInfoCard(
 
     if (!target) return;
 
-    target.innerHTML = `
-        <div class="jjs-info-card">
+    const card = document.createElement("div");
+    card.className = "jjs-info-card";
 
-            <h3>${escapeJJSHTML(title)}</h3>
+    const heading = document.createElement("h3");
+    heading.textContent = String(title ?? "");
 
-            <div class="jjs-info-value">
-                ${escapeJJSHTML(value)}
-            </div>
+    const mainValue = document.createElement("div");
+    mainValue.className = "jjs-info-value";
+    mainValue.textContent = String(value ?? "");
 
-            <p>
-                ${escapeJJSHTML(description)}
-            </p>
+    const paragraph = document.createElement("p");
+    paragraph.textContent = String(description ?? "");
 
-        </div>
-    `;
+    card.append(
+        heading,
+        mainValue,
+        paragraph
+    );
+
+    target.replaceChildren(card);
 
 }
 
@@ -260,7 +314,7 @@ function renderJJSInfoCard(
  */
 function escapeJJSHTML(value) {
 
-    return String(value).replace(
+    return String(value ?? "").replace(
         /[&<>"']/g,
         character => ({
             "&": "&amp;",
@@ -281,8 +335,8 @@ function escapeJJSHTML(value) {
 /**
  * Expose component functions globally.
  *
- * This preserves compatibility with existing HTML
- * inline event handlers and other classic scripts.
+ * Preserves compatibility with existing HTML
+ * inline event handlers and classic scripts.
  */
 Object.assign(window, {
 
@@ -305,4 +359,6 @@ Object.assign(window, {
 // 8. COMPONENT INITIALIZATION
 // ============================================================
 
-console.log("JosJis shared components loaded.");
+console.info(
+    "[JosJis Components] Shared components initialized."
+);

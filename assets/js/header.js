@@ -4,7 +4,7 @@
 const headerHTML = `
 <header class="site-header">
 
-    <a href="/josjis/index.html" class="logo">
+    <a href="/" class="logo">
         JosJis
     </a>
 
@@ -23,15 +23,14 @@ const headerHTML = `
 
     <nav id="mainNav" class="main-nav">
 
-        <a href="/josjis/index.html" data-page="index.html">Home</a>
+        <a href="/" data-page="/">Home</a>
 
-        <a href="/josjis/buy-jjs.html" data-page="buy-jjs.html">
+        <a href="/buy-jjs.html" data-page="/buy-jjs.html">
             How to Buy
         </a>
 
-        <a href="/josjis/about.html" data-page="about.html">About</a>
+        <a href="/about.html" data-page="/about.html">About</a>
 
-        <!-- TOKEN DROPDOWN -->
         <div class="nav-dropdown">
 
             <button
@@ -46,13 +45,11 @@ const headerHTML = `
 
             <div class="dropdown-menu" id="tokenSubmenu">
 
-                <a href="/josjis/tokenomics.html"
-                   data-page="tokenomics.html">
+                <a href="/tokenomics.html" data-page="/tokenomics.html">
                     Tokenomics
                 </a>
 
-                <a href="/josjis/utility.html"
-                   data-page="utility.html">
+                <a href="/utility.html" data-page="/utility.html">
                     Utility
                 </a>
 
@@ -60,7 +57,6 @@ const headerHTML = `
 
         </div>
 
-        <!-- ECOSYSTEM DROPDOWN -->
         <div class="nav-dropdown">
 
             <button
@@ -75,23 +71,19 @@ const headerHTML = `
 
             <div class="dropdown-menu" id="ecosystemSubmenu">
 
-                <a href="/josjis/ecosystem.html"
-                   data-page="ecosystem.html">
+                <a href="/ecosystem.html" data-page="/ecosystem.html">
                     Ecosystem Overview
                 </a>
 
-                <a href="/josjis/liquidity/"
-                   data-page="index.html">
+                <a href="/liquidity/" data-page="/liquidity/">
                     Liquidity Center
                 </a>
 
-                <a href="/josjis/community-lp.html"
-                   data-page="community-lp.html">
+                <a href="/community-lp.html" data-page="/community-lp.html">
                     Community LP
                 </a>
 
-                <a href="/josjis/community-builders.html"
-                   data-page="community-builders.html">
+                <a href="/community-builders.html" data-page="/community-builders.html">
                     Community Builders
                 </a>
 
@@ -99,21 +91,18 @@ const headerHTML = `
 
         </div>
 
-        <a href="/josjis/dashboard.html" data-page="dashboard.html">
+        <a href="/dashboard.html" data-page="/dashboard.html">
             Dashboard
         </a>
 
-        <!-- JOSJIS TXCARD -->
-        <a href="/josjis/txcard.html" data-page="txcard.html">
+        <a href="/txcard.html" data-page="/txcard.html">
             TxCard
         </a>
 
-        <!-- MEMBER AREA -->
-        <a href="/josjis/member.html" data-page="member.html">
+        <a href="/member.html" data-page="/member.html">
             Member Area
         </a>
 
-        <!-- COMMUNITY DROPDOWN -->
         <div class="nav-dropdown">
 
             <button
@@ -128,18 +117,15 @@ const headerHTML = `
 
             <div class="dropdown-menu" id="communitySubmenu">
 
-                <a href="/josjis/crypto-donations.html"
-                   data-page="crypto-donations.html">
+                <a href="/crypto-donations.html" data-page="/crypto-donations.html">
                     Donate
                 </a>
 
-                <a href="/josjis/roadmap.html"
-                   data-page="roadmap.html">
+                <a href="/roadmap.html" data-page="/roadmap.html">
                     Roadmap
                 </a>
 
-                <a href="/josjis/contact.html"
-                   data-page="contact.html">
+                <a href="/contact.html" data-page="/contact.html">
                     Contact
                 </a>
 
@@ -153,9 +139,7 @@ const headerHTML = `
 `;
 
 
-// =====================================
 // DROPDOWN STYLE
-// =====================================
 
 const arrowStyle = document.createElement("style");
 
@@ -184,16 +168,13 @@ arrowStyle.textContent = `
 document.head.appendChild(arrowStyle);
 
 
-// =====================================
 // INITIALIZE HEADER
-// =====================================
 
 document.addEventListener("DOMContentLoaded", () => {
 
     document.body.insertAdjacentHTML("afterbegin", headerHTML);
 
-    const currentPage =
-        window.location.pathname.split("/").pop() || "index.html";
+    const currentPath = normalizePath(window.location.pathname);
 
     const navLinks = document.querySelectorAll(".main-nav a");
 
@@ -201,13 +182,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const mainNav = document.getElementById("mainNav");
 
 
-    // =====================================
+    function normalizePath(path) {
+
+        if (!path || path === "/") {
+            return "/";
+        }
+
+        return path.endsWith("/")
+            ? path
+            : path;
+    }
+
+
     // ACTIVE PAGE
-    // =====================================
 
     navLinks.forEach(link => {
 
-        if (link.dataset.page === currentPage) {
+        const targetPath = normalizePath(link.dataset.page);
+
+        if (targetPath === currentPath) {
 
             link.classList.add("active");
 
@@ -224,9 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 
-    // =====================================
     // CLOSE ALL DROPDOWNS
-    // =====================================
 
     function closeAllDropdowns() {
 
@@ -234,8 +225,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             dropdown.classList.remove("open");
 
-            const button =
-                dropdown.querySelector(".dropdown-toggle");
+            const button = dropdown.querySelector(".dropdown-toggle");
 
             if (button) {
                 button.setAttribute("aria-expanded", "false");
@@ -246,9 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    // =====================================
     // MOBILE MAIN MENU
-    // =====================================
 
     menuToggle.addEventListener("click", () => {
 
@@ -268,19 +256,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 
-    // =====================================
     // DROPDOWN MENUS
-    // =====================================
 
     document.querySelectorAll(".dropdown-toggle").forEach(button => {
 
         button.addEventListener("click", () => {
 
-            const currentDropdown =
-                button.closest(".nav-dropdown");
+            const currentDropdown = button.closest(".nav-dropdown");
 
-            const isCurrentlyOpen =
-                currentDropdown.classList.contains("open");
+            const isCurrentlyOpen = currentDropdown.classList.contains("open");
 
             closeAllDropdowns();
 
@@ -297,9 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 
-    // =====================================
     // CLOSE MENUS AFTER NAVIGATION
-    // =====================================
 
     navLinks.forEach(link => {
 

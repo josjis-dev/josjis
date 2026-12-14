@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -110,6 +111,78 @@
             .wide { grid-column: auto; }
         }
     </style>
+
+    <script>
+        (function () {
+            const MAX_EARLY_ERRORS = 50;
+
+            window.__JOSJIS_EARLY_ERRORS__ =
+                window.__JOSJIS_EARLY_ERRORS__ || [];
+
+            function storeEarlyError(record) {
+                const buffer = window.__JOSJIS_EARLY_ERRORS__;
+
+                if (!Array.isArray(buffer)) {
+                    return;
+                }
+
+                buffer.push({
+                    ...record,
+                    timestamp: Date.now(),
+                    origin: "early-html-capture"
+                });
+
+                if (buffer.length > MAX_EARLY_ERRORS) {
+                    buffer.splice(0, buffer.length - MAX_EARLY_ERRORS);
+                }
+            }
+
+            window.addEventListener("error", function (event) {
+                const target = event.target;
+                const isResourceError =
+                    target && target !== window;
+
+                storeEarlyError({
+                    type: "runtime",
+                    name: isResourceError
+                        ? "ResourceLoadError"
+                        : event.error?.name || "Error",
+                    message: isResourceError
+                        ? "Failed to load resource: " +
+                          (target.src || target.href || target.tagName || "Unknown resource")
+                        : event.message || "Unknown JavaScript error",
+                    source: {
+                        file: event.filename ||
+                            target?.src ||
+                            target?.href ||
+                            "",
+                        line: event.lineno || 0,
+                        column: event.colno || 0
+                    },
+                    stack: event.error?.stack || ""
+                });
+            }, true);
+
+            window.addEventListener("unhandledrejection", function (event) {
+                const reason = event.reason;
+                const isError = reason instanceof Error;
+
+                storeEarlyError({
+                    type: "unhandledrejection",
+                    name: isError ? reason.name : "UnhandledRejection",
+                    message: isError
+                        ? reason.message
+                        : String(reason ?? "Unknown rejection"),
+                    source: {
+                        file: "",
+                        line: 0,
+                        column: 0
+                    },
+                    stack: isError ? reason.stack || "" : ""
+                });
+            });
+        })();
+    </script>
 </head>
 <body>
 <main class="wrap">
@@ -145,6 +218,7 @@
 
     <div class="footer">JosJis System Diagnostic · Polygon Mainnet · Read-only mode</div>
 </main>
+
 <script type="module" src="./assets/js/diagnostic/system-diagnostic.js"></script>
 </body>
 </html>

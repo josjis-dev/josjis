@@ -3,26 +3,31 @@
   "_comment": {
     "project": "JOSJIS",
     "file": "config/app-config.json",
-    "purpose": "Centralized public configuration for all JosJis applications and modules.",
+    "purpose": "Centralized public configuration for the entire JosJis Web3 ecosystem.",
     "usedBy": [
       "Main Website",
       "Core Modules",
       "Web3 Configuration",
+      "Dashboard Application",
       "Staking Application",
       "Liquidity Application",
       "Donation Application"
     ],
     "rules": [
-      "Keep public configuration values in this file.",
-      "Never store private keys, seed phrases, or confidential credentials here.",
+      "All shared public configuration values must be maintained here.",
+      "Never store private keys, seed phrases, API secrets, or confidential credentials.",
       "Keep smart contract ABIs inside JavaScript modules.",
       "Keys starting with underscore are documentation metadata.",
-      "Keep library versions consistent across all application modules."
+      "All application modules must use compatible dependency versions.",
+      "Never silently replace a missing contract address with another address.",
+      "Validate configuration before initializing blockchain services.",
+      "Do not modify deployed contract addresses without deployment verification."
     ]
   },
 
   "schemaVersion": 1,
-  "configVersion": "1.0.1",
+  "configVersion": "1.0.2",
+  "updatedAt": "2026-12-15",
 
   "app": {
     "_comment": "General JosJis application information.",
@@ -56,29 +61,37 @@
   },
 
   "rpc": {
-    "_comment": "RPC endpoints and connection settings. The order defines failover priority.",
+    "_comment": "RPC endpoints and connection resilience settings. Endpoint order defines failover priority.",
     "timeout": 8000,
+    "retryAttempts": 2,
+    "retryDelay": 1000,
+    "healthCheckInterval": 30000,
+    "failureThreshold": 2,
+    "cooldownPeriod": 30000,
     "endpoints": [
       {
         "name": "PublicNode",
         "url": "https://polygon-bor-rpc.publicnode.com",
-        "enabled": true
+        "enabled": true,
+        "priority": 1
       },
       {
         "name": "dRPC",
         "url": "https://polygon.drpc.org",
-        "enabled": true
+        "enabled": true,
+        "priority": 2
       },
       {
         "name": "Polygon RPC",
         "url": "https://polygon-rpc.com",
-        "enabled": true
+        "enabled": true,
+        "priority": 3
       }
     ]
   },
 
   "dependencies": {
-    "_comment": "Centralized external JavaScript library versions and CDN sources. Versions are pinned for compatibility and stability.",
+    "_comment": "Centralized external JavaScript library versions and CDN sources.",
     "ethers": {
       "name": "Ethers.js",
       "version": "6.17.0",
@@ -105,7 +118,7 @@
   },
 
   "tokens": {
-    "_comment": "Token metadata used by the JosJis ecosystem.",
+    "_comment": "Token metadata used throughout the JosJis ecosystem.",
     "JJS": {
       "name": "JosJis",
       "symbol": "JJS",
@@ -130,7 +143,7 @@
   },
 
   "staking": {
-    "_comment": "Staking application settings. These values are specific to the current staking deployment.",
+    "_comment": "Staking application settings for the current deployment.",
     "contractAddress": "0x9b196084F6650bf5A1f38d2Abc0f93358Dc31382",
     "deploymentBlock": 98053621,
     "autoRefresh": 15000,
@@ -146,7 +159,7 @@
   },
 
   "liquidity": {
-    "_comment": "Uniswap V4 liquidity configuration on Polygon.",
+    "_comment": "Uniswap V4 liquidity configuration on Polygon Mainnet.",
     "chainId": 137,
     "poolManager": "0x67366782805870060151383f4bbff9dab53e5cd6",
     "reservesLens": "0x0000001b173C3bbF3984D417d8614E3eed34865B",
@@ -172,7 +185,7 @@
   },
 
   "appKit": {
-    "_comment": "Reown AppKit public project configuration.",
+    "_comment": "Public Reown AppKit project configuration.",
     "projectId": "ea2b7e670f2c0331bca41ba7f66f0126",
     "network": "polygon",
     "enableReconnect": true,

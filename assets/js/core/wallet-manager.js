@@ -1,3 +1,4 @@
+
 /**
  * ============================================================
  * PROJECT: JOSJIS
@@ -44,7 +45,7 @@ import {
 // ============================================================
 
 /**
- * Validates the centralized network configuration.
+ * Returns the configured blockchain chain ID.
  *
  * @returns {number} Configured chain ID.
  * @throws {Error} If the chain ID is invalid.
@@ -60,6 +61,34 @@ function getConfiguredChainId() {
         throw new Error(
             "Centralized network chain ID is invalid."
         );
+    }
+
+    return chainId;
+}
+
+/**
+ * Normalizes a chain ID into a valid number.
+ *
+ * @param {*} value - Raw chain ID.
+ * @returns {number|null} Normalized chain ID.
+ */
+function normalizeChainId(value) {
+
+    if (
+        value === null ||
+        value === undefined ||
+        value === ""
+    ) {
+        return null;
+    }
+
+    const chainId = Number(value);
+
+    if (
+        !Number.isSafeInteger(chainId) ||
+        chainId <= 0
+    ) {
+        return null;
     }
 
     return chainId;
@@ -81,7 +110,8 @@ function getAppKit() {
         !modal ||
         typeof modal.getState !== "function" ||
         typeof modal.getAddress !== "function" ||
-        typeof modal.getChainId !== "function"
+        typeof modal.getChainId !== "function" ||
+        typeof modal.open !== "function"
     ) {
         throw new Error(
             "Reown AppKit is not available or improperly initialized."
@@ -92,7 +122,50 @@ function getAppKit() {
 }
 
 // ============================================================
-// 4. CALLBACK VALIDATION
+// 4. CONNECTION STATUS
+// ============================================================
+
+/**
+ * Creates a normalized connection status from wallet values.
+ *
+ * @param {string|null} address - Wallet address.
+ * @param {*} rawChainId - Raw active chain ID.
+ * @returns {object} Normalized connection status.
+ */
+function buildConnectionStatus(
+    address,
+    rawChainId
+) {
+
+    const normalizedAddress =
+        typeof address === "string" && address.trim()
+            ? address.trim()
+            : null;
+
+    const chainId = normalizeChainId(rawChainId);
+
+    const polygonConnected =
+        chainId !== null &&
+        chainId === getConfiguredChainId();
+
+    return {
+
+        connected: Boolean(normalizedAddress),
+
+        address: normalizedAddress,
+
+        chainId,
+
+        isPolygon: polygonConnected,
+
+        correctNetwork: polygonConnected
+
+    };
+
+}
+
+// ============================================================
+// 5. CALLBACK VALIDATION
 // ============================================================
 
 /**
@@ -104,17 +177,15 @@ function getAppKit() {
 function validateCallback(callback) {
 
     if (typeof callback !== "function") {
-
         throw new TypeError(
             "Wallet subscription callback must be a function."
         );
-
     }
 
 }
 
 // ============================================================
-// 5. SUBSCRIPTION CLEANUP
+// 6. SUBSCRIPTION CLEANUP
 // ============================================================
 
 /**
@@ -140,8 +211,37 @@ function createUnsubscribe(subscription) {
 
 }
 
+/**
+ * Executes multiple cleanup functions safely.
+ *
+ * @param {Function[]} cleanups - Cleanup functions.
+ * @returns {void}
+ */
+function cleanupSubscriptions(cleanups) {
+
+    cleanups.forEach(unsubscribe => {
+
+        try {
+
+            unsubscribe();
+
+        } catch (error) {
+
+            console.warn(
+                "[JosJis Wallet] Subscription cleanup failed:",
+                error
+            );
+
+        }
+
+    });
+
+    cleanups.length = 0;
+
+}
+
 // ============================================================
-// 6. GET WALLET STATE
+// 7. GET WALLET STATE
 // ============================================================
 
 /**
@@ -156,7 +256,7 @@ export function getWalletState() {
 }
 
 // ============================================================
-// 7. GET CONNECTED ADDRESS
+// 8. GET CONNECTED ADDRESS
 // ============================================================
 
 /**
@@ -166,12 +266,19 @@ export function getWalletState() {
  */
 export function getAddress() {
 
-    return getAppKit().getAddress() || null;
+    const address = getAppKit().getAddress();
+
+    return (
+        typeof address === "string" &&
+        address.trim()
+    )
+        ? address.trim()
+        : null;
 
 }
 
 // ============================================================
-// 8. GET ACTIVE CHAIN ID
+// 9. GET ACTIVE CHAIN ID
 // ============================================================
 
 /**
@@ -186,7 +293,7 @@ export function getChainId() {
 }
 
 // ============================================================
-// 9. CHECK WALLET CONNECTION
+// 10. CHECK WALLET CONNECTION
 // ============================================================
 
 /**
@@ -201,7 +308,7 @@ export function isConnected() {
 }
 
 // ============================================================
-// 10. CHECK POLYGON NETWORK
+// 11. CHECK POLYGON NETWORK
 // ============================================================
 
 /**
@@ -211,17 +318,17 @@ export function isConnected() {
  */
 export function isPolygon() {
 
-    const chainId = getChainId();
+    const chainId = normalizeChainId(getChainId());
 
     return (
         chainId !== null &&
-        Number(chainId) === getConfiguredChainId()
+        chainId === getConfiguredChainId()
     );
 
 }
 
 // ============================================================
-// 11. GET CONNECTION STATUS
+// 12. GET CONNECTION STATUS
 // ============================================================
 
 /**
@@ -231,53 +338,28 @@ export function isPolygon() {
  */
 export function getConnectionStatus() {
 
-    const address = getAddress();
+    const appKit = getAppKit();
 
-    const rawChainId = getChainId();
+    const address = appKit.getAddress();
 
-    const chainId =
-        rawChainId !== null &&
-        rawChainId !== undefined &&
-        rawChainId !== ""
-            ? Number(rawChainId)
-            : null;
+    const chainId = appKit.getChainId();
 
-    const validChainId =
-        chainId !== null &&
-        Number.isSafeInteger(chainId) &&
-        chainId > 0;
-
-    const polygonConnected =
-        validChainId &&
-        chainId === getConfiguredChainId();
-
-    return {
-
-        connected: Boolean(address),
-
-        address: address || null,
-
-        chainId: validChainId
-            ? chainId
-            : null,
-
-        isPolygon: Boolean(polygonConnected),
-
-        correctNetwork: Boolean(polygonConnected)
-
-    };
+    return buildConnectionStatus(
+        address,
+        chainId
+    );
 
 }
 
 // ============================================================
-// 12. GET WALLET SESSION SNAPSHOT
+// 13. GET WALLET SESSION SNAPSHOT
 // ============================================================
 
 /**
  * Retrieves a unified snapshot of the current wallet session.
  *
- * The snapshot combines AppKit state and normalized connection
- * information for application modules.
+ * Wallet values and AppKit state are read during the same
+ * snapshot operation.
  *
  * @returns {object} Wallet session snapshot.
  */
@@ -287,7 +369,14 @@ export function getSessionSnapshot() {
 
     const state = appKit.getState();
 
-    const status = getConnectionStatus();
+    const address = appKit.getAddress();
+
+    const chainId = appKit.getChainId();
+
+    const status = buildConnectionStatus(
+        address,
+        chainId
+    );
 
     return {
 
@@ -300,7 +389,7 @@ export function getSessionSnapshot() {
 }
 
 // ============================================================
-// 13. OPEN CONNECT MODAL
+// 14. OPEN CONNECT MODAL
 // ============================================================
 
 /**
@@ -315,7 +404,7 @@ export function openConnectModal() {
 }
 
 // ============================================================
-// 14. OPEN NETWORK MODAL
+// 15. OPEN NETWORK MODAL
 // ============================================================
 
 /**
@@ -332,7 +421,7 @@ export function openNetworkModal() {
 }
 
 // ============================================================
-// 15. SUBSCRIBE TO APPKIT STATE
+// 16. SUBSCRIBE TO APPKIT STATE
 // ============================================================
 
 /**
@@ -345,12 +434,20 @@ export function subscribeState(callback) {
 
     validateCallback(callback);
 
-    return getAppKit().subscribeState(callback);
+    const appKit = getAppKit();
+
+    if (typeof appKit.subscribeState !== "function") {
+        throw new Error(
+            "AppKit state subscription is unavailable."
+        );
+    }
+
+    return appKit.subscribeState(callback);
 
 }
 
 // ============================================================
-// 16. SUBSCRIBE TO ACCOUNT CHANGES
+// 17. SUBSCRIBE TO ACCOUNT CHANGES
 // ============================================================
 
 /**
@@ -363,12 +460,20 @@ export function subscribeAccount(callback) {
 
     validateCallback(callback);
 
-    return getAppKit().subscribeAccount(callback);
+    const appKit = getAppKit();
+
+    if (typeof appKit.subscribeAccount !== "function") {
+        throw new Error(
+            "AppKit account subscription is unavailable."
+        );
+    }
+
+    return appKit.subscribeAccount(callback);
 
 }
 
 // ============================================================
-// 17. SUBSCRIBE TO NETWORK CHANGES
+// 18. SUBSCRIBE TO NETWORK CHANGES
 // ============================================================
 
 /**
@@ -381,12 +486,20 @@ export function subscribeNetwork(callback) {
 
     validateCallback(callback);
 
-    return getAppKit().subscribeNetwork(callback);
+    const appKit = getAppKit();
+
+    if (typeof appKit.subscribeNetwork !== "function") {
+        throw new Error(
+            "AppKit network subscription is unavailable."
+        );
+    }
+
+    return appKit.subscribeNetwork(callback);
 
 }
 
 // ============================================================
-// 18. SUBSCRIBE TO PROVIDER CHANGES
+// 19. SUBSCRIBE TO PROVIDER CHANGES
 // ============================================================
 
 /**
@@ -402,19 +515,27 @@ export function subscribeProviders(callback) {
 
     validateCallback(callback);
 
-    return getAppKit().subscribeProviders(callback);
+    const appKit = getAppKit();
+
+    if (typeof appKit.subscribeProviders !== "function") {
+        throw new Error(
+            "AppKit provider subscription is unavailable."
+        );
+    }
+
+    return appKit.subscribeProviders(callback);
 
 }
 
 // ============================================================
-// 19. SUBSCRIBE TO UNIFIED WALLET SESSION
+// 20. SUBSCRIBE TO UNIFIED WALLET SESSION
 // ============================================================
 
 /**
  * Subscribes to wallet session changes from AppKit.
  *
- * All registered AppKit events are forwarded through one callback.
- * Each notification includes a fresh session snapshot and event type.
+ * Each notification includes a fresh session snapshot
+ * and the event type that triggered the notification.
  *
  * @param {Function} callback - Session change callback.
  * @param {object} options - Subscription options.
@@ -427,6 +548,16 @@ export function subscribeSession(
 ) {
 
     validateCallback(callback);
+
+    if (
+        !options ||
+        typeof options !== "object" ||
+        Array.isArray(options)
+    ) {
+        throw new TypeError(
+            "Wallet subscription options must be an object."
+        );
+    }
 
     const appKit = getAppKit();
 
@@ -441,6 +572,7 @@ export function subscribeSession(
      * Sends the latest session snapshot to the subscriber.
      *
      * @param {string} eventType - Source of the update.
+     * @returns {void}
      */
     function notify(eventType) {
 
@@ -453,8 +585,11 @@ export function subscribeSession(
             const snapshot = getSessionSnapshot();
 
             callback(snapshot, {
+
                 type: eventType,
+
                 timestamp: Date.now()
+
             });
 
         } catch (error) {
@@ -473,6 +608,7 @@ export function subscribeSession(
      *
      * @param {string} methodName - AppKit subscription method.
      * @param {string} eventType - Event identifier.
+     * @returns {void}
      */
     function registerSubscription(
         methodName,
@@ -526,18 +662,7 @@ export function subscribeSession(
 
         active = false;
 
-        cleanups.forEach(unsubscribe => {
-
-            try {
-                unsubscribe();
-            } catch (cleanupError) {
-                console.warn(
-                    "[JosJis Wallet] Subscription cleanup failed:",
-                    cleanupError
-                );
-            }
-
-        });
+        cleanupSubscriptions(cleanups);
 
         throw error;
 
@@ -556,31 +681,14 @@ export function subscribeSession(
 
         active = false;
 
-        cleanups.forEach(unsubscribe => {
-
-            try {
-
-                unsubscribe();
-
-            } catch (error) {
-
-                console.warn(
-                    "[JosJis Wallet] Subscription cleanup failed:",
-                    error
-                );
-
-            }
-
-        });
-
-        cleanups.length = 0;
+        cleanupSubscriptions(cleanups);
 
     };
 
 }
 
 // ============================================================
-// 20. GET WALLET INFORMATION
+// 21. GET WALLET INFORMATION
 // ============================================================
 
 /**
@@ -605,7 +713,7 @@ export function getWalletInfo() {
 }
 
 // ============================================================
-// 21. EXPORT SHARED APPKIT INSTANCE
+// 22. EXPORT SHARED APPKIT INSTANCE
 // ============================================================
 
 /**

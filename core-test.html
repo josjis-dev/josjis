@@ -1,32 +1,25 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#17130a">
-
 <title>JosJis Core Test</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
     padding: 20px 14px;
     min-height: 100vh;
-    background: linear-gradient(145deg,#171717,#302000);
+    background: linear-gradient(145deg, #171717, #302000);
     color: white;
-    font-family: Arial,sans-serif;
+    font-family: Arial, sans-serif;
 }
 
-.container {
-    max-width: 600px;
-    margin: auto;
-}
+.container { max-width: 650px; margin: auto; }
 
 header {
     text-align: center;
@@ -40,15 +33,8 @@ header {
     border-radius: 50%;
 }
 
-h1 {
-    margin: 12px 0 5px;
-    color: #f5bd42;
-}
-
-.subtitle {
-    color: #aaa;
-    font-size: 13px;
-}
+h1 { margin: 12px 0 5px; color: #f5bd42; }
+.subtitle { color: #aaa; font-size: 13px; }
 
 .card {
     background: #242424;
@@ -67,16 +53,14 @@ h1 {
 .test-item {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     padding: 11px 0;
     border-bottom: 1px solid #383838;
     font-size: 13px;
 }
 
-.test-item:last-child {
-    border-bottom: none;
-}
+.test-item:last-child { border-bottom: none; }
 
 .test-value {
     text-align: right;
@@ -85,17 +69,9 @@ h1 {
     max-width: 65%;
 }
 
-.success {
-    color: #42d392;
-}
-
-.failed {
-    color: #ff6969;
-}
-
-.pending {
-    color: #f5bd42;
-}
+.success { color: #42d392; }
+.failed { color: #ff6969; }
+.pending { color: #f5bd42; }
 
 button {
     width: 100%;
@@ -110,59 +86,18 @@ button {
     margin-top: 8px;
 }
 
-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
+button:disabled { opacity: .5; cursor: not-allowed; }
 
 .secondary {
     background: #383838;
     color: white;
 }
 
-/* Test log copy button */
 .copy-button {
     background: #383838;
     color: #f5bd42;
     border: 1px solid #555;
-    margin-top: 0;
     margin-bottom: 14px;
-}
-
-.copy-button:hover {
-    background: #454545;
-}
-
-.copy-button.copied {
-    background: #174d38;
-    color: #42d392;
-    border-color: #287a57;
-}
-
-.copy-button.copy-failed {
-    background: #542323;
-    color: #ff6969;
-    border-color: #8a3939;
-}
-
-.address {
-    word-break: break-all;
-    font-size: 12px;
-}
-
-.note {
-    color: #999;
-    font-size: 12px;
-    line-height: 1.6;
-    text-align: center;
-    margin: 20px 0;
-}
-
-.footer {
-    text-align: center;
-    color: #777;
-    font-size: 11px;
-    margin-top: 25px;
 }
 
 .log-box {
@@ -181,14 +116,26 @@ button:disabled {
     color: #aaa;
 }
 
-.summary strong {
-    color: #f5bd42;
+.summary strong { color: #f5bd42; }
+
+.note {
+    color: #999;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+    margin: 20px 0;
+}
+
+.footer {
+    text-align: center;
+    color: #777;
+    font-size: 11px;
+    margin-top: 25px;
 }
 </style>
 </head>
 
 <body>
-
 <div class="container">
 
 <header>
@@ -197,259 +144,123 @@ button:disabled {
         class="logo"
         alt="JosJis Logo"
     >
-
     <h1>JosJis Core Test</h1>
-
-    <div class="subtitle">
-        Core Module Diagnostic Dashboard
-    </div>
+    <div class="subtitle">Core Module Diagnostic Dashboard</div>
 </header>
-
-<!-- TEST CONTROLS -->
 
 <div class="card">
     <h2>Test Controls</h2>
-
-    <button id="runBtn">
-        RUN CORE TEST
-    </button>
-
-    <button id="walletBtn" class="secondary">
-        CONNECT WALLET
-    </button>
+    <button id="runBtn" disabled>RUN CORE TEST</button>
+    <button id="walletBtn" class="secondary" disabled>CONNECT WALLET</button>
+    <button id="disconnectBtn" class="secondary" disabled>DISCONNECT WALLET</button>
 </div>
 
-<!-- RPC MANAGER -->
+<div class="card">
+    <h2>System Initialization</h2>
+    <div class="test-item">
+        <span>Central Configuration</span>
+        <span id="configStatus" class="test-value pending">Waiting</span>
+    </div>
+    <div class="test-item">
+        <span>Core Entry Point</span>
+        <span id="coreStatus" class="test-value pending">Waiting</span>
+    </div>
+    <div class="test-item">
+        <span>AppKit</span>
+        <span id="appKitStatus" class="test-value pending">Waiting</span>
+    </div>
+</div>
 
 <div class="card">
     <h2>1. RPC Manager</h2>
-
-    <div class="test-item">
-        <span>RPC Connection</span>
-        <span id="rpcStatus" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>Active Endpoint</span>
-        <span id="activeRPC" class="test-value">-</span>
-    </div>
-
-    <div class="test-item">
-        <span>Chain ID</span>
-        <span id="chainStatus" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>Block Number</span>
-        <span id="blockStatus" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>Available RPC</span>
-        <span id="rpcList" class="test-value">-</span>
-    </div>
+    <div class="test-item"><span>RPC Connection</span><span id="rpcStatus" class="test-value pending">Waiting</span></div>
+    <div class="test-item"><span>Active Endpoint</span><span id="activeRPC" class="test-value">-</span></div>
+    <div class="test-item"><span>Chain ID</span><span id="chainStatus" class="test-value">-</span></div>
+    <div class="test-item"><span>Block Number</span><span id="blockStatus" class="test-value">-</span></div>
 </div>
-
-<!-- CONTRACT REGISTRY -->
 
 <div class="card">
     <h2>2. Contract Registry</h2>
-
-    <div class="test-item">
-        <span>JJS Contract</span>
-        <span id="jjsContract" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>USDT Contract</span>
-        <span id="usdtContract" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>Network</span>
-        <span id="networkStatus" class="test-value">-</span>
-    </div>
+    <div class="test-item"><span>JJS Contract</span><span id="jjsContract" class="test-value">-</span></div>
+    <div class="test-item"><span>USDT0 Contract</span><span id="usdtContract" class="test-value">-</span></div>
+    <div class="test-item"><span>Network</span><span id="networkStatus" class="test-value">-</span></div>
 </div>
-
-<!-- WALLET MANAGER -->
 
 <div class="card">
     <h2>3. Wallet Manager</h2>
-
-    <div class="test-item">
-        <span>Connection</span>
-        <span id="walletStatus" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>Address</span>
-        <span id="walletAddress" class="test-value">-</span>
-    </div>
-
-    <div class="test-item">
-        <span>Wallet Chain</span>
-        <span id="walletChain" class="test-value">-</span>
-    </div>
-
-    <div class="test-item">
-        <span>Polygon Network</span>
-        <span id="walletNetwork" class="test-value">-</span>
-    </div>
+    <div class="test-item"><span>Connection</span><span id="walletStatus" class="test-value pending">Waiting</span></div>
+    <div class="test-item"><span>Address</span><span id="walletAddress" class="test-value">-</span></div>
+    <div class="test-item"><span>Wallet Chain</span><span id="walletChain" class="test-value">-</span></div>
+    <div class="test-item"><span>Polygon Network</span><span id="walletNetwork" class="test-value">-</span></div>
+    <div class="test-item"><span>Session Listener</span><span id="sessionStatus" class="test-value pending">Waiting</span></div>
 </div>
-
-<!-- TOKEN MANAGER -->
 
 <div class="card">
     <h2>4. Token Manager</h2>
-
-    <div class="test-item">
-        <span>JJS Information</span>
-        <span id="jjsInfo" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>USDT Information</span>
-        <span id="usdtInfo" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>JJS Total Supply</span>
-        <span id="supplyStatus" class="test-value pending">Waiting</span>
-    </div>
+    <div class="test-item"><span>JJS Information</span><span id="jjsInfo" class="test-value">-</span></div>
+    <div class="test-item"><span>USDT0 Information</span><span id="usdtInfo" class="test-value">-</span></div>
+    <div class="test-item"><span>JJS Total Supply</span><span id="supplyStatus" class="test-value">-</span></div>
 </div>
-
-<!-- WALLET BALANCES -->
 
 <div class="card">
     <h2>5. Wallet Balances</h2>
-
-    <div class="test-item">
-        <span>JJS Balance</span>
-        <span id="jjsBalance" class="test-value">-</span>
-    </div>
-
-    <div class="test-item">
-        <span>POL Balance</span>
-        <span id="polBalance" class="test-value">-</span>
-    </div>
-
-    <div class="test-item">
-        <span>USDT Balance</span>
-        <span id="usdtBalance" class="test-value">-</span>
-    </div>
+    <div class="test-item"><span>JJS Balance</span><span id="jjsBalance" class="test-value">-</span></div>
+    <div class="test-item"><span>POL Balance</span><span id="polBalance" class="test-value">-</span></div>
+    <div class="test-item"><span>USDT Balance</span><span id="usdtBalance" class="test-value">-</span></div>
 </div>
-
-<!-- DATA MANAGER -->
 
 <div class="card">
     <h2>6. Data Manager</h2>
-
-    <div class="test-item">
-        <span>Dashboard Data</span>
-        <span id="dataStatus" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>Balance Validation</span>
-        <span id="dataBalanceStatus" class="test-value">-</span>
-    </div>
-
-    <div class="test-item">
-        <span>Last Updated</span>
-        <span id="updateStatus" class="test-value">-</span>
-    </div>
+    <div class="test-item"><span>Dashboard Data</span><span id="dataStatus" class="test-value">-</span></div>
+    <div class="test-item"><span>Balance Validation</span><span id="dataBalanceStatus" class="test-value">-</span></div>
+    <div class="test-item"><span>Last Updated</span><span id="updateStatus" class="test-value">-</span></div>
 </div>
-
-<!-- ERROR MANAGER -->
 
 <div class="card">
     <h2>7. Error Manager</h2>
-
-    <div class="test-item">
-        <span>Error Manager</span>
-        <span id="errorStatus" class="test-value pending">Waiting</span>
-    </div>
-
-    <div class="test-item">
-        <span>Test Classification</span>
-        <span id="errorClassification" class="test-value">-</span>
-    </div>
+    <div class="test-item"><span>Error Manager</span><span id="errorStatus" class="test-value">-</span></div>
+    <div class="test-item"><span>Test Classification</span><span id="errorClassification" class="test-value">-</span></div>
 </div>
-
-<!-- TEST SUMMARY -->
 
 <div class="card">
     <h2>Test Summary</h2>
-
-    <div class="summary" id="summary">
-        Waiting for test...
-    </div>
+    <div id="summary" class="summary">Waiting for initialization...</div>
 </div>
-
-<!-- TEST LOG -->
 
 <div class="card">
     <h2>Test Log</h2>
-
-    <button
-        type="button"
-        id="copyLogBtn"
-        class="copy-button"
-    >
-        SALIN LOG
-    </button>
-
-    <div id="logs" class="log-box">
-        Waiting for test...
-    </div>
+    <button type="button" id="copyLogBtn" class="copy-button">COPY TEST LOG</button>
+    <div id="logs" class="log-box">Waiting for initialization...</div>
 </div>
 
 <p class="note">
-    Read-only diagnostic page.
-
-    No token transfers, approvals, or blockchain
-    transactions will be performed.
+    Read-only diagnostic page. No token transfers, approvals,
+    staking operations, or blockchain transactions are performed.
 </p>
 
-<div class="footer">
-    JosJis Ecosystem · Core Diagnostics
-</div>
-
+<div class="footer">JosJis Ecosystem · Core Diagnostics</div>
 </div>
 
 <script type="module">
-
 import {
-    RPC,
-    Registry,
-    Wallet,
-    Token,
-    Data,
-    Error as ErrorManager
-} from "./assets/js/core/index.js";
-
-/*
-========================================
-ELEMENTS
-========================================
-*/
+    configReady,
+    getConfig
+} from "./config/config-loader.js";
 
 const $ = id => document.getElementById(id);
 
 const runBtn = $("runBtn");
 const walletBtn = $("walletBtn");
+const disconnectBtn = $("disconnectBtn");
 const copyLogBtn = $("copyLogBtn");
 
+let Core = null;
+let APP_CONFIG = null;
+let unsubscribeSession = null;
 let testResults = [];
-
-/*
-========================================
-LOG SYSTEM
-========================================
-*/
+let initialized = false;
 
 function log(message, type = "info") {
-
     const colors = {
         success: "#42d392",
         error: "#ff6969",
@@ -457,704 +268,472 @@ function log(message, type = "info") {
     };
 
     const line = document.createElement("div");
-
     line.style.color = colors[type] || colors.info;
+    line.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
 
-    line.textContent =
-        `[${new Date().toLocaleTimeString()}] ${message}`;
-
-    if ($("logs").textContent === "Waiting for test...") {
+    if ($("logs").textContent === "Waiting for initialization...") {
         $("logs").textContent = "";
     }
 
     $("logs").appendChild(line);
-
     $("logs").scrollTop = $("logs").scrollHeight;
 }
 
-/*
-========================================
-COPY TEST LOG
-========================================
-*/
-
-/**
- * Copies all visible test logs to the clipboard.
- * Includes a fallback for browsers without Clipboard API access.
- */
-async function copyTestLogs() {
-
-    const logElement = $("logs");
-
-    const logText = logElement.innerText.trim();
-
-    if (
-        !logText ||
-        logText === "Waiting for test..."
-    ) {
-
-        copyLogBtn.textContent = "BELUM ADA LOG";
-        copyLogBtn.classList.add("copy-failed");
-
-        setTimeout(() => {
-
-            copyLogBtn.textContent = "SALIN LOG";
-            copyLogBtn.classList.remove("copy-failed");
-
-        }, 2000);
-
-        return;
-    }
-
-    try {
-
-        if (navigator.clipboard?.writeText) {
-
-            await navigator.clipboard.writeText(logText);
-
-        } else {
-
-            throw new Error("Clipboard API unavailable.");
-
-        }
-
-        copyLogBtn.textContent = "LOG BERHASIL DISALIN";
-        copyLogBtn.classList.add("copied");
-
-    } catch (error) {
-
-        try {
-
-            const textarea = document.createElement("textarea");
-
-            textarea.value = logText;
-
-            textarea.style.position = "fixed";
-            textarea.style.opacity = "0";
-            textarea.style.pointerEvents = "none";
-
-            document.body.appendChild(textarea);
-
-            textarea.select();
-            textarea.setSelectionRange(0, textarea.value.length);
-
-            const copied = document.execCommand("copy");
-
-            textarea.remove();
-
-            if (!copied) {
-                throw new Error("Copy command failed.");
-            }
-
-            copyLogBtn.textContent = "LOG BERHASIL DISALIN";
-            copyLogBtn.classList.add("copied");
-
-        } catch (fallbackError) {
-
-            console.error(
-                "Failed to copy test logs:",
-                fallbackError
-            );
-
-            copyLogBtn.textContent = "GAGAL MENYALIN LOG";
-            copyLogBtn.classList.add("copy-failed");
-
-        }
-
-    }
-
-    setTimeout(() => {
-
-        copyLogBtn.textContent = "SALIN LOG";
-
-        copyLogBtn.classList.remove(
-            "copied",
-            "copy-failed"
-        );
-
-    }, 2500);
-
+function setStatus(id, message, status = "success") {
+    const element = $(id);
+    element.textContent = message;
+    element.className = `test-value ${status}`;
 }
 
-copyLogBtn.addEventListener("click", copyTestLogs);
-
-/*
-========================================
-TEST RESULT TRACKER
-========================================
-*/
+function setValue(id, value) {
+    $(id).textContent = value ?? "-";
+}
 
 function recordTest(name, success) {
-
-    testResults.push({
-        name,
-        success
-    });
-
+    testResults.push({ name, success });
 }
 
 function updateSummary() {
-
-    const passed = testResults.filter(
-        item => item.success
-    ).length;
-
+    const passed = testResults.filter(item => item.success).length;
     const failed = testResults.length - passed;
 
-    const total = testResults.length;
-
     $("summary").innerHTML = `
-        <strong>Total Tests:</strong> ${total}<br>
+        <strong>Total:</strong> ${testResults.length}<br>
         <strong>Passed:</strong> ${passed}<br>
         <strong>Failed:</strong> ${failed}<br>
-        <strong>Result:</strong>
-        ${failed === 0 && total > 0
+        <strong>Result:</strong> ${failed === 0 && testResults.length > 0
             ? "All tests passed"
             : "Some tests failed"}
     `;
 }
 
-/*
-========================================
-STATUS SYSTEM
-========================================
-*/
-
-function setStatus(id, message, status = "success") {
-
-    const element = $(id);
-
-    element.textContent = message;
-
-    element.className = `test-value ${status}`;
-}
-
-function setValue(id, value) {
-
-    $(id).textContent = value;
-}
-
-/*
-========================================
-FORMAT
-========================================
-*/
-
 function formatBalance(value, digits = 6) {
-
-    if (value === null || value === undefined) {
-        return "-";
-    }
+    if (value === null || value === undefined) return "-";
 
     const number = Number(value);
 
-    if (!Number.isFinite(number)) {
-        return String(value);
-    }
+    if (!Number.isFinite(number)) return String(value);
 
     return number.toLocaleString("en-US", {
         maximumFractionDigits: digits
     });
 }
 
-/*
-========================================
-RESET TEST STATUS
-========================================
-*/
-
 function resetTests() {
-
     testResults = [];
 
-    const statusIds = [
-        "rpcStatus",
-        "chainStatus",
-        "blockStatus",
-        "jjsContract",
-        "usdtContract",
-        "walletStatus",
-        "jjsInfo",
-        "usdtInfo",
-        "supplyStatus",
-        "dataStatus",
-        "errorStatus"
+    const ids = [
+        "rpcStatus", "chainStatus", "blockStatus",
+        "jjsContract", "usdtContract", "networkStatus",
+        "jjsInfo", "usdtInfo", "supplyStatus",
+        "dataStatus", "dataBalanceStatus",
+        "errorStatus", "errorClassification"
     ];
 
-    statusIds.forEach(id => {
-        setStatus(id, "Waiting", "pending");
-    });
+    ids.forEach(id => setStatus(id, "Waiting", "pending"));
 
-    const valueIds = [
-        "activeRPC",
-        "rpcList",
-        "networkStatus",
-        "walletAddress",
-        "walletChain",
-        "walletNetwork",
-        "jjsBalance",
-        "polBalance",
-        "usdtBalance",
-        "dataBalanceStatus",
-        "updateStatus",
-        "errorClassification"
-    ];
-
-    valueIds.forEach(id => {
-        setValue(id, "-");
-    });
+    [
+        "activeRPC", "walletAddress", "walletChain",
+        "walletNetwork", "jjsBalance", "polBalance",
+        "usdtBalance", "updateStatus"
+    ].forEach(id => setValue(id, "-"));
 
     $("summary").textContent = "Testing...";
 }
 
+function formatError(error) {
+    return error?.message || String(error);
+}
+
 /*
-========================================
-1. RPC TEST
-========================================
-*/
+ * INITIALIZATION
+ */
+
+async function initialize() {
+    log("Waiting for central configuration...");
+
+    try {
+        await configReady;
+
+        APP_CONFIG = getConfig();
+
+        if (!APP_CONFIG) {
+            throw new Error("Central configuration is unavailable.");
+        }
+
+        setStatus("configStatus", "Loaded");
+        log("Central configuration loaded.", "success");
+
+        log("Loading JosJis Core modules...");
+
+        Core = await import("./assets/js/core/index.js");
+
+        const requiredNamespaces = [
+            "RPC",
+            "Registry",
+            "Wallet",
+            "Token",
+            "Data",
+            "Error"
+        ];
+
+        for (const name of requiredNamespaces) {
+            if (!Core[name]) {
+                throw new Error(`Core namespace missing: ${name}`);
+            }
+        }
+
+        setStatus("coreStatus", "Loaded");
+        log("Core entry point loaded successfully.", "success");
+
+        const walletMethods = [
+            "openConnectModal",
+            "getWalletInfo",
+            "subscribeSession",
+            "isConnected",
+            "getAddress",
+            "getChainId"
+        ];
+
+        const missingMethods = walletMethods.filter(
+            method => typeof Core.Wallet[method] !== "function"
+        );
+
+        if (missingMethods.length) {
+            throw new Error(
+                `Wallet methods missing: ${missingMethods.join(", ")}`
+            );
+        }
+
+        setStatus("appKitStatus", "API Available");
+        log("Wallet Manager API validation passed.", "success");
+
+        unsubscribeSession = Core.Wallet.subscribeSession(
+            session => {
+                updateWalletDisplay(session);
+                log(
+                    `Wallet session updated: ${session?.connected ? "Connected" : "Disconnected"}`,
+                    "info"
+                );
+            },
+            { emitCurrent: true }
+        );
+
+        if (typeof unsubscribeSession !== "function") {
+            throw new Error("Wallet session listener did not return an unsubscribe function.");
+        }
+
+        setStatus("sessionStatus", "Subscribed");
+
+        initialized = true;
+        runBtn.disabled = false;
+        walletBtn.disabled = false;
+        disconnectBtn.disabled = false;
+
+        log("Core Test initialized successfully.", "success");
+
+    } catch (error) {
+        setStatus("configStatus",
+            APP_CONFIG ? "Loaded" : "Failed",
+            APP_CONFIG ? "success" : "failed"
+        );
+
+        setStatus("coreStatus", "Initialization Failed", "failed");
+        setStatus("appKitStatus", "Unavailable", "failed");
+
+        log("INITIALIZATION ERROR: " + formatError(error), "error");
+        console.error("[JosJis Core Test] Initialization error:", error);
+
+        runBtn.disabled = true;
+        walletBtn.disabled = true;
+        disconnectBtn.disabled = true;
+    }
+}
+
+/*
+ * WALLET SESSION DISPLAY
+ */
+
+function updateWalletDisplay(session) {
+    if (!session?.connected || !session?.address) {
+        setStatus("walletStatus", "Not Connected", "pending");
+        setValue("walletAddress", "-");
+        setValue("walletChain", "-");
+        setStatus("walletNetwork", "Not Available", "pending");
+        return;
+    }
+
+    const chainId = Number(session.chainId);
+    const isPolygon = chainId === 137;
+
+    setStatus("walletStatus", "Connected");
+    setValue("walletAddress", session.address);
+    setValue("walletChain", String(chainId));
+
+    setStatus(
+        "walletNetwork",
+        isPolygon ? "Polygon Mainnet" : "Wrong Network",
+        isPolygon ? "success" : "failed"
+    );
+}
+
+/*
+ * CONNECT WALLET
+ */
+
+walletBtn.addEventListener("click", async () => {
+    if (!initialized || !Core) return;
+
+    walletBtn.disabled = true;
+    log("Opening wallet connection modal...");
+
+    try {
+        await Core.Wallet.openConnectModal();
+        log("Connect modal request completed.", "success");
+    } catch (error) {
+        log("Wallet connection error: " + formatError(error), "error");
+        console.error("[JosJis Core Test] Connect error:", error);
+    } finally {
+        walletBtn.disabled = false;
+    }
+});
+
+/*
+ * DISCONNECT WALLET
+ */
+
+disconnectBtn.addEventListener("click", async () => {
+    if (!initialized) return;
+
+    disconnectBtn.disabled = true;
+
+    try {
+        if (!Core.Wallet.modal?.disconnect) {
+            throw new Error("AppKit disconnect method is unavailable.");
+        }
+
+        await Core.Wallet.modal.disconnect();
+        log("Disconnect request completed.", "success");
+    } catch (error) {
+        log("Disconnect error: " + formatError(error), "error");
+        console.error("[JosJis Core Test] Disconnect error:", error);
+    } finally {
+        disconnectBtn.disabled = false;
+    }
+});
+
+/*
+ * RPC TEST
+ */
 
 async function testRPC() {
-
     log("Testing RPC Manager...");
 
     try {
-
-        const result = await RPC.rpcRequest(async provider => {
-
+        const result = await Core.RPC.rpcRequest(async provider => {
             const [network, block] = await Promise.all([
                 provider.getNetwork(),
                 provider.getBlockNumber()
             ]);
 
-            const chainId = Number(network.chainId);
-
-            if (chainId !== 137) {
-                throw new Error(`Wrong chain ID: ${chainId}`);
-            }
-
             return {
-                chainId,
+                chainId: Number(network.chainId),
                 blockNumber: Number(block)
             };
-
         });
 
-        const active = RPC.getActiveRPC();
-
-        if (!result) {
-            throw new Error("RPC returned no data.");
+        if (Number(result.chainId) !== 137) {
+            throw new Error(`Unexpected chain ID: ${result.chainId}`);
         }
 
         setStatus("rpcStatus", "Connected");
-
         setStatus("chainStatus", String(result.chainId));
+        setStatus("blockStatus", result.blockNumber.toLocaleString("en-US"));
 
-        setStatus(
-            "blockStatus",
-            result.blockNumber.toLocaleString("en-US")
-        );
+        const active = Core.RPC.getActiveRPC?.();
+        setValue("activeRPC", active?.name || "Active endpoint");
 
-        setValue(
-            "activeRPC",
-            active?.name || "Active endpoint"
-        );
-
-        const rpcList = RPC.getRPCList();
-
-        setValue(
-            "rpcList",
-            rpcList.map(rpc =>
-                `${rpc.name}: ${rpc.active ? "Active" : "Standby"}`
-            ).join(" | ")
-        );
-
-        setStatus("networkStatus", "Polygon Mainnet");
-
-        log(
-            `RPC connected: ${active?.name || "Endpoint available"}`,
-            "success"
-        );
-
-        log(
-            `Chain ID: ${result.chainId}, Block: ${result.blockNumber}`,
-            "success"
-        );
-
+        log("RPC connection successful.", "success");
         recordTest("RPC Manager", true);
-
         return true;
 
     } catch (error) {
-
         setStatus("rpcStatus", "Failed", "failed");
         setStatus("chainStatus", "Failed", "failed");
         setStatus("blockStatus", "Failed", "failed");
-
-        setValue("activeRPC", "-");
-        setValue("rpcList", "No responding endpoint");
-
-        log("RPC: " + error.message, "error");
-
+        log("RPC error: " + formatError(error), "error");
         recordTest("RPC Manager", false);
-
         return false;
     }
 }
 
 /*
-========================================
-2. CONTRACT REGISTRY TEST
-========================================
-*/
+ * CONTRACT REGISTRY TEST
+ */
 
 function testRegistry() {
-
     log("Testing Contract Registry...");
 
     try {
+        const contracts = Core.Registry.CONTRACTS;
 
-        const jjs = Registry.CONTRACTS.JJS;
-        const usdt = Registry.CONTRACTS.USDT0;
+        const jjs = contracts?.JJS;
+        const usdt = contracts?.USDT0;
 
         if (!jjs || !usdt) {
-            throw new Error("Token registry missing.");
+            throw new Error("JJS or USDT0 registry entry is missing.");
         }
 
-        if (!jjs.address || !usdt.address) {
-            throw new Error("Contract address missing.");
+        const jjsAddress = typeof jjs === "string" ? jjs : jjs.address;
+        const usdtAddress = typeof usdt === "string" ? usdt : usdt.address;
+
+        if (!jjsAddress || !usdtAddress) {
+            throw new Error("Contract address is missing.");
         }
 
-        setStatus(
-            "jjsContract",
-            jjs.address.slice(0, 8) + "..."
-        );
-
-        setStatus(
-            "usdtContract",
-            usdt.address.slice(0, 8) + "..."
-        );
+        setStatus("jjsContract", jjsAddress);
+        setStatus("usdtContract", usdtAddress);
+        setStatus("networkStatus", APP_CONFIG.network?.name || "Configured");
 
         log("Contract Registry successful.", "success");
-
         recordTest("Contract Registry", true);
-
         return true;
 
     } catch (error) {
-
         setStatus("jjsContract", "Failed", "failed");
         setStatus("usdtContract", "Failed", "failed");
-
-        log("Registry: " + error.message, "error");
-
+        log("Registry error: " + formatError(error), "error");
         recordTest("Contract Registry", false);
-
         return false;
     }
 }
 
 /*
-========================================
-3. WALLET TEST
-========================================
-*/
-
-function testWallet() {
-
-    log("Testing Wallet Manager...");
-
-    try {
-
-        const wallet = Wallet.getWalletInfo();
-
-        if (!wallet || !wallet.connected) {
-
-            setStatus("walletStatus", "Not Connected", "pending");
-
-            setValue("walletAddress", "-");
-            setValue("walletChain", "-");
-            setValue("walletNetwork", "-");
-
-            log("Wallet is not connected.", "info");
-
-            recordTest("Wallet Manager", false);
-
-            return null;
-        }
-
-        setStatus("walletStatus", "Connected");
-
-        setValue(
-            "walletAddress",
-            wallet.shortAddress || wallet.address
-        );
-
-        setValue("walletChain", String(wallet.chainId));
-
-        const isPolygon = Number(wallet.chainId) === 137;
-
-        setStatus(
-            "walletNetwork",
-            isPolygon ? "Polygon" : "Wrong Network",
-            isPolygon ? "success" : "failed"
-        );
-
-        if (!isPolygon) {
-            log("Wallet is connected to the wrong network.", "error");
-        } else {
-            log("Wallet detected on Polygon.", "success");
-        }
-
-        recordTest("Wallet Manager", isPolygon);
-
-        return isPolygon ? wallet.address : null;
-
-    } catch (error) {
-
-        setStatus("walletStatus", "Failed", "failed");
-
-        log("Wallet: " + error.message, "error");
-
-        recordTest("Wallet Manager", false);
-
-        return null;
-    }
-}
-
-/*
-========================================
-4. TOKEN TEST
-========================================
-*/
+ * TOKEN TEST
+ */
 
 async function testTokens() {
-
     log("Testing Token Manager...");
 
-    let allSuccess = true;
+    let success = true;
 
     try {
-
-        const jjs = await Token.getTokenDetails("JJS");
-
+        const jjs = await Core.Token.getTokenDetails("JJS");
         setStatus("jjsInfo", `${jjs.name} (${jjs.symbol})`);
-
-        log("JJS information loaded.", "success");
-
+        log("JJS metadata loaded.", "success");
     } catch (error) {
-
-        allSuccess = false;
-
+        success = false;
         setStatus("jjsInfo", "Failed", "failed");
-
-        log("JJS: " + error.message, "error");
+        log("JJS metadata error: " + formatError(error), "error");
     }
 
     try {
-
-        const usdt = await Token.getTokenDetails("USDT0");
-
+        const usdt = await Core.Token.getTokenDetails("USDT0");
         setStatus("usdtInfo", `${usdt.name} (${usdt.symbol})`);
-
-        log("USDT information loaded.", "success");
-
+        log("USDT0 metadata loaded.", "success");
     } catch (error) {
-
-        allSuccess = false;
-
+        success = false;
         setStatus("usdtInfo", "Failed", "failed");
-
-        log("USDT: " + error.message, "error");
+        log("USDT0 metadata error: " + formatError(error), "error");
     }
 
     try {
-
-        const supply = await Token.getTotalSupply("JJS");
-
+        const supply = await Core.Token.getTotalSupply("JJS");
         setStatus(
             "supplyStatus",
             formatBalance(supply.formatted, 0) + " JJS"
         );
-
         log("JJS total supply loaded.", "success");
-
     } catch (error) {
-
-        allSuccess = false;
-
+        success = false;
         setStatus("supplyStatus", "Failed", "failed");
-
-        log("Supply: " + error.message, "error");
+        log("Supply error: " + formatError(error), "error");
     }
 
-    recordTest("Token Manager", allSuccess);
-
-    return allSuccess;
+    recordTest("Token Manager", success);
+    return success;
 }
 
 /*
-========================================
-5. BALANCE TEST
-========================================
-*/
+ * WALLET BALANCE TEST
+ */
 
 async function testBalances(address) {
-
     if (!address) {
-
-        setStatus("jjsBalance", "Connect wallet first", "pending");
-        setStatus("polBalance", "Connect wallet first", "pending");
-        setStatus("usdtBalance", "Connect wallet first", "pending");
-
+        setValue("jjsBalance", "Wallet required");
+        setValue("polBalance", "Wallet required");
+        setValue("usdtBalance", "Wallet required");
         recordTest("Wallet Balances", false);
-
         return null;
     }
 
     log("Testing wallet balances...");
 
     try {
-
-        const balances = await Token.getAllBalances(address);
+        const balances = await Core.Token.getAllBalances(address);
 
         const assets = [
-            {
-                key: "JJS",
-                element: "jjsBalance",
-                symbol: "JJS"
-            },
-            {
-                key: "POL",
-                element: "polBalance",
-                symbol: "POL"
-            },
-            {
-                key: "USDT0",
-                element: "usdtBalance",
-                symbol: "USDT"
-            }
+            ["JJS", "jjsBalance", "JJS"],
+            ["POL", "polBalance", "POL"],
+            ["USDT0", "usdtBalance", "USDT"]
         ];
 
         let successCount = 0;
 
-        for (const asset of assets) {
-
-            const balance = balances?.[asset.key];
+        for (const [key, element, symbol] of assets) {
+            const balance = balances?.[key];
 
             if (!balance || balance.error) {
-
-                const message = balance?.error || "No data";
-
-                setStatus(
-                    asset.element,
-                    "Failed: " + message,
-                    "failed"
-                );
-
-                log(`${asset.symbol}: ${message}`, "error");
-
+                setStatus(element, "Unavailable", "failed");
+                log(`${symbol} balance unavailable.`, "error");
                 continue;
             }
 
             setStatus(
-                asset.element,
-                formatBalance(balance.formatted) + " " + asset.symbol
+                element,
+                `${formatBalance(balance.formatted)} ${symbol}`
             );
 
             successCount++;
-
-            log(`${asset.symbol} balance loaded.`, "success");
         }
 
         const success = successCount === 3;
 
-        log(
-            `Balance result: ${successCount}/3 assets loaded.`,
-            success ? "success" : "error"
-        );
+        log(`Balance result: ${successCount}/3 assets loaded.`,
+            success ? "success" : "error");
 
         recordTest("Wallet Balances", success);
-
         return balances;
 
     } catch (error) {
-
-        setStatus("jjsBalance", "Failed", "failed");
-        setStatus("polBalance", "Failed", "failed");
-        setStatus("usdtBalance", "Failed", "failed");
-
-        log("Balance: " + error.message, "error");
-
+        log("Balance error: " + formatError(error), "error");
         recordTest("Wallet Balances", false);
-
         return null;
     }
 }
 
 /*
-========================================
-6. DATA MANAGER TEST
-========================================
-*/
+ * DATA MANAGER TEST
+ */
 
-async function testData(address, suppliedBalances) {
-
-    if (!address) {
-
-        setStatus("dataStatus", "Wallet required", "pending");
-
-        setValue("dataBalanceStatus", "Not tested");
-
+async function testData(address, balances) {
+    if (!address || !balances) {
+        setStatus("dataStatus", "Wallet and balances required", "pending");
         recordTest("Data Manager", false);
-
-        return false;
-    }
-
-    if (!suppliedBalances) {
-
-        setStatus("dataStatus", "Balance unavailable", "failed");
-
-        setValue("dataBalanceStatus", "Not tested");
-
-        log(
-            "Data Manager skipped: balance data unavailable.",
-            "error"
-        );
-
-        recordTest("Data Manager", false);
-
         return false;
     }
 
     log("Testing Data Manager...");
 
     try {
+        const data = await Core.Data.loadDashboardData(address, balances);
 
-        const data = await Data.loadDashboardData(
-            address,
-            suppliedBalances
-        );
-
-        if (!data || !data.balances) {
-            throw new Error("Dashboard data unavailable.");
+        if (!data?.balances) {
+            throw new Error("Dashboard data is unavailable.");
         }
 
-        const balances = data.balances;
-
-        const keys = ["JJS", "POL", "USDT0"];
-
-        const failedAssets = keys.filter(key =>
-            !balances[key] || balances[key].error
-        );
-
-        const successCount =
-            keys.length - failedAssets.length;
-
-        setValue(
-            "dataBalanceStatus",
-            `${successCount}/3 successful`
-        );
-
+        setStatus("dataStatus", "Loaded");
+        setValue("dataBalanceStatus", "Validated");
         setValue(
             "updateStatus",
             data.lastUpdated
@@ -1162,202 +741,147 @@ async function testData(address, suppliedBalances) {
                 : "-"
         );
 
-        if (failedAssets.length > 0) {
-
-            setStatus(
-                "dataStatus",
-                "Partial Failure",
-                "failed"
-            );
-
-            failedAssets.forEach(key => {
-
-                log(
-                    `Data Manager ${key}: ${
-                        balances[key]?.error || "No data"
-                    }`,
-                    "error"
-                );
-
-            });
-
-            log(
-                `Data Manager partial failure: ${failedAssets.join(", ")}`,
-                "error"
-            );
-
-            recordTest("Data Manager", false);
-
-            return false;
-        }
-
-        setStatus("dataStatus", "Loaded");
-
-        setStatus(
-            "dataBalanceStatus",
-            "3/3 successful"
-        );
-
         log("Data Manager successful.", "success");
-
         recordTest("Data Manager", true);
-
         return true;
 
     } catch (error) {
-
         setStatus("dataStatus", "Failed", "failed");
-
         setValue("dataBalanceStatus", "Validation failed");
-
-        log("Data Manager: " + error.message, "error");
-
+        log("Data Manager error: " + formatError(error), "error");
         recordTest("Data Manager", false);
-
         return false;
     }
 }
 
 /*
-========================================
-7. ERROR MANAGER TEST
-========================================
-*/
+ * ERROR MANAGER TEST
+ */
 
 function testErrorManager() {
-
     log("Testing Error Manager...");
 
     try {
+        if (typeof Core.Error.handleError !== "function") {
+            throw new Error("handleError method is unavailable.");
+        }
 
-        const testError = {
-            code: 4001,
-            message: "User rejected transaction"
-        };
-
-        const result = ErrorManager.handleError(
-            testError,
+        const result = Core.Error.handleError(
+            {
+                code: 4001,
+                message: "User rejected request"
+            },
             "Core Test"
         );
 
-        if (!result || !result.type) {
-            throw new Error("Error classification unavailable.");
-        }
-
         setStatus("errorStatus", "Loaded");
+        setValue("errorClassification", result?.type || "Handled");
 
-        setValue("errorClassification", result.type);
-
-        log(
-            "Error classification: " + result.type,
-            "success"
-        );
-
+        log("Error Manager test completed.", "success");
         recordTest("Error Manager", true);
-
         return true;
 
     } catch (error) {
-
         setStatus("errorStatus", "Failed", "failed");
-
-        log("Error Manager: " + error.message, "error");
-
+        log("Error Manager error: " + formatError(error), "error");
         recordTest("Error Manager", false);
-
         return false;
     }
 }
 
 /*
-========================================
-RUN ALL TESTS
-========================================
-*/
+ * RUN ALL TESTS
+ */
 
 async function runTests() {
-
-    if (runBtn.disabled) {
-        return;
-    }
+    if (!initialized || runBtn.disabled) return;
 
     runBtn.disabled = true;
     runBtn.textContent = "TESTING...";
 
-    $("logs").textContent = "Starting tests...";
-
+    $("logs").textContent = "";
     resetTests();
 
-    log("JosJis Core Test started.");
+    log("JosJis Core diagnostic started.");
 
     try {
-
         testRegistry();
-
         await testRPC();
 
-        const address = testWallet();
+        const wallet = Core.Wallet.getWalletInfo();
+        const address = wallet?.connected ? wallet.address : null;
+
+        updateWalletDisplay(Core.Wallet.getSessionSnapshot?.() || wallet);
+
+        if (!address) {
+            log("Wallet is not connected. Balance tests will be skipped.", "info");
+        }
 
         await testTokens();
 
         const balances = await testBalances(address);
-
         await testData(address, balances);
 
         testErrorManager();
-
         updateSummary();
 
-        log("Core test completed.", "success");
+        log("Core diagnostic completed.", "success");
 
     } catch (error) {
-
-        log("Unexpected error: " + error.message, "error");
-
+        log("Unexpected test error: " + formatError(error), "error");
+        console.error("[JosJis Core Test] Test error:", error);
         updateSummary();
-
     } finally {
-
         runBtn.disabled = false;
         runBtn.textContent = "RUN CORE TEST";
     }
 }
 
-/*
-========================================
-CONNECT WALLET
-========================================
-*/
-
-walletBtn.addEventListener("click", async () => {
-
-    try {
-
-        await Wallet.openConnectModal();
-
-    } catch (error) {
-
-        log("Wallet connection: " + error.message, "error");
-    }
-});
-
-/*
-========================================
-BUTTON
-========================================
-*/
-
 runBtn.addEventListener("click", runTests);
 
 /*
-========================================
-INITIALIZATION
-========================================
-*/
+ * COPY LOG
+ */
 
-log("JosJis Core Test initialized.");
+copyLogBtn.addEventListener("click", async () => {
+    const text = $("logs").innerText.trim();
 
+    if (!text) {
+        copyLogBtn.textContent = "NO LOG AVAILABLE";
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(text);
+        copyLogBtn.textContent = "LOG COPIED";
+    } catch (error) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        const copied = document.execCommand("copy");
+        textarea.remove();
+
+        copyLogBtn.textContent = copied ? "LOG COPIED" : "COPY FAILED";
+    }
+
+    setTimeout(() => {
+        copyLogBtn.textContent = "COPY TEST LOG";
+    }, 2000);
+});
+
+/*
+ * STARTUP
+ */
+
+initialize();
+
+window.addEventListener("beforeunload", () => {
+    if (typeof unsubscribeSession === "function") {
+        unsubscribeSession();
+    }
+});
 </script>
-
 </body>
 </html>

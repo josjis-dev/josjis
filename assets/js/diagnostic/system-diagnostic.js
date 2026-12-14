@@ -7,8 +7,7 @@
  * ============================================================
  *
  * PURPOSE:
- * Runs read-only health checks across the JosJis Core modules
- * and monitors JavaScript runtime errors.
+ * Runs read-only health checks across the JosJis Core modules.
  *
  * RESPONSIBILITIES:
  * - Inspect RPC connectivity and Polygon network information.
@@ -18,9 +17,8 @@
  * - Read token metadata, total supply, and wallet balances.
  * - Populate and inspect centralized Data Manager cache.
  * - Test Error Manager classification with simulated errors.
- * - Capture global JavaScript runtime errors.
- * - Capture unhandled promise rejections.
- * - Report runtime error source locations.
+ * - Capture global runtime errors and unhandled rejections.
+ * - Import early errors captured by the HTML bootstrap.
  * - Inspect transaction provider readiness without requesting
  *   a signer, signature, approval, or transaction.
  * - Read the configured Uniswap V4 pool through RPC Manager.
@@ -43,11 +41,13 @@
  * - No cache clearing.
  * - No automatic signer initialization.
  * - Provider synchronization only configures an existing provider.
- * - Runtime error history is kept in memory only.
+ * - Runtime error capture does not suppress browser errors.
+ * - No private keys or wallet secrets are collected.
  *
  * NOTE:
  * Each HTML page has its own JavaScript runtime.
- * This monitor captures errors only in the current page.
+ * Provider synchronization performed on another page is not shared
+ * automatically with this diagnostic page.
  *
  * Staking checks remain skipped until the staking contract
  * configuration and read ABI are exposed through Contract Registry.
@@ -100,26 +100,80 @@ import {
 
 
 // ============================================================
-// 3. INITIALIZE GLOBAL ERROR MONITOR
+// 3. GLOBAL RUNTIME ERROR MONITOR
 // ============================================================
 
 /**
- * Installs global runtime error listeners for this page.
+ * Activates global runtime error capture.
  *
- * This captures errors occurring after this module has loaded.
- * It does not prevent the browser's normal error handling.
+ * The monitor is installed after Core modules are loaded.
+ * Early errors are handled separately by the HTML bootstrap.
  */
-const stopGlobalErrorCapture =
+let globalErrorCaptureActive = false;
+
+try {
     Core.Error.captureGlobalErrors({
         preventDefault: false
     });
 
-console.info(
-    "[JosJis] Global runtime error monitoring:",
-    Core.Error.isGlobalErrorCaptureActive()
-        ? "ACTIVE"
-        : "INACTIVE"
-);
+    globalErrorCaptureActive =
+        Core.Error.isGlobalErrorCaptureActive();
+
+} catch (error) {
+    console.error(
+        "[JosJis] Unable to activate global error capture:",
+        error
+    );
+}
+
+/**
+ * Imports errors captured by the HTML bootstrap.
+ *
+ * The HTML bootstrap stores errors before ES modules load.
+ * Each imported record is passed into Error Manager history.
+ *
+ * The buffer is cleared only after the import attempt.
+ *
+ * @returns {number} Number of imported error records.
+ */
+function importEarlyRuntimeErrors() {
+    const buffer = window.__JOSJIS_EARLY_ERRORS__;
+
+    if (!Array.isArray(buffer) || buffer.length === 0) {
+        window.__JOSJIS_EARLY_CAPTURE_HANDED_OFF__ = true;
+        return 0;
+    }
+
+    let importedCount = 0;
+
+    for (const earlyError of buffer) {
+        try {
+            Core.Error.recordRuntimeError({
+                type: earlyError.type || "runtime",
+                name: earlyError.name || "Error",
+                message: earlyError.message || "Unknown early runtime error",
+                source: earlyError.source || {},
+                stack: earlyError.stack || "",
+                origin: earlyError.origin || "early-html-capture",
+                timestamp: earlyError.timestamp || Date.now()
+            });
+
+            importedCount += 1;
+
+        } catch (error) {
+            console.error(
+                "[JosJis] Failed to import an early runtime error:",
+                error
+            );
+        }
+    }
+
+    buffer.length = 0;
+
+    window.__JOSJIS_EARLY_CAPTURE_HANDED_OFF__ = true;
+
+    return importedCount;
+}
 
 
 // ============================================================
@@ -151,6 +205,11 @@ const diagnosticResults = [];
  * Tracks asynchronous provider synchronization requests.
  */
 let providerSyncSequence = 0;
+
+/**
+ * Tracks the number of imported early runtime errors.
+ */
+let earlyRuntimeErrorCount = 0;
 
 
 // ============================================================
@@ -843,27 +902,6 @@ function runErrorDiagnostic() {
             getErrorMessage(error)
         );
     }
-
-    const monitorActive =
-        Core.Error.isGlobalErrorCaptureActive();
-
-    report(
-        section,
-        "Global runtime error monitor",
-        monitorActive ? "PASS" : "FAIL",
-        monitorActive
-            ? "Global JavaScript error and unhandled rejection listeners are active."
-            : "Global runtime error monitoring is inactive."
-    );
-
-    const history = Core.Error.getErrorHistory();
-
-    report(
-        section,
-        "Runtime error history",
-        "PASS",
-        `${history.length} runtime error record(s) currently stored.`
-    );
 }
 
 
@@ -872,7 +910,7 @@ function runErrorDiagnostic() {
 // ============================================================
 
 /**
- * Displays captured runtime errors with source locations.
+ * Reads runtime error history and reports captured errors.
  *
  * @returns {void}
  */
@@ -880,81 +918,76 @@ function runRuntimeErrorDiagnostic() {
     const section = "Runtime Error Monitor";
 
     try {
-        const history = Core.Error.getErrorHistory();
-
-        if (!Array.isArray(history)) {
-            report(
-                section,
-                "Runtime error history",
-                "FAIL",
-                "Error Manager returned an invalid runtime error history."
-            );
-
-            return;
-        }
-
-        if (history.length === 0) {
-            report(
-                section,
-                "Runtime errors",
-                "PASS",
-                "No JavaScript runtime errors or unhandled promise rejections have been captured in this page session."
-            );
-
-            return;
-        }
+        globalErrorCaptureActive =
+            Core.Error.isGlobalErrorCaptureActive();
 
         report(
             section,
-            "Captured runtime errors",
-            "WARNING",
-            `${history.length} runtime error record(s) found. Inspect the entries below.`
+            "Global error capture",
+            globalErrorCaptureActive ? "PASS" : "FAIL",
+            globalErrorCaptureActive
+                ? "Global error and unhandled rejection listeners are active."
+                : "Global error capture is not active."
+        );
+
+        report(
+            section,
+            "Early error capture",
+            earlyRuntimeErrorCount > 0 ? "WARNING" : "PASS",
+            earlyRuntimeErrorCount > 0
+                ? `${earlyRuntimeErrorCount} early error record(s) imported from HTML.`
+                : "No early HTML errors were recorded."
+        );
+
+        const history = Core.Error.getErrorHistory();
+
+        report(
+            section,
+            "Runtime error history",
+            history.length === 0 ? "PASS" : "WARNING",
+            history.length === 0
+                ? "No runtime errors have been captured."
+                : `${history.length} runtime error record(s) captured.`
         );
 
         for (const error of history) {
             const source = error.source || {};
 
-            const file = source.file || "Source file unavailable";
+            const location = source.file
+                ? `${source.file}:${source.line || 0}:${source.column || 0}`
+                : "Source location unavailable";
 
-            const line = source.line || 0;
+            const timestamp = error.timestamp
+                ? new Date(error.timestamp).toLocaleString()
+                : "Unknown";
 
-            const column = source.column || 0;
-
-            const location = line > 0
-                ? `${file}:${line}:${column}`
-                : file;
-
-            const timestamp = new Date(
-                error.timestamp
-            ).toLocaleString();
-
-            const detail = [
-                `Type: ${error.type}`,
-                `Origin: ${error.origin}`,
-                `Name: ${error.name}`,
-                `Message: ${error.message}`,
+            const details = [
+                `Origin: ${error.origin || "unknown"}`,
+                `Message: ${error.message || "Unknown error"}`,
                 `Location: ${location}`,
-                `Time: ${timestamp}`,
-                error.code !== null && error.code !== undefined
-                    ? `Code: ${error.code}`
-                    : "",
-                error.stack
-                    ? `Stack: ${error.stack}`
-                    : ""
-            ].filter(Boolean).join("\n");
+                `Time: ${timestamp}`
+            ];
+
+            if (error.code !== undefined && error.code !== null) {
+                details.push(`Code: ${error.code}`);
+            }
+
+            if (error.stack) {
+                details.push(`Stack: ${error.stack}`);
+            }
 
             report(
                 section,
-                `Runtime Error #${error.id}`,
-                "FAIL",
-                detail
+                `${error.type || "runtime"} · ${error.name || "Error"}`,
+                "WARNING",
+                details.join(" · ")
             );
         }
 
     } catch (error) {
         report(
             section,
-            "Runtime error inspection",
+            "Runtime error history access",
             "FAIL",
             getErrorMessage(error)
         );
@@ -1406,6 +1439,8 @@ function buildReport() {
         counts[result.status] += 1;
     }
 
+    const runtimeHistory = Core.Error.getErrorHistory();
+
     const lines = [
         "JOSJIS SYSTEM DIAGNOSTIC",
         `Generated: ${new Date().toISOString()}`,
@@ -1416,9 +1451,14 @@ function buildReport() {
         `FAIL: ${counts.FAIL}`,
         `SKIPPED: ${counts.SKIPPED}`,
         "",
-        "RUNTIME ERROR MONITOR",
-        `Monitor active: ${Core.Error.isGlobalErrorCaptureActive()}`,
-        `Captured runtime errors: ${Core.Error.getErrorHistory().length}`,
+        "RUNTIME MONITOR",
+        `Global Error Capture: ${
+            Core.Error.isGlobalErrorCaptureActive()
+                ? "ACTIVE"
+                : "INACTIVE"
+        }`,
+        `Early Errors Imported: ${earlyRuntimeErrorCount}`,
+        `Runtime Error History: ${runtimeHistory.length}`,
         "",
         "DETAILS"
     ];
@@ -1471,6 +1511,11 @@ async function runAllDiagnostics() {
 
         runErrorDiagnostic();
 
+        earlyRuntimeErrorCount =
+            importEarlyRuntimeErrors();
+
+        runRuntimeErrorDiagnostic();
+
         await syncInitialTransactionProvider();
 
         runTransactionDiagnostic();
@@ -1479,7 +1524,7 @@ async function runAllDiagnostics() {
 
         runStakingDiagnostic();
 
-        // Inspect captured errors after the diagnostic checks.
+        // Refresh runtime history after all diagnostic operations.
         runRuntimeErrorDiagnostic();
 
         const failed = diagnosticResults.filter(
@@ -1497,6 +1542,9 @@ async function runAllDiagnostics() {
             "FAIL",
             getErrorMessage(error)
         );
+
+        elements.runState.textContent =
+            "Diagnostic completed with an unexpected error.";
 
     } finally {
         elements.runButton.disabled = false;

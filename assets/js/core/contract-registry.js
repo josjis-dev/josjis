@@ -9,12 +9,13 @@
  *
  * PURPOSE:
  * Provides centralized blockchain network, token,
- * liquidity contract, and ABI information.
+ * contract, liquidity, dependency, and ABI information.
  *
  * RESPONSIBILITIES:
  * - Load configuration from the central configuration loader.
  * - Register supported ERC-20 tokens.
- * - Register Uniswap V4 liquidity configuration.
+ * - Register native blockchain currency.
+ * - Register staking and liquidity contracts.
  * - Store smart contract ABI definitions.
  * - Provide contract lookup helpers.
  * - Generate blockchain explorer URLs.
@@ -23,10 +24,7 @@
  * NOTE:
  * This module stores metadata and ABI definitions.
  * It does not execute blockchain transactions.
- *
- * CONFIGURATION SOURCE:
- * config/app-config.json
- * config/config-loader.js
+ * ============================================================
  */
 
 // ============================================================
@@ -38,41 +36,93 @@ import {
     getConfig
 } from "../../../config/config-loader.js";
 
-// Wait until the central configuration is loaded.
 await configReady;
 
-// Retrieve the application configuration.
 const APP_CONFIG = getConfig();
 
 
 // ============================================================
-// 2. NETWORK CONFIGURATION
+// 2. INTERNAL HELPERS
+// ============================================================
+
+function isValidAddress(address) {
+    return (
+        typeof address === "string" &&
+        /^0x[a-fA-F0-9]{40}$/.test(address) &&
+        !/^0x0{40}$/i.test(address)
+    );
+}
+
+function normalizeAddress(address) {
+    if (!isValidAddress(address)) {
+        throw new Error("Invalid blockchain address.");
+    }
+
+    return address.toLowerCase();
+}
+
+function deepFreeze(value) {
+    if (
+        value === null ||
+        typeof value !== "object" ||
+        Object.isFrozen(value)
+    ) {
+        return value;
+    }
+
+    Object.freeze(value);
+
+    for (const item of Object.values(value)) {
+        deepFreeze(item);
+    }
+
+    return value;
+}
+
+
+// ============================================================
+// 3. NETWORK CONFIGURATION
 // ============================================================
 
 const NETWORK_CONFIG = APP_CONFIG.network;
 
-export const NETWORK = Object.freeze({
+export const NETWORK = deepFreeze({
 
     NAME: NETWORK_CONFIG.name,
 
     CHAIN_ID: NETWORK_CONFIG.chainId,
 
+    CHAIN_HEX: NETWORK_CONFIG.chainHex,
+
     SYMBOL: NETWORK_CONFIG.nativeCurrency.symbol,
 
-    EXPLORER: NETWORK_CONFIG.explorer.baseUrl
+    DECIMALS: NETWORK_CONFIG.nativeCurrency.decimals,
+
+    RPC_NETWORK: NETWORK_CONFIG.rpcNetwork,
+
+    EXPLORER: NETWORK_CONFIG.explorer.baseUrl,
+
+    EXPLORER_ADDRESS:
+        NETWORK_CONFIG.explorer.addressUrl,
+
+    EXPLORER_TOKEN:
+        NETWORK_CONFIG.explorer.tokenUrl,
+
+    EXPLORER_TRANSACTION:
+        NETWORK_CONFIG.explorer.transactionUrl
 
 });
 
 
 // ============================================================
-// 3. TOKEN CONTRACT REGISTRY
+// 4. TOKEN CONTRACT REGISTRY
 // ============================================================
 
 const TOKEN_CONFIG = APP_CONFIG.tokens;
 
-export const CONTRACTS = Object.freeze({
+export const CONTRACTS = deepFreeze({
 
-    JJS: Object.freeze({
+    JJS: {
 
         name: TOKEN_CONFIG.JJS.name,
 
@@ -86,9 +136,9 @@ export const CONTRACTS = Object.freeze({
 
         description: "Official JosJis Token"
 
-    }),
+    },
 
-    USDT0: Object.freeze({
+    USDT0: {
 
         name: TOKEN_CONFIG.USDT0.name,
 
@@ -102,41 +152,97 @@ export const CONTRACTS = Object.freeze({
 
         description: "USDT on Polygon"
 
-    })
+    }
 
 });
 
 
 // ============================================================
-// 4. LIQUIDITY CONFIGURATION
+// 5. SMART CONTRACT REGISTRY
+// ============================================================
+
+const CONTRACT_CONFIG = APP_CONFIG.contracts;
+
+export const SMART_CONTRACTS = deepFreeze({
+
+    JJS_TOKEN: {
+        address: CONTRACT_CONFIG.JJS_TOKEN,
+        type: "ERC20",
+        network: NETWORK.NAME
+    },
+
+    JJS_STAKING: {
+        address: CONTRACT_CONFIG.JJS_STAKING,
+        type: "STAKING",
+        network: NETWORK.NAME
+    },
+
+    JJS_LOCKER: {
+        address: CONTRACT_CONFIG.JJS_LOCKER,
+        type: "LIQUIDITY_LOCKER",
+        network: NETWORK.NAME
+    },
+
+    JJS_LIQUIDITY: {
+        address: CONTRACT_CONFIG.JJS_LIQUIDITY,
+        type: "LIQUIDITY",
+        network: NETWORK.NAME
+    }
+
+});
+
+
+// ============================================================
+// 6. STAKING CONFIGURATION
+// ============================================================
+
+const STAKING_CONFIG = APP_CONFIG.staking;
+
+export const STAKING = deepFreeze({
+
+    CONTRACT_ADDRESS: STAKING_CONFIG.contractAddress,
+
+    DEPLOYMENT_BLOCK: STAKING_CONFIG.deploymentBlock,
+
+    AUTO_REFRESH: STAKING_CONFIG.autoRefresh,
+
+    LOG_CHUNK_SIZE: STAKING_CONFIG.logChunkSize,
+
+    EVENT_SCAN_OVERLAP: STAKING_CONFIG.eventScanOverlap,
+
+    EVENT_SCAN_CONCURRENCY: STAKING_CONFIG.eventScanConcurrency,
+
+    POSITION_BATCH_SIZE: STAKING_CONFIG.positionBatchSize,
+
+    CACHE_DURATION: STAKING_CONFIG.cacheDuration,
+
+    TRANSACTION: {
+        CONFIRMATIONS: STAKING_CONFIG.transaction.confirmations,
+        TIMEOUT: STAKING_CONFIG.transaction.timeout
+    }
+
+});
+
+
+// ============================================================
+// 7. LIQUIDITY CONFIGURATION
 // ============================================================
 
 const LIQUIDITY_CONFIG = APP_CONFIG.liquidity;
 
-/**
- * Centralized Uniswap V4 pool configuration.
- *
- * Addresses and pool parameters are loaded from app-config.json.
- * The pool key retains the original currency ordering.
- */
-export const LIQUIDITY = Object.freeze({
+export const LIQUIDITY = deepFreeze({
 
-    NETWORK_CHAIN_ID:
-        LIQUIDITY_CONFIG.chainId,
+    NETWORK_CHAIN_ID: LIQUIDITY_CONFIG.chainId,
 
-    POOL_MANAGER:
-        LIQUIDITY_CONFIG.poolManager,
+    POOL_MANAGER: LIQUIDITY_CONFIG.poolManager,
 
-    RESERVES_LENS:
-        LIQUIDITY_CONFIG.reservesLens,
+    RESERVES_LENS: LIQUIDITY_CONFIG.reservesLens,
 
-    EXPECTED_POOL_ID:
-        LIQUIDITY_CONFIG.expectedPoolId,
+    EXPECTED_POOL_ID: LIQUIDITY_CONFIG.expectedPoolId,
 
-    REFRESH_INTERVAL:
-        LIQUIDITY_CONFIG.refreshInterval,
+    REFRESH_INTERVAL: LIQUIDITY_CONFIG.refreshInterval,
 
-    POOL_KEY: Object.freeze({
+    POOL_KEY: {
 
         currency0: LIQUIDITY_CONFIG.poolKey.currency0,
 
@@ -148,42 +254,113 @@ export const LIQUIDITY = Object.freeze({
 
         hooks: LIQUIDITY_CONFIG.poolKey.hooks
 
-    })
+    }
 
 });
 
 
 // ============================================================
-// 5. NATIVE TOKEN CONFIGURATION
+// 8. NATIVE TOKEN CONFIGURATION
 // ============================================================
 
 const NATIVE_TOKEN_CONFIG = TOKEN_CONFIG.POL;
 
-export const NATIVE_TOKEN = Object.freeze({
+export const NATIVE_TOKEN = deepFreeze({
 
     name: NATIVE_TOKEN_CONFIG.name,
 
-    symbol: NETWORK.SYMBOL,
+    symbol: NATIVE_TOKEN_CONFIG.symbol,
 
     decimals: NATIVE_TOKEN_CONFIG.decimals,
 
-    type: NATIVE_TOKEN_CONFIG.standard
+    type: NATIVE_TOKEN_CONFIG.standard,
+
+    address: NATIVE_TOKEN_CONFIG.address
 
 });
 
 
 // ============================================================
-// 6. SMART CONTRACT ABI REGISTRY
+// 9. DEPENDENCY CONFIGURATION
 // ============================================================
 
-/**
- * ABI definitions remain in JavaScript.
- *
- * ABI data is intentionally not stored in app-config.json.
- */
-export const ABIS = Object.freeze({
+export const DEPENDENCIES = deepFreeze({
 
-    ERC20: Object.freeze([
+    ETHERS: APP_CONFIG.dependencies.ethers,
+
+    REOWN_APPKIT: APP_CONFIG.dependencies.reownAppKit,
+
+    REOWN_ETHERS_ADAPTER:
+        APP_CONFIG.dependencies.reownEthersAdapter
+
+});
+
+
+// ============================================================
+// 10. APPKIT CONFIGURATION
+// ============================================================
+
+export const APPKIT_CONFIG = deepFreeze({
+
+    PROJECT_ID: APP_CONFIG.appKit.projectId,
+
+    NETWORK: APP_CONFIG.appKit.network,
+
+    ENABLE_RECONNECT: APP_CONFIG.appKit.enableReconnect,
+
+    ENABLE_ANALYTICS: APP_CONFIG.appKit.enableAnalytics,
+
+    METADATA: APP_CONFIG.appKit.metadata
+
+});
+
+
+// ============================================================
+// 11. RPC CONFIGURATION
+// ============================================================
+
+export const RPC_CONFIG = deepFreeze({
+
+    TIMEOUT: APP_CONFIG.rpc.timeout,
+
+    RETRY_ATTEMPTS: APP_CONFIG.rpc.retryAttempts,
+
+    RETRY_DELAY: APP_CONFIG.rpc.retryDelay,
+
+    HEALTH_CHECK_INTERVAL:
+        APP_CONFIG.rpc.healthCheckInterval,
+
+    FAILURE_THRESHOLD:
+        APP_CONFIG.rpc.failureThreshold,
+
+    COOLDOWN_PERIOD:
+        APP_CONFIG.rpc.cooldownPeriod,
+
+    ENDPOINTS: APP_CONFIG.rpc.endpoints
+
+});
+
+
+// ============================================================
+// 12. DONATION CONFIGURATION
+// ============================================================
+
+export const DONATION_CONFIG = deepFreeze({
+
+    WALLET_ADDRESS: APP_CONFIG.donations.walletAddress,
+
+    SUPPORTED_TOKENS: APP_CONFIG.donations.supportedTokens
+
+});
+
+
+// ============================================================
+// 13. SMART CONTRACT ABI REGISTRY
+// ============================================================
+
+export const ABIS = deepFreeze({
+
+    ERC20: [
 
         "function name() view returns (string)",
 
@@ -203,34 +380,29 @@ export const ABIS = Object.freeze({
 
         "function transferFrom(address from, address to, uint256 amount) returns (bool)"
 
-    ]),
+    ],
 
-    UNISWAP_V4_RESERVES_LENS: Object.freeze([
+    UNISWAP_V4_RESERVES_LENS: [
 
         "function getPoolTVL(address poolManager, (address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key) view returns ((uint256 coreAmount0,uint256 coreAmount1,uint256 hookReserves0,uint256 hookReserves1,uint256 hookEffective0,uint256 hookEffective1,uint160 sqrtPriceX96,int24 tick,uint128 activeLiquidity,uint256 blockNumber,address statsProvider,uint16 hookPermissions,bool hasCustomAccounting,uint8 statsStatus))"
 
-    ])
+    ]
 
 });
 
 
 // ============================================================
-// 7. GET CONTRACT INFORMATION
+// 14. GET CONTRACT INFORMATION
 // ============================================================
 
-/**
- * Retrieve registered contract information by name.
- */
 export function getContract(name) {
 
     const contract = CONTRACTS[name];
 
     if (!contract) {
-
         throw new Error(
             `Contract ${name} is not registered.`
         );
-
     }
 
     return contract;
@@ -239,12 +411,9 @@ export function getContract(name) {
 
 
 // ============================================================
-// 8. GET CONTRACT ADDRESS
+// 15. GET CONTRACT ADDRESS
 // ============================================================
 
-/**
- * Retrieve the address of a registered contract.
- */
 export function getContractAddress(name) {
 
     return getContract(name).address;
@@ -253,12 +422,9 @@ export function getContractAddress(name) {
 
 
 // ============================================================
-// 9. GET TOKEN DECIMALS
+// 16. GET TOKEN DECIMALS
 // ============================================================
 
-/**
- * Retrieve token decimal precision.
- */
 export function getTokenDecimals(name) {
 
     return getContract(name).decimals;
@@ -267,12 +433,9 @@ export function getTokenDecimals(name) {
 
 
 // ============================================================
-// 10. GET TOKEN SYMBOL
+// 17. GET TOKEN SYMBOL
 // ============================================================
 
-/**
- * Retrieve the registered token symbol.
- */
 export function getTokenSymbol(name) {
 
     return getContract(name).symbol;
@@ -281,12 +444,9 @@ export function getTokenSymbol(name) {
 
 
 // ============================================================
-// 11. GET TOKEN INFORMATION
+// 18. GET TOKEN INFORMATION
 // ============================================================
 
-/**
- * Retrieve complete token information.
- */
 export function getTokenInfo(name) {
 
     return getContract(name);
@@ -295,12 +455,9 @@ export function getTokenInfo(name) {
 
 
 // ============================================================
-// 12. GET ALL REGISTERED CONTRACTS
+// 19. GET ALL REGISTERED CONTRACTS
 // ============================================================
 
-/**
- * Return all registered ERC-20 contracts.
- */
 export function getAllContracts() {
 
     return Object.entries(CONTRACTS).map(
@@ -317,56 +474,118 @@ export function getAllContracts() {
 
 
 // ============================================================
-// 13. GENERATE BLOCKCHAIN EXPLORER URL
+// 20. GET SMART CONTRACT INFORMATION
 // ============================================================
 
-/**
- * Generate a Polygonscan address URL.
- */
-export function getExplorerAddress(name) {
+export function getSmartContract(name) {
 
-    const contract = getContract(name);
+    const contract = SMART_CONTRACTS[name];
 
-    return `${NETWORK.EXPLORER}/address/${contract.address}`;
+    if (!contract) {
+        throw new Error(
+            `Smart contract ${name} is not registered.`
+        );
+    }
+
+    return contract;
 
 }
 
 
 // ============================================================
-// 14. VALIDATE REGISTERED CONTRACT ADDRESS
+// 21. GENERATE EXPLORER URLS
 // ============================================================
 
-/**
- * Check whether an address belongs to a registered contract.
- */
+export function getExplorerAddress(name) {
+
+    const contract = getContract(name);
+
+    return `${NETWORK.EXPLORER_ADDRESS}${contract.address}`;
+
+}
+
+export function getExplorerTransaction(hash) {
+
+    if (
+        typeof hash !== "string" ||
+        !/^0x[a-fA-F0-9]{64}$/.test(hash)
+    ) {
+        throw new Error("Invalid transaction hash.");
+    }
+
+    return `${NETWORK.EXPLORER_TRANSACTION}${hash}`;
+
+}
+
+export function getExplorerToken(name) {
+
+    const contract = getContract(name);
+
+    return `${NETWORK.EXPLORER_TOKEN}${contract.address}`;
+
+}
+
+
+// ============================================================
+// 22. VALIDATE REGISTERED CONTRACT ADDRESS
+// ============================================================
+
 export function isRegisteredContract(address) {
 
-    if (!address) return false;
+    if (!isValidAddress(address)) {
+        return false;
+    }
 
-    return Object.values(CONTRACTS).some(
+    const normalized = normalizeAddress(address);
 
-        contract =>
-            contract.address.toLowerCase() ===
-            address.toLowerCase()
-
+    return Object.values(SMART_CONTRACTS).some(
+        (contract) =>
+            contract.address !== null &&
+            normalizeAddress(contract.address) === normalized
+    ) || Object.values(CONTRACTS).some(
+        (contract) =>
+            normalizeAddress(contract.address) === normalized
     );
 
 }
 
 
 // ============================================================
-// 15. DEFAULT REGISTRY EXPORT
+// 23. GET CONFIGURATION VERSION
 // ============================================================
 
-export default {
+export function getRegistryConfigVersion() {
+
+    return APP_CONFIG.configVersion;
+
+}
+
+
+// ============================================================
+// 24. DEFAULT REGISTRY EXPORT
+// ============================================================
+
+export default deepFreeze({
 
     NETWORK,
 
     CONTRACTS,
 
+    SMART_CONTRACTS,
+
+    STAKING,
+
     LIQUIDITY,
 
     NATIVE_TOKEN,
+
+    DEPENDENCIES,
+
+    APPKIT_CONFIG,
+
+    RPC_CONFIG,
+
+    DONATION_CONFIG,
 
     ABIS,
 
@@ -382,8 +601,16 @@ export default {
 
     getAllContracts,
 
+    getSmartContract,
+
     getExplorerAddress,
 
-    isRegisteredContract
+    getExplorerTransaction,
 
-};
+    getExplorerToken,
+
+    isRegisteredContract,
+
+    getRegistryConfigVersion
+
+});

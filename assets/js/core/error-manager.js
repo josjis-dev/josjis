@@ -12,7 +12,7 @@
  *
  * RESPONSIBILITIES:
  * - Define standardized application error categories.
- * - Extract information from different error objects.
+ * - Extract information from nested error objects.
  * - Classify blockchain and application errors.
  * - Provide user-friendly error messages.
  * - Normalize errors into a consistent structure.
@@ -53,317 +53,7 @@ export const ERROR_TYPES = Object.freeze({
 });
 
 // ============================================================
-// 2. ERROR MESSAGE EXTRACTION
-// ============================================================
-
-/**
- * Extracts available messages from nested error objects.
- *
- * @param {Error|Object|null} error - Original error.
- * @returns {string} Combined lowercase error message.
- */
-function getErrorMessage(error) {
-
-    if (!error) {
-        return "";
-    }
-
-    const messages = [
-
-        error.message,
-
-        error.shortMessage,
-
-        error.reason,
-
-        error.info?.error?.message,
-
-        error.info?.payload?.method,
-
-        error.error?.message,
-
-        error.data?.message,
-
-        error.data?.reason,
-
-        error.cause?.message
-
-    ];
-
-    return messages
-        .filter(value =>
-            typeof value === "string" &&
-            value.trim().length > 0
-        )
-        .join(" ")
-        .toLowerCase();
-
-}
-
-// ============================================================
-// 3. ERROR CODE EXTRACTION
-// ============================================================
-
-/**
- * Extracts the most relevant error code.
- *
- * @param {Error|Object|null} error - Original error.
- * @returns {string|number|null} Error code.
- */
-function getErrorCode(error) {
-
-    if (!error) {
-        return null;
-    }
-
-    return (
-        error.code ??
-        error.info?.error?.code ??
-        error.error?.code ??
-        error.cause?.code ??
-        null
-    );
-
-}
-
-// ============================================================
-// 4. CLASSIFY ERROR CATEGORY
-// ============================================================
-
-/**
- * Identifies the category of an encountered error.
- *
- * Classification order:
- * 1. Existing application error type.
- * 2. User rejection.
- * 3. Insufficient funds.
- * 4. Network errors.
- * 5. RPC errors.
- * 6. Wallet errors.
- * 7. Contract errors.
- * 8. Transaction errors.
- * 9. Unknown errors.
- *
- * @param {Error|Object|null} error - Original error.
- * @returns {string} Standardized error category.
- */
-export function classifyError(error) {
-
-    if (!error) {
-        return ERROR_TYPES.UNKNOWN;
-    }
-
-    const message = getErrorMessage(error);
-
-    const code = getErrorCode(error);
-
-    // --------------------------------------------------------
-    // APPLICATION ERROR TYPE
-    // --------------------------------------------------------
-
-    if (
-        error.errorType &&
-        Object.values(ERROR_TYPES).includes(error.errorType)
-    ) {
-
-        return error.errorType;
-
-    }
-
-    // --------------------------------------------------------
-    // USER REJECTION
-    // --------------------------------------------------------
-
-    if (
-
-        code === 4001 ||
-
-        code === "4001" ||
-
-        code === "ACTION_REJECTED" ||
-
-        code === "USER_REJECTED" ||
-
-        message.includes("user rejected") ||
-
-        message.includes("user denied") ||
-
-        message.includes("user cancelled") ||
-
-        message.includes("user canceled") ||
-
-        message.includes("action rejected")
-
-    ) {
-
-        return ERROR_TYPES.USER_REJECTED;
-
-    }
-
-    // --------------------------------------------------------
-    // INSUFFICIENT FUNDS
-    // --------------------------------------------------------
-
-    if (
-
-        code === "INSUFFICIENT_FUNDS" ||
-
-        message.includes("insufficient funds") ||
-
-        message.includes("insufficient balance") ||
-
-        message.includes("not enough funds")
-
-    ) {
-
-        return ERROR_TYPES.INSUFFICIENT_FUNDS;
-
-    }
-
-    // --------------------------------------------------------
-    // NETWORK ERRORS
-    // --------------------------------------------------------
-
-    if (
-
-        message.includes("wrong network") ||
-
-        message.includes("unsupported network") ||
-
-        message.includes("chain mismatch") ||
-
-        message.includes("chain id mismatch") ||
-
-        message.includes("incorrect chain") ||
-
-        message.includes("network changed") ||
-
-        message.includes("unknown chain")
-
-    ) {
-
-        return ERROR_TYPES.NETWORK;
-
-    }
-
-    // --------------------------------------------------------
-    // RPC ERRORS
-    // --------------------------------------------------------
-
-    if (
-
-        message.includes("rpc error") ||
-
-        message.includes("timeout") ||
-
-        message.includes("timed out") ||
-
-        message.includes("failed to fetch") ||
-
-        message.includes("could not detect network") ||
-
-        message.includes("network error") ||
-
-        message.includes("connection refused") ||
-
-        message.includes("connection reset") ||
-
-        message.includes("server response")
-
-    ) {
-
-        return ERROR_TYPES.RPC;
-
-    }
-
-    // --------------------------------------------------------
-    // WALLET ERRORS
-    // --------------------------------------------------------
-
-    if (
-
-        code === "ACTION_REQUIRED" ||
-
-        code === "UNAUTHORIZED" ||
-
-        code === "UNSUPPORTED_OPERATION" ||
-
-        message.includes("wallet") ||
-
-        message.includes("provider") ||
-
-        message.includes("not connected") ||
-
-        message.includes("account not found") ||
-
-        message.includes("no accounts") ||
-
-        message.includes("disconnected")
-
-    ) {
-
-        return ERROR_TYPES.WALLET;
-
-    }
-
-    // --------------------------------------------------------
-    // CONTRACT ERRORS
-    // --------------------------------------------------------
-
-    if (
-
-        message.includes("execution reverted") ||
-
-        message.includes("call exception") ||
-
-        message.includes("revert") ||
-
-        message.includes("contract call") ||
-
-        message.includes("missing revert data") ||
-
-        message.includes("bad data")
-
-    ) {
-
-        return ERROR_TYPES.CONTRACT;
-
-    }
-
-    // --------------------------------------------------------
-    // TRANSACTION ERRORS
-    // --------------------------------------------------------
-
-    if (
-
-        message.includes("transaction") ||
-
-        message.includes("gas") ||
-
-        message.includes("nonce") ||
-
-        message.includes("replacement fee") ||
-
-        message.includes("underpriced") ||
-
-        message.includes("already known") ||
-
-        message.includes("transaction failed") ||
-
-        message.includes("receipt status")
-
-    ) {
-
-        return ERROR_TYPES.TRANSACTION;
-
-    }
-
-    return ERROR_TYPES.UNKNOWN;
-
-}
-
-// ============================================================
-// 5. USER-FRIENDLY ERROR MESSAGES
+// 2. ERROR MESSAGE DEFINITIONS
 // ============================================================
 
 const ERROR_MESSAGES = Object.freeze({
@@ -395,24 +85,404 @@ const ERROR_MESSAGES = Object.freeze({
 });
 
 // ============================================================
+// 3. NESTED ERROR EXTRACTION
+// ============================================================
+
+/**
+ * Safely retrieves nested error properties.
+ *
+ * @param {object} source - Source error object.
+ * @param {string[]} paths - Property paths.
+ * @returns {*} First available value.
+ */
+function getNestedValue(source, paths) {
+
+    if (!source || typeof source !== "object") {
+        return null;
+    }
+
+    for (const path of paths) {
+
+        const value = path.split(".").reduce(
+            (current, key) => current?.[key],
+            source
+        );
+
+        if (
+            value !== undefined &&
+            value !== null &&
+            value !== ""
+        ) {
+            return value;
+        }
+
+    }
+
+    return null;
+
+}
+
+/**
+ * Extracts available messages from nested error objects.
+ *
+ * @param {Error|Object|null} error - Original error.
+ * @returns {string} Combined lowercase error message.
+ */
+function getErrorMessage(error) {
+
+    if (!error || typeof error !== "object") {
+        return typeof error === "string"
+            ? error.toLowerCase()
+            : "";
+    }
+
+    const paths = [
+
+        "message",
+
+        "shortMessage",
+
+        "reason",
+
+        "info.error.message",
+
+        "info.payload.method",
+
+        "error.message",
+
+        "error.reason",
+
+        "data.message",
+
+        "data.reason",
+
+        "cause.message",
+
+        "cause.reason"
+
+    ];
+
+    const messages = paths
+        .map(path => getNestedValue(error, [path]))
+        .filter(value => typeof value === "string")
+        .map(value => value.trim())
+        .filter(Boolean);
+
+    return messages.join(" ").toLowerCase();
+
+}
+
+/**
+ * Extracts the most relevant error code.
+ *
+ * @param {Error|Object|null} error - Original error.
+ * @returns {string|number|null} Error code.
+ */
+function getErrorCode(error) {
+
+    return getNestedValue(error, [
+
+        "code",
+
+        "info.error.code",
+
+        "error.code",
+
+        "data.code",
+
+        "cause.code"
+
+    ]);
+
+}
+
+/**
+ * Extracts the most useful original error message.
+ *
+ * @param {Error|Object|null} error - Original error.
+ * @returns {string} Original message.
+ */
+function getOriginalMessage(error) {
+
+    if (typeof error === "string") {
+        return error;
+    }
+
+    const message = getNestedValue(error, [
+
+        "shortMessage",
+
+        "message",
+
+        "reason",
+
+        "info.error.message",
+
+        "error.message",
+
+        "data.message",
+
+        "cause.message"
+
+    ]);
+
+    return message !== null
+        ? String(message)
+        : "Unknown error";
+
+}
+
+// ============================================================
+// 4. ERROR CODE MATCHING
+// ============================================================
+
+/**
+ * Checks whether an error code matches a known value.
+ *
+ * @param {*} code - Extracted error code.
+ * @param {string[]} expectedCodes - Expected codes.
+ * @returns {boolean} Match status.
+ */
+function matchesCode(code, expectedCodes) {
+
+    if (code === null || code === undefined) {
+        return false;
+    }
+
+    return expectedCodes.includes(
+        String(code).toUpperCase()
+    );
+
+}
+
+// ============================================================
+// 5. CLASSIFY ERROR CATEGORY
+// ============================================================
+
+/**
+ * Identifies the category of an encountered error.
+ *
+ * @param {Error|Object|string|null} error - Original error.
+ * @returns {string} Standardized error category.
+ */
+export function classifyError(error) {
+
+    if (!error) {
+        return ERROR_TYPES.UNKNOWN;
+    }
+
+    if (typeof error !== "object") {
+        error = {
+            message: String(error)
+        };
+    }
+
+    const message = getErrorMessage(error);
+
+    const code = getErrorCode(error);
+
+    // --------------------------------------------------------
+    // APPLICATION ERROR TYPE
+    // --------------------------------------------------------
+
+    if (
+        error.errorType &&
+        Object.values(ERROR_TYPES).includes(error.errorType)
+    ) {
+        return error.errorType;
+    }
+
+    // --------------------------------------------------------
+    // USER REJECTION
+    // --------------------------------------------------------
+
+    if (
+
+        matchesCode(code, [
+            "4001",
+            "ACTION_REJECTED",
+            "USER_REJECTED"
+        ]) ||
+
+        message.includes("user rejected") ||
+
+        message.includes("user denied") ||
+
+        message.includes("user cancelled") ||
+
+        message.includes("user canceled") ||
+
+        message.includes("action rejected")
+
+    ) {
+        return ERROR_TYPES.USER_REJECTED;
+    }
+
+    // --------------------------------------------------------
+    // INSUFFICIENT FUNDS
+    // --------------------------------------------------------
+
+    if (
+
+        matchesCode(code, [
+            "INSUFFICIENT_FUNDS"
+        ]) ||
+
+        message.includes("insufficient funds") ||
+
+        message.includes("insufficient balance") ||
+
+        message.includes("not enough funds")
+
+    ) {
+        return ERROR_TYPES.INSUFFICIENT_FUNDS;
+    }
+
+    // --------------------------------------------------------
+    // NETWORK ERRORS
+    // --------------------------------------------------------
+
+    if (
+
+        message.includes("wrong network") ||
+
+        message.includes("unsupported network") ||
+
+        message.includes("chain mismatch") ||
+
+        message.includes("chain id mismatch") ||
+
+        message.includes("incorrect chain") ||
+
+        message.includes("network changed") ||
+
+        message.includes("unknown chain")
+
+    ) {
+        return ERROR_TYPES.NETWORK;
+    }
+
+    // --------------------------------------------------------
+    // RPC ERRORS
+    // --------------------------------------------------------
+
+    if (
+
+        message.includes("rpc error") ||
+
+        message.includes("timeout") ||
+
+        message.includes("timed out") ||
+
+        message.includes("failed to fetch") ||
+
+        message.includes("could not detect network") ||
+
+        message.includes("connection refused") ||
+
+        message.includes("connection reset") ||
+
+        message.includes("server response") ||
+
+        message.includes("missing response")
+
+    ) {
+        return ERROR_TYPES.RPC;
+    }
+
+    // --------------------------------------------------------
+    // WALLET ERRORS
+    // --------------------------------------------------------
+
+    if (
+
+        matchesCode(code, [
+            "ACTION_REQUIRED",
+            "UNAUTHORIZED",
+            "UNSUPPORTED_OPERATION",
+            "4900",
+            "4901"
+        ]) ||
+
+        message.includes("wallet") ||
+
+        message.includes("provider") ||
+
+        message.includes("not connected") ||
+
+        message.includes("account not found") ||
+
+        message.includes("no accounts") ||
+
+        message.includes("disconnected")
+
+    ) {
+        return ERROR_TYPES.WALLET;
+    }
+
+    // --------------------------------------------------------
+    // CONTRACT ERRORS
+    // --------------------------------------------------------
+
+    if (
+
+        message.includes("execution reverted") ||
+
+        message.includes("call exception") ||
+
+        message.includes("revert") ||
+
+        message.includes("contract call") ||
+
+        message.includes("missing revert data") ||
+
+        message.includes("bad data")
+
+    ) {
+        return ERROR_TYPES.CONTRACT;
+    }
+
+    // --------------------------------------------------------
+    // TRANSACTION ERRORS
+    // --------------------------------------------------------
+
+    if (
+
+        message.includes("transaction") ||
+
+        message.includes("gas") ||
+
+        message.includes("nonce") ||
+
+        message.includes("replacement fee") ||
+
+        message.includes("underpriced") ||
+
+        message.includes("already known") ||
+
+        message.includes("receipt status")
+
+    ) {
+        return ERROR_TYPES.TRANSACTION;
+    }
+
+    return ERROR_TYPES.UNKNOWN;
+
+}
+
+// ============================================================
 // 6. NORMALIZE ERROR OBJECT
 // ============================================================
 
 /**
  * Converts an original error into a standardized structure.
  *
- * @param {Error|Object|null} error - Original error.
+ * @param {Error|Object|string|null} error - Original error.
  * @returns {Object} Normalized error information.
  */
 export function normalizeError(error) {
 
     const type = classifyError(error);
-
-    const originalMessage =
-        error?.shortMessage ||
-        error?.message ||
-        error?.reason ||
-        "Unknown error";
 
     return {
 
@@ -420,7 +490,7 @@ export function normalizeError(error) {
 
         message: ERROR_MESSAGES[type],
 
-        originalMessage: String(originalMessage),
+        originalMessage: getOriginalMessage(error),
 
         code: getErrorCode(error),
 
@@ -437,7 +507,7 @@ export function normalizeError(error) {
 /**
  * Returns a user-friendly error message.
  *
- * @param {Error|Object|null} error - Original error.
+ * @param {Error|Object|string|null} error - Original error.
  * @returns {string} User-friendly message.
  */
 export function getFriendlyMessage(error) {
@@ -453,11 +523,14 @@ export function getFriendlyMessage(error) {
 /**
  * Logs normalized error information.
  *
- * @param {Error|Object|null} error - Original error.
+ * @param {Error|Object|string|null} error - Original error.
  * @param {string} context - Module or operation identifier.
  * @returns {Object} Normalized error.
  */
-export function logError(error, context = "JosJis") {
+export function logError(
+    error,
+    context = "JosJis"
+) {
 
     const normalized = normalizeError(error);
 
@@ -486,13 +559,19 @@ export function logError(error, context = "JosJis") {
 /**
  * Central application error handler.
  *
- * @param {Error|Object|null} error - Original error.
+ * @param {Error|Object|string|null} error - Original error.
  * @param {string} context - Module or operation identifier.
  * @returns {Object} Normalized error.
  */
-export function handleError(error, context = "JosJis") {
+export function handleError(
+    error,
+    context = "JosJis"
+) {
 
-    return logError(error, context);
+    return logError(
+        error,
+        context
+    );
 
 }
 
@@ -512,11 +591,14 @@ export function createAppError(
     type = ERROR_TYPES.UNKNOWN
 ) {
 
-    const validType = Object.values(ERROR_TYPES).includes(type)
-        ? type
-        : ERROR_TYPES.UNKNOWN;
+    const validType =
+        Object.values(ERROR_TYPES).includes(type)
+            ? type
+            : ERROR_TYPES.UNKNOWN;
 
-    const error = new Error(message);
+    const error = new Error(
+        String(message || "Unknown application error.")
+    );
 
     error.name = "JosJisAppError";
 
@@ -533,12 +615,14 @@ export function createAppError(
 /**
  * Checks whether an error represents user rejection.
  *
- * @param {Error|Object|null} error - Original error.
+ * @param {Error|Object|string|null} error - Original error.
  * @returns {boolean} Rejection status.
  */
 export function isUserRejected(error) {
 
-    return classifyError(error) === ERROR_TYPES.USER_REJECTED;
+    return (
+        classifyError(error) === ERROR_TYPES.USER_REJECTED
+    );
 
 }
 
@@ -549,12 +633,14 @@ export function isUserRejected(error) {
 /**
  * Checks whether an error belongs to the RPC category.
  *
- * @param {Error|Object|null} error - Original error.
+ * @param {Error|Object|string|null} error - Original error.
  * @returns {boolean} RPC error status.
  */
 export function isRPCError(error) {
 
-    return classifyError(error) === ERROR_TYPES.RPC;
+    return (
+        classifyError(error) === ERROR_TYPES.RPC
+    );
 
 }
 
@@ -565,12 +651,7 @@ export function isRPCError(error) {
 /**
  * Checks transaction-related error categories.
  *
- * Includes:
- * - TRANSACTION_ERROR
- * - INSUFFICIENT_FUNDS
- * - USER_REJECTED
- *
- * @param {Error|Object|null} error - Original error.
+ * @param {Error|Object|string|null} error - Original error.
  * @returns {boolean} Transaction error status.
  */
 export function isTransactionError(error) {

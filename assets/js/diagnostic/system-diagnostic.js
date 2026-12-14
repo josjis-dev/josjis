@@ -7,7 +7,8 @@
  * ============================================================
  *
  * PURPOSE:
- * Runs read-only health checks across the JosJis Core modules.
+ * Runs read-only health checks across the JosJis Core modules
+ * and monitors JavaScript runtime errors.
  *
  * RESPONSIBILITIES:
  * - Inspect RPC connectivity and Polygon network information.
@@ -17,6 +18,9 @@
  * - Read token metadata, total supply, and wallet balances.
  * - Populate and inspect centralized Data Manager cache.
  * - Test Error Manager classification with simulated errors.
+ * - Capture global JavaScript runtime errors.
+ * - Capture unhandled promise rejections.
+ * - Report runtime error source locations.
  * - Inspect transaction provider readiness without requesting
  *   a signer, signature, approval, or transaction.
  * - Read the configured Uniswap V4 pool through RPC Manager.
@@ -30,7 +34,7 @@
  * - Contract Registry: Centralized network and contract settings.
  * - Token Manager: Blockchain token reads.
  * - Data Manager: Centralized application data and cache.
- * - Error Manager: Error classification and normalization.
+ * - Error Manager: Error classification and runtime monitoring.
  *
  * SECURITY:
  * - No wallet connection request.
@@ -39,11 +43,11 @@
  * - No cache clearing.
  * - No automatic signer initialization.
  * - Provider synchronization only configures an existing provider.
+ * - Runtime error history is kept in memory only.
  *
  * NOTE:
  * Each HTML page has its own JavaScript runtime.
- * Provider synchronization performed on My Assets is not shared
- * automatically with this diagnostic page.
+ * This monitor captures errors only in the current page.
  *
  * Staking checks remain skipped until the staking contract
  * configuration and read ABI are exposed through Contract Registry.
@@ -96,7 +100,30 @@ import {
 
 
 // ============================================================
-// 3. DOM REFERENCES AND STATE
+// 3. INITIALIZE GLOBAL ERROR MONITOR
+// ============================================================
+
+/**
+ * Installs global runtime error listeners for this page.
+ *
+ * This captures errors occurring after this module has loaded.
+ * It does not prevent the browser's normal error handling.
+ */
+const stopGlobalErrorCapture =
+    Core.Error.captureGlobalErrors({
+        preventDefault: false
+    });
+
+console.info(
+    "[JosJis] Global runtime error monitoring:",
+    Core.Error.isGlobalErrorCaptureActive()
+        ? "ACTIVE"
+        : "INACTIVE"
+);
+
+
+// ============================================================
+// 4. DOM REFERENCES AND STATE
 // ============================================================
 
 /**
@@ -127,7 +154,7 @@ let providerSyncSequence = 0;
 
 
 // ============================================================
-// 4. GENERAL HELPERS
+// 5. GENERAL HELPERS
 // ============================================================
 
 /**
@@ -283,7 +310,7 @@ function report(section, name, status, detail) {
 
 
 // ============================================================
-// 5. RPC MANAGER DIAGNOSTIC
+// 6. RPC MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -363,7 +390,7 @@ async function runRpcDiagnostic() {
 
 
 // ============================================================
-// 6. CONTRACT REGISTRY DIAGNOSTIC
+// 7. CONTRACT REGISTRY DIAGNOSTIC
 // ============================================================
 
 /**
@@ -456,7 +483,7 @@ function runRegistryDiagnostic() {
 
 
 // ============================================================
-// 7. WALLET MANAGER DIAGNOSTIC
+// 8. WALLET MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -530,7 +557,7 @@ function runWalletDiagnostic() {
 
 
 // ============================================================
-// 8. TOKEN MANAGER DIAGNOSTIC
+// 9. TOKEN MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -633,7 +660,7 @@ async function runTokenDiagnostic() {
 
 
 // ============================================================
-// 9. DATA MANAGER DIAGNOSTIC
+// 10. DATA MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -728,7 +755,7 @@ function runDataDiagnostic() {
 
 
 // ============================================================
-// 10. ERROR MANAGER DIAGNOSTIC
+// 11. ERROR MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -816,11 +843,127 @@ function runErrorDiagnostic() {
             getErrorMessage(error)
         );
     }
+
+    const monitorActive =
+        Core.Error.isGlobalErrorCaptureActive();
+
+    report(
+        section,
+        "Global runtime error monitor",
+        monitorActive ? "PASS" : "FAIL",
+        monitorActive
+            ? "Global JavaScript error and unhandled rejection listeners are active."
+            : "Global runtime error monitoring is inactive."
+    );
+
+    const history = Core.Error.getErrorHistory();
+
+    report(
+        section,
+        "Runtime error history",
+        "PASS",
+        `${history.length} runtime error record(s) currently stored.`
+    );
 }
 
 
 // ============================================================
-// 11. TRANSACTION PROVIDER SYNCHRONIZATION
+// 12. RUNTIME ERROR DIAGNOSTIC
+// ============================================================
+
+/**
+ * Displays captured runtime errors with source locations.
+ *
+ * @returns {void}
+ */
+function runRuntimeErrorDiagnostic() {
+    const section = "Runtime Error Monitor";
+
+    try {
+        const history = Core.Error.getErrorHistory();
+
+        if (!Array.isArray(history)) {
+            report(
+                section,
+                "Runtime error history",
+                "FAIL",
+                "Error Manager returned an invalid runtime error history."
+            );
+
+            return;
+        }
+
+        if (history.length === 0) {
+            report(
+                section,
+                "Runtime errors",
+                "PASS",
+                "No JavaScript runtime errors or unhandled promise rejections have been captured in this page session."
+            );
+
+            return;
+        }
+
+        report(
+            section,
+            "Captured runtime errors",
+            "WARNING",
+            `${history.length} runtime error record(s) found. Inspect the entries below.`
+        );
+
+        for (const error of history) {
+            const source = error.source || {};
+
+            const file = source.file || "Source file unavailable";
+
+            const line = source.line || 0;
+
+            const column = source.column || 0;
+
+            const location = line > 0
+                ? `${file}:${line}:${column}`
+                : file;
+
+            const timestamp = new Date(
+                error.timestamp
+            ).toLocaleString();
+
+            const detail = [
+                `Type: ${error.type}`,
+                `Origin: ${error.origin}`,
+                `Name: ${error.name}`,
+                `Message: ${error.message}`,
+                `Location: ${location}`,
+                `Time: ${timestamp}`,
+                error.code !== null && error.code !== undefined
+                    ? `Code: ${error.code}`
+                    : "",
+                error.stack
+                    ? `Stack: ${error.stack}`
+                    : ""
+            ].filter(Boolean).join("\n");
+
+            report(
+                section,
+                `Runtime Error #${error.id}`,
+                "FAIL",
+                detail
+            );
+        }
+
+    } catch (error) {
+        report(
+            section,
+            "Runtime error inspection",
+            "FAIL",
+            getErrorMessage(error)
+        );
+    }
+}
+
+
+// ============================================================
+// 13. TRANSACTION PROVIDER SYNCHRONIZATION
 // ============================================================
 
 /**
@@ -985,7 +1128,7 @@ function initializeTransactionProviderListener() {
 
 
 // ============================================================
-// 12. TRANSACTION MANAGER DIAGNOSTIC
+// 14. TRANSACTION MANAGER DIAGNOSTIC
 // ============================================================
 
 /**
@@ -1056,7 +1199,7 @@ function runTransactionDiagnostic() {
 
 
 // ============================================================
-// 13. LIQUIDITY DIAGNOSTIC
+// 15. LIQUIDITY DIAGNOSTIC
 // ============================================================
 
 /**
@@ -1223,7 +1366,7 @@ async function runLiquidityDiagnostic() {
 
 
 // ============================================================
-// 14. STAKING DIAGNOSTIC
+// 16. STAKING DIAGNOSTIC
 // ============================================================
 
 /**
@@ -1243,7 +1386,7 @@ function runStakingDiagnostic() {
 
 
 // ============================================================
-// 15. REPORT EXPORT
+// 17. REPORT EXPORT
 // ============================================================
 
 /**
@@ -1273,6 +1416,10 @@ function buildReport() {
         `FAIL: ${counts.FAIL}`,
         `SKIPPED: ${counts.SKIPPED}`,
         "",
+        "RUNTIME ERROR MONITOR",
+        `Monitor active: ${Core.Error.isGlobalErrorCaptureActive()}`,
+        `Captured runtime errors: ${Core.Error.getErrorHistory().length}`,
+        "",
         "DETAILS"
     ];
 
@@ -1288,7 +1435,7 @@ function buildReport() {
 
 
 // ============================================================
-// 16. RUN ALL DIAGNOSTICS
+// 18. RUN ALL DIAGNOSTICS
 // ============================================================
 
 /**
@@ -1332,6 +1479,9 @@ async function runAllDiagnostics() {
 
         runStakingDiagnostic();
 
+        // Inspect captured errors after the diagnostic checks.
+        runRuntimeErrorDiagnostic();
+
         const failed = diagnosticResults.filter(
             result => result.status === "FAIL"
         ).length;
@@ -1348,9 +1498,6 @@ async function runAllDiagnostics() {
             getErrorMessage(error)
         );
 
-        elements.runState.textContent =
-            "Diagnostic completed with an unexpected error.";
-
     } finally {
         elements.runButton.disabled = false;
 
@@ -1363,7 +1510,7 @@ async function runAllDiagnostics() {
 
 
 // ============================================================
-// 17. INITIALIZE PROVIDER LISTENER
+// 19. INITIALIZE PROVIDER LISTENER
 // ============================================================
 
 // Register the listener before diagnostic checks begin.
@@ -1371,7 +1518,7 @@ initializeTransactionProviderListener();
 
 
 // ============================================================
-// 18. EVENT LISTENERS
+// 20. EVENT LISTENERS
 // ============================================================
 
 /**

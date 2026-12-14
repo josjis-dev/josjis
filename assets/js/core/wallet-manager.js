@@ -16,7 +16,7 @@
  * - Provide summarized wallet session information.
  * - Open wallet connection and network selection modals.
  * - Subscribe to AppKit state, account, network, and provider changes.
- * - Provide a unified wallet session subscription.
+ * - Prevent duplicate wallet session notifications.
  * - Manage subscription cleanup.
  *
  * ARCHITECTURE:
@@ -192,7 +192,28 @@ function cleanupSubscriptions(cleanups) {
 }
 
 // ============================================================
-// 7. GET WALLET STATE
+// 7. SESSION SIGNATURE
+// ============================================================
+
+function createSessionSignature(snapshot) {
+
+    return JSON.stringify({
+
+        connected: snapshot.connected,
+
+        address: snapshot.address
+            ? snapshot.address.toLowerCase()
+            : null,
+
+        chainId: snapshot.chainId,
+
+        isPolygon: snapshot.isPolygon
+
+    });
+}
+
+// ============================================================
+// 8. GET WALLET STATE
 // ============================================================
 
 export function getWalletState() {
@@ -201,7 +222,7 @@ export function getWalletState() {
 }
 
 // ============================================================
-// 8. GET CONNECTED ADDRESS
+// 9. GET CONNECTED ADDRESS
 // ============================================================
 
 export function getAddress() {
@@ -217,7 +238,7 @@ export function getAddress() {
 }
 
 // ============================================================
-// 9. GET ACTIVE CHAIN ID
+// 10. GET ACTIVE CHAIN ID
 // ============================================================
 
 export function getChainId() {
@@ -226,7 +247,7 @@ export function getChainId() {
 }
 
 // ============================================================
-// 10. CHECK WALLET CONNECTION
+// 11. CHECK WALLET CONNECTION
 // ============================================================
 
 export function isConnected() {
@@ -235,7 +256,7 @@ export function isConnected() {
 }
 
 // ============================================================
-// 11. CHECK POLYGON NETWORK
+// 12. CHECK POLYGON NETWORK
 // ============================================================
 
 export function isPolygon() {
@@ -251,7 +272,7 @@ export function isPolygon() {
 }
 
 // ============================================================
-// 12. GET CONNECTION STATUS
+// 13. GET CONNECTION STATUS
 // ============================================================
 
 export function getConnectionStatus() {
@@ -265,7 +286,7 @@ export function getConnectionStatus() {
 }
 
 // ============================================================
-// 13. GET WALLET SESSION SNAPSHOT
+// 14. GET WALLET SESSION SNAPSHOT
 // ============================================================
 
 export function getSessionSnapshot() {
@@ -291,7 +312,7 @@ export function getSessionSnapshot() {
 }
 
 // ============================================================
-// 14. OPEN CONNECT MODAL
+// 15. OPEN CONNECT MODAL
 // ============================================================
 
 export function openConnectModal() {
@@ -304,7 +325,7 @@ export function openConnectModal() {
 }
 
 // ============================================================
-// 15. OPEN NETWORK MODAL
+// 16. OPEN NETWORK MODAL
 // ============================================================
 
 export function openNetworkModal() {
@@ -317,7 +338,7 @@ export function openNetworkModal() {
 }
 
 // ============================================================
-// 16. SUBSCRIBE TO APPKIT STATE
+// 17. SUBSCRIBE TO APPKIT STATE
 // ============================================================
 
 export function subscribeState(callback) {
@@ -336,7 +357,7 @@ export function subscribeState(callback) {
 }
 
 // ============================================================
-// 17. SUBSCRIBE TO ACCOUNT CHANGES
+// 18. SUBSCRIBE TO ACCOUNT CHANGES
 // ============================================================
 
 export function subscribeAccount(callback) {
@@ -355,7 +376,7 @@ export function subscribeAccount(callback) {
 }
 
 // ============================================================
-// 18. SUBSCRIBE TO NETWORK CHANGES
+// 19. SUBSCRIBE TO NETWORK CHANGES
 // ============================================================
 
 export function subscribeNetwork(callback) {
@@ -374,7 +395,7 @@ export function subscribeNetwork(callback) {
 }
 
 // ============================================================
-// 19. SUBSCRIBE TO PROVIDER CHANGES
+// 20. SUBSCRIBE TO PROVIDER CHANGES
 // ============================================================
 
 export function subscribeProviders(callback) {
@@ -393,7 +414,7 @@ export function subscribeProviders(callback) {
 }
 
 // ============================================================
-// 20. SUBSCRIBE TO UNIFIED WALLET SESSION
+// 21. SUBSCRIBE TO UNIFIED WALLET SESSION
 // ============================================================
 
 export function subscribeSession(
@@ -422,6 +443,30 @@ export function subscribeSession(
 
     let active = true;
 
+    let lastSignature = null;
+
+    function deliver(snapshot, eventType) {
+
+        try {
+
+            callback(snapshot, {
+
+                type: eventType,
+
+                timestamp: Date.now()
+
+            });
+
+        } catch (error) {
+
+            console.error(
+                "[JosJis Wallet] Session callback failed:",
+                error
+            );
+
+        }
+    }
+
     function notify(eventType) {
 
         if (!active) {
@@ -432,13 +477,16 @@ export function subscribeSession(
 
             const snapshot = getSessionSnapshot();
 
-            callback(snapshot, {
+            const signature =
+                createSessionSignature(snapshot);
 
-                type: eventType,
+            if (signature === lastSignature) {
+                return;
+            }
 
-                timestamp: Date.now()
+            lastSignature = signature;
 
-            });
+            deliver(snapshot, eventType);
 
         } catch (error) {
 
@@ -473,6 +521,11 @@ export function subscribeSession(
 
     try {
 
+        const initialSnapshot = getSessionSnapshot();
+
+        lastSignature =
+            createSessionSignature(initialSnapshot);
+
         registerSubscription(
             "subscribeState",
             "state"
@@ -494,7 +547,12 @@ export function subscribeSession(
         );
 
         if (emitCurrent) {
-            notify("initial");
+
+            deliver(
+                initialSnapshot,
+                "initial"
+            );
+
         }
 
     } catch (error) {
@@ -519,7 +577,7 @@ export function subscribeSession(
 }
 
 // ============================================================
-// 21. GET WALLET INFORMATION
+// 22. GET WALLET INFORMATION
 // ============================================================
 
 export function getWalletInfo() {
@@ -538,7 +596,7 @@ export function getWalletInfo() {
 }
 
 // ============================================================
-// 22. EXPORT SHARED APPKIT INSTANCE
+// 23. EXPORT SHARED APPKIT INSTANCE
 // ============================================================
 
 export {

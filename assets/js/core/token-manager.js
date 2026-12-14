@@ -16,7 +16,7 @@
  * - Retrieve token metadata.
  * - Retrieve native POL balances.
  * - Retrieve ERC20 token balances.
- * - Retrieve balances for all supported assets.
+ * - Retrieve balances for supported assets.
  * - Retrieve token total supply.
  * - Retrieve ERC20 spending allowances.
  *
@@ -48,16 +48,19 @@ if (!APP_CONFIG?.dependencies?.ethers?.source) {
     );
 }
 
+
 // ============================================================
 // 2. EXTERNAL DEPENDENCIES
 // ============================================================
 
 const {
     Contract,
-    formatUnits
+    formatUnits,
+    isAddress
 } = await import(
     APP_CONFIG.dependencies.ethers.source
 );
+
 
 // ============================================================
 // 3. CORE DEPENDENCIES
@@ -73,8 +76,9 @@ import {
     rpcRequest
 } from "./rpc-manager.js";
 
+
 // ============================================================
-// 4. TOKEN CONFIGURATION VALIDATION
+// 4. TOKEN CONFIGURATION
 // ============================================================
 
 /**
@@ -84,6 +88,15 @@ import {
  * @returns {object} Registered token configuration.
  */
 function getErc20TokenConfig(tokenName) {
+
+    if (
+        typeof tokenName !== "string" ||
+        !tokenName.trim()
+    ) {
+        throw new TypeError(
+            "Token identifier must be a valid string."
+        );
+    }
 
     const token = CONTRACTS[tokenName];
 
@@ -99,11 +112,56 @@ function getErc20TokenConfig(tokenName) {
         );
     }
 
+    if (!isAddress(token.address)) {
+        throw new Error(
+            `Invalid contract address for ${tokenName}.`
+        );
+    }
+
+    if (
+        !Number.isInteger(token.decimals) ||
+        token.decimals < 0 ||
+        token.decimals > 255
+    ) {
+        throw new Error(
+            `Invalid decimal configuration for ${tokenName}.`
+        );
+    }
+
     return token;
+
 }
 
+
 // ============================================================
-// 5. ERC20 CONTRACT CREATION
+// 5. WALLET ADDRESS VALIDATION
+// ============================================================
+
+/**
+ * Validates an Ethereum-compatible wallet address.
+ *
+ * @param {string} address - Wallet address.
+ * @param {string} label - Address description.
+ * @returns {string} Validated address.
+ */
+function validateAddress(address, label = "Wallet") {
+
+    if (
+        typeof address !== "string" ||
+        !isAddress(address)
+    ) {
+        throw new Error(
+            `Invalid ${label.toLowerCase()} address.`
+        );
+    }
+
+    return address;
+
+}
+
+
+// ============================================================
+// 6. ERC20 CONTRACT CREATION
 // ============================================================
 
 /**
@@ -128,10 +186,12 @@ export function getTokenContract(tokenName, provider) {
         ABIS.ERC20,
         provider
     );
+
 }
 
+
 // ============================================================
-// 6. TOKEN INFORMATION
+// 7. TOKEN INFORMATION
 // ============================================================
 
 /**
@@ -170,10 +230,22 @@ export async function getTokenDetails(tokenName) {
                 contract.decimals()
             ]);
 
+        const normalizedDecimals = Number(decimals);
+
+        if (
+            !Number.isInteger(normalizedDecimals) ||
+            normalizedDecimals < 0 ||
+            normalizedDecimals > 255
+        ) {
+            throw new Error(
+                `Invalid on-chain decimals for ${tokenName}.`
+            );
+        }
+
         return {
-            name,
-            symbol,
-            decimals: Number(decimals),
+            name: String(name),
+            symbol: String(symbol),
+            decimals: normalizedDecimals,
             address: token.address,
             type: "ERC20"
         };
@@ -182,8 +254,9 @@ export async function getTokenDetails(tokenName) {
 
 }
 
+
 // ============================================================
-// 7. NATIVE POL BALANCE
+// 8. NATIVE POL BALANCE
 // ============================================================
 
 /**
@@ -194,15 +267,13 @@ export async function getTokenDetails(tokenName) {
  */
 export async function getNativeBalance(address) {
 
-    if (!address) {
-        throw new Error(
-            "Wallet address is not available."
-        );
-    }
+    const walletAddress = validateAddress(address);
 
     return rpcRequest(async provider => {
 
-        const balance = await provider.getBalance(address);
+        const balance = await provider.getBalance(
+            walletAddress
+        );
 
         return {
             raw: balance,
@@ -217,8 +288,9 @@ export async function getNativeBalance(address) {
 
 }
 
+
 // ============================================================
-// 8. ERC20 TOKEN BALANCE
+// 9. ERC20 TOKEN BALANCE
 // ============================================================
 
 /**
@@ -230,11 +302,7 @@ export async function getNativeBalance(address) {
  */
 export async function getTokenBalance(tokenName, address) {
 
-    if (!address) {
-        throw new Error(
-            "Wallet address is not available."
-        );
-    }
+    const walletAddress = validateAddress(address);
 
     const token = getErc20TokenConfig(tokenName);
 
@@ -245,7 +313,9 @@ export async function getTokenBalance(tokenName, address) {
             provider
         );
 
-        const balance = await contract.balanceOf(address);
+        const balance = await contract.balanceOf(
+            walletAddress
+        );
 
         return {
             raw: balance,
@@ -261,57 +331,55 @@ export async function getTokenBalance(tokenName, address) {
 
 }
 
+
 // ============================================================
-// 9. ALL SUPPORTED ASSET BALANCES
+// 10. ALL SUPPORTED ASSET BALANCES
 // ============================================================
 
 /**
  * Retrieves balances for all supported JosJis assets.
  *
- * Supported assets:
- * - JJS
- * - POL
- * - USDT0
+ * @param {string} address - Wallet address.
+ * @returns {Promise<object>} Asset balance collection.
  */
 export async function getAllBalances(address) {
 
-    if (!address) {
-        throw new Error(
-            "Wallet address is not available."
-        );
-    }
+    const walletAddress = validateAddress(address);
 
-    const results = await Promise.allSettled([
-
-        getTokenBalance("JJS", address),
-        getNativeBalance(address),
-        getTokenBalance("USDT0", address)
-
-    ]);
-
-    const output = {
-        JJS: null,
-        POL: null,
-        USDT0: null
-    };
-
-    const keys = [
+    const assetNames = [
         "JJS",
         "POL",
         "USDT0"
     ];
 
+    const tasks = assetNames.map(assetName => {
+
+        if (assetName === "POL") {
+            return getNativeBalance(walletAddress);
+        }
+
+        return getTokenBalance(
+            assetName,
+            walletAddress
+        );
+
+    });
+
+    const results = await Promise.allSettled(tasks);
+
+    const output = {};
+
     results.forEach((result, index) => {
 
-        const key = keys[index];
+        const assetName = assetNames[index];
 
         if (result.status === "fulfilled") {
 
-            output[key] = result.value;
+            output[assetName] = result.value;
 
         } else {
 
-            output[key] = {
+            output[assetName] = {
                 error: result.reason?.message ||
                     "Failed to retrieve balance."
             };
@@ -324,8 +392,9 @@ export async function getAllBalances(address) {
 
 }
 
+
 // ============================================================
-// 10. TOKEN TOTAL SUPPLY
+// 11. TOKEN TOTAL SUPPLY
 // ============================================================
 
 /**
@@ -352,15 +421,17 @@ export async function getTotalSupply(tokenName) {
             formatted: formatUnits(
                 supply,
                 token.decimals
-            )
+            ),
+            symbol: token.symbol
         };
 
     });
 
 }
 
+
 // ============================================================
-// 11. ERC20 SPENDING ALLOWANCE
+// 12. ERC20 SPENDING ALLOWANCE
 // ============================================================
 
 /**
@@ -377,11 +448,15 @@ export async function getAllowance(
     spender
 ) {
 
-    if (!owner || !spender) {
-        throw new Error(
-            "Owner or spender address is not available."
-        );
-    }
+    const ownerAddress = validateAddress(
+        owner,
+        "Owner"
+    );
+
+    const spenderAddress = validateAddress(
+        spender,
+        "Spender"
+    );
 
     const token = getErc20TokenConfig(tokenName);
 
@@ -393,8 +468,8 @@ export async function getAllowance(
         );
 
         const allowance = await contract.allowance(
-            owner,
-            spender
+            ownerAddress,
+            spenderAddress
         );
 
         return {
@@ -402,15 +477,17 @@ export async function getAllowance(
             formatted: formatUnits(
                 allowance,
                 token.decimals
-            )
+            ),
+            symbol: token.symbol
         };
 
     });
 
 }
 
+
 // ============================================================
-// 12. TOKEN CONFIGURATION EXPORTS
+// 13. TOKEN CONFIGURATION EXPORTS
 // ============================================================
 
 /**

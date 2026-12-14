@@ -8,32 +8,35 @@
  * ============================================================
  *
  * PURPOSE:
- * Loads, validates, and provides centralized JosJis configuration.
+ * Loads, validates, caches, and provides centralized
+ * JosJis configuration.
  *
  * RESPONSIBILITIES:
- * 1. Load app-config.json.
- * 2. Load version.json.
- * 3. Validate configuration structure and compatibility.
+ * 1. Load app-config.json and version.json.
+ * 2. Validate configuration structure and compatibility.
+ * 3. Validate blockchain addresses and network settings.
  * 4. Remove documentation-only properties.
- * 5. Cache the latest valid configuration in memory.
- * 6. Provide a consistent configuration API for application modules.
+ * 5. Retry failed configuration requests.
+ * 6. Cache the latest valid configuration.
+ * 7. Recover from temporary network failures.
+ * 8. Provide a consistent configuration API.
  *
- * USAGE:
- * import {
- *   loadConfig,
- *   getConfig,
- *   getConfigVersion
- * } from "../../../config/config-loader.js";
  * ============================================================
  */
 
 const CONFIG_URL = new URL("./app-config.json", import.meta.url);
 const VERSION_URL = new URL("./version.json", import.meta.url);
 
-const CONFIG_LOADER_VERSION = "1.0.0";
+const CONFIG_LOADER_VERSION = "1.1.0";
 
 const CACHE_KEY = "josjis_central_config_v1";
+const CACHE_FORMAT_VERSION = 1;
+
 const FETCH_TIMEOUT = 10000;
+const FETCH_RETRY_ATTEMPTS = 2;
+const FETCH_RETRY_DELAY = 1000;
+
+const MAX_CACHE_AGE = 7 * 24 * 60 * 60 * 1000;
 
 let currentConfig = null;
 let currentVersion = null;
@@ -41,9 +44,6 @@ let loadingPromise = null;
 
 /**
  * Remove documentation-only properties recursively.
- *
- * Properties beginning with "_" are excluded from
- * the application-facing configuration.
  */
 function removeDocumentationProperties(value) {
     if (Array.isArray(value)) {
@@ -68,7 +68,7 @@ function removeDocumentationProperties(value) {
 }
 
 /**
- * Create an immutable configuration object.
+ * Create an immutable object recursively.
  */
 function deepFreeze(value) {
     if (
@@ -89,7 +89,609 @@ function deepFreeze(value) {
 }
 
 /**
- * Fetch and parse a JSON file with a timeout.
+ * Validate semantic version format.
+ */
+function parseVersion(version) {
+    if (
+        typeof version !== "string" ||
+        !/^\d+\.\d+\.\d+$/.test(version)
+    ) {
+        throw new Error("Invalid semantic version.");
+    }
+
+    const parts = version.split(".").map(Number);
+
+    if (parts.some((part) => !Number.isSafeInteger(part))) {
+        throw new Error("Semantic version contains invalid numbers.");
+    }
+
+    return parts;
+}
+
+/**
+ * Compare semantic version strings.
+ *
+ * Returns:
+ * -1 when version A is lower.
+ *  0 when versions are equal.
+ *  1 when version A is higher.
+ */
+function compareVersions(versionA, versionB) {
+    const a = parseVersion(versionA);
+    const b = parseVersion(versionB);
+
+    for (let index = 0; index < 3; index++) {
+        if (a[index] > b[index]) return 1;
+        if (a[index] < b[index]) return -1;
+    }
+
+    return 0;
+}
+
+/**
+ * Validate an Ethereum-compatible address.
+ */
+function isValidAddress(address, allowZero = false) {
+    if (
+        typeof address !== "string" ||
+        !/^0x[a-fA-F0-9]{40}$/.test(address)
+    ) {
+        return false;
+    }
+
+    if (!allowZero && /^0x0{40}$/i.test(address)) {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Validate an HTTP or HTTPS URL.
+ */
+function isValidUrl(value, allowedProtocols = ["https:"]) {
+    if (typeof value !== "string" || !value.trim()) {
+        return false;
+    }
+
+    try {
+        const url = new URL(value);
+
+        return (
+            allowedProtocols.includes(url.protocol) &&
+            Boolean(url.hostname)
+        );
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Validate a positive integer.
+ */
+function isPositiveInteger(value) {
+    return Number.isSafeInteger(value) && value > 0;
+}
+
+/**
+ * Validate required text values.
+ */
+function isNonEmptyString(value) {
+    return typeof value === "string" && value.trim().length > 0;
+}
+
+/**
+ * Validate configuration version metadata.
+ */
+function validateVersion(config, version) {
+    if (!version || typeof version !== "object") {
+        throw new Error("Invalid configuration version metadata.");
+    }
+
+    if (
+        !Number.isSafeInteger(version.schemaVersion) ||
+        version.schemaVersion <= 0
+    ) {
+        throw new Error("Invalid configuration schema version.");
+    }
+
+    if (
+        !isNonEmptyString(version.configVersion) ||
+        !isNonEmptyString(version.minimumLoaderVersion)
+    ) {
+        throw new Error("Configuration version metadata is incomplete.");
+    }
+
+    if (
+        config.schemaVersion !== version.schemaVersion
+    ) {
+        throw new Error("Configuration schema version mismatch.");
+    }
+
+    if (
+        config.configVersion !== version.configVersion
+    ) {
+        throw new Error("Configuration version mismatch between files.");
+    }
+
+    if (
+        compareVersions(
+            CONFIG_LOADER_VERSION,
+            version.minimumLoaderVersion
+        ) < 0
+    ) {
+        throw new Error(
+            "This configuration requires a newer configuration loader."
+        );
+    }
+
+    parseVersion(version.configVersion);
+    parseVersion(version.minimumLoaderVersion);
+
+    if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(version.updatedAt || "") ||
+        Number.isNaN(Date.parse(`${version.updatedAt}T00:00:00Z`))
+    ) {
+        throw new Error("Invalid configuration update date.");
+    }
+}
+
+/**
+ * Validate application information.
+ */
+function validateApp(config) {
+    const app = config.app;
+
+    if (!app || typeof app !== "object") {
+        throw new Error("Application configuration is missing.");
+    }
+
+    if (
+        !isNonEmptyString(app.name) ||
+        !isNonEmptyString(app.environment) ||
+        !isValidUrl(app.websiteUrl)
+    ) {
+        throw new Error("Invalid application information.");
+    }
+
+    if (!isPositiveInteger(app.defaultChainId)) {
+        throw new Error("Invalid default application chain ID.");
+    }
+}
+
+/**
+ * Validate blockchain network configuration.
+ */
+function validateNetwork(config) {
+    const network = config.network;
+
+    if (!network || typeof network !== "object") {
+        throw new Error("Network configuration is missing.");
+    }
+
+    if (
+        !isPositiveInteger(network.chainId) ||
+        !isNonEmptyString(network.name)
+    ) {
+        throw new Error("Invalid blockchain network configuration.");
+    }
+
+    const expectedHex = `0x${network.chainId.toString(16)}`;
+
+    if (
+        typeof network.chainHex !== "string" ||
+        network.chainHex.toLowerCase() !== expectedHex.toLowerCase()
+    ) {
+        throw new Error("Network chain ID and hexadecimal ID do not match.");
+    }
+
+    if (
+        !network.nativeCurrency ||
+        !isNonEmptyString(network.nativeCurrency.symbol) ||
+        !Number.isInteger(network.nativeCurrency.decimals) ||
+        network.nativeCurrency.decimals < 0
+    ) {
+        throw new Error("Invalid native currency configuration.");
+    }
+
+    const explorer = network.explorer;
+
+    if (
+        !explorer ||
+        !isValidUrl(explorer.baseUrl) ||
+        !isValidUrl(explorer.addressUrl) ||
+        !isValidUrl(explorer.tokenUrl) ||
+        !isValidUrl(explorer.transactionUrl)
+    ) {
+        throw new Error("Invalid blockchain explorer configuration.");
+    }
+
+    if (config.app.defaultChainId !== network.chainId) {
+        throw new Error("Application and network chain IDs do not match.");
+    }
+}
+
+/**
+ * Validate RPC configuration.
+ */
+function validateRPC(config) {
+    const rpc = config.rpc;
+
+    if (!rpc || !Array.isArray(rpc.endpoints)) {
+        throw new Error("RPC endpoints configuration is missing.");
+    }
+
+    if (
+        !isPositiveInteger(rpc.timeout) ||
+        !Array.isArray(rpc.endpoints)
+    ) {
+        throw new Error("Invalid RPC settings.");
+    }
+
+    const enabledEndpoints = rpc.endpoints.filter(
+        (endpoint) => endpoint.enabled === true
+    );
+
+    if (enabledEndpoints.length === 0) {
+        throw new Error("No enabled RPC endpoint is available.");
+    }
+
+    const names = new Set();
+    const priorities = new Set();
+
+    for (const endpoint of rpc.endpoints) {
+        if (
+            !isNonEmptyString(endpoint.name) ||
+            !isValidUrl(endpoint.url)
+        ) {
+            throw new Error("Invalid RPC endpoint.");
+        }
+
+        if (names.has(endpoint.name)) {
+            throw new Error("Duplicate RPC endpoint name.");
+        }
+
+        names.add(endpoint.name);
+
+        if (endpoint.priority !== undefined) {
+            if (!isPositiveInteger(endpoint.priority)) {
+                throw new Error("Invalid RPC endpoint priority.");
+            }
+
+            if (priorities.has(endpoint.priority)) {
+                throw new Error("Duplicate RPC endpoint priority.");
+            }
+
+            priorities.add(endpoint.priority);
+        }
+    }
+
+    for (const key of [
+        "retryAttempts",
+        "retryDelay",
+        "healthCheckInterval",
+        "failureThreshold",
+        "cooldownPeriod"
+    ]) {
+        if (
+            rpc[key] !== undefined &&
+            (!Number.isSafeInteger(rpc[key]) || rpc[key] < 0)
+        ) {
+            throw new Error(`Invalid RPC setting: ${key}.`);
+        }
+    }
+}
+
+/**
+ * Validate smart contract addresses.
+ */
+function validateContracts(config) {
+    const contracts = config.contracts;
+
+    if (!contracts || typeof contracts !== "object") {
+        throw new Error("Contract configuration is missing.");
+    }
+
+    if (!isValidAddress(contracts.JJS_TOKEN)) {
+        throw new Error("Invalid JJS token contract address.");
+    }
+
+    if (!isValidAddress(contracts.JJS_STAKING)) {
+        throw new Error("Invalid JJS staking contract address.");
+    }
+
+    for (const key of ["JJS_LOCKER", "JJS_LIQUIDITY"]) {
+        if (
+            contracts[key] !== null &&
+            !isValidAddress(contracts[key])
+        ) {
+            throw new Error(`Invalid contract address: ${key}.`);
+        }
+    }
+}
+
+/**
+ * Validate token metadata.
+ */
+function validateTokens(config) {
+    const tokens = config.tokens;
+
+    if (!tokens || typeof tokens !== "object") {
+        throw new Error("Token configuration is missing.");
+    }
+
+    for (const symbol of ["JJS", "USDT0", "POL"]) {
+        const token = tokens[symbol];
+
+        if (!token || typeof token !== "object") {
+            throw new Error(`Missing token configuration: ${symbol}.`);
+        }
+
+        if (
+            token.symbol !== symbol ||
+            !isNonEmptyString(token.name) ||
+            !Number.isInteger(token.decimals) ||
+            token.decimals < 0 ||
+            token.decimals > 255
+        ) {
+            throw new Error(`Invalid token metadata: ${symbol}.`);
+        }
+
+        if (token.standard === "NATIVE") {
+            if (token.address !== null) {
+                throw new Error("Native token address must be null.");
+            }
+        } else if (
+            token.standard === "ERC20" &&
+            !isValidAddress(token.address)
+        ) {
+            throw new Error(`Invalid ERC-20 address: ${symbol}.`);
+        } else if (token.standard !== "ERC20") {
+            throw new Error(`Unsupported token standard: ${symbol}.`);
+        }
+    }
+
+    if (
+        tokens.JJS.address.toLowerCase() !==
+        config.contracts.JJS_TOKEN.toLowerCase()
+    ) {
+        throw new Error("JJS token address mismatch.");
+    }
+}
+
+/**
+ * Validate dependency configuration.
+ */
+function validateDependencies(config) {
+    const dependencies = config.dependencies;
+
+    if (!dependencies || typeof dependencies !== "object") {
+        throw new Error("Dependency configuration is missing.");
+    }
+
+    for (const key of [
+        "ethers",
+        "reownAppKit",
+        "reownEthersAdapter"
+    ]) {
+        const dependency = dependencies[key];
+
+        if (
+            !dependency ||
+            !isNonEmptyString(dependency.version) ||
+            !isValidUrl(dependency.source)
+        ) {
+            throw new Error(`Invalid dependency configuration: ${key}.`);
+        }
+
+        parseVersion(dependency.version);
+    }
+}
+
+/**
+ * Validate staking configuration.
+ */
+function validateStaking(config) {
+    if (config.staking === undefined) {
+        return;
+    }
+
+    const staking = config.staking;
+
+    if (
+        !staking ||
+        !isValidAddress(staking.contractAddress) ||
+        staking.contractAddress.toLowerCase() !==
+            config.contracts.JJS_STAKING.toLowerCase()
+    ) {
+        throw new Error("Invalid staking contract configuration.");
+    }
+
+    for (const key of [
+        "deploymentBlock",
+        "autoRefresh",
+        "logChunkSize",
+        "positionBatchSize",
+        "cacheDuration"
+    ]) {
+        if (!isPositiveInteger(staking[key])) {
+            throw new Error(`Invalid staking setting: ${key}.`);
+        }
+    }
+
+    for (const key of [
+        "eventScanOverlap",
+        "eventScanConcurrency"
+    ]) {
+        if (
+            staking[key] !== undefined &&
+            !isPositiveInteger(staking[key])
+        ) {
+            throw new Error(`Invalid staking setting: ${key}.`);
+        }
+    }
+
+    if (
+        !staking.transaction ||
+        !isPositiveInteger(staking.transaction.confirmations) ||
+        !isPositiveInteger(staking.transaction.timeout)
+    ) {
+        throw new Error("Invalid staking transaction configuration.");
+    }
+}
+
+/**
+ * Validate liquidity configuration.
+ */
+function validateLiquidity(config) {
+    if (config.liquidity === undefined) {
+        return;
+    }
+
+    const liquidity = config.liquidity;
+    const poolKey = liquidity.poolKey;
+
+    if (
+        !liquidity ||
+        liquidity.chainId !== config.network.chainId ||
+        !isValidAddress(liquidity.poolManager) ||
+        !isValidAddress(liquidity.reservesLens) ||
+        !/^0x[a-fA-F0-9]{64}$/.test(liquidity.expectedPoolId || "")
+    ) {
+        throw new Error("Invalid liquidity configuration.");
+    }
+
+    if (
+        !poolKey ||
+        !isValidAddress(poolKey.currency0) ||
+        !isValidAddress(poolKey.currency1) ||
+        !isValidAddress(poolKey.hooks, true) ||
+        !Number.isInteger(poolKey.fee) ||
+        poolKey.fee < 0 ||
+        poolKey.fee > 1000000 ||
+        !Number.isInteger(poolKey.tickSpacing) ||
+        poolKey.tickSpacing <= 0
+    ) {
+        throw new Error("Invalid liquidity pool key.");
+    }
+
+    const currencies = [
+        poolKey.currency0.toLowerCase(),
+        poolKey.currency1.toLowerCase()
+    ];
+
+    if (
+        currencies[0] === currencies[1] ||
+        !currencies.includes(config.tokens.JJS.address.toLowerCase()) ||
+        !currencies.includes(config.tokens.USDT0.address.toLowerCase())
+    ) {
+        throw new Error("Liquidity pool token configuration mismatch.");
+    }
+
+    if (!isPositiveInteger(liquidity.refreshInterval)) {
+        throw new Error("Invalid liquidity refresh interval.");
+    }
+}
+
+/**
+ * Validate donation configuration.
+ */
+function validateDonations(config) {
+    if (config.donations === undefined) {
+        return;
+    }
+
+    const donations = config.donations;
+
+    if (
+        !donations ||
+        !isValidAddress(donations.walletAddress) ||
+        !Array.isArray(donations.supportedTokens) ||
+        donations.supportedTokens.length === 0
+    ) {
+        throw new Error("Invalid donation configuration.");
+    }
+
+    for (const symbol of donations.supportedTokens) {
+        if (!config.tokens[symbol]) {
+            throw new Error(`Unsupported donation token: ${symbol}.`);
+        }
+    }
+}
+
+/**
+ * Validate AppKit configuration.
+ */
+function validateAppKit(config) {
+    if (config.appKit === undefined) {
+        return;
+    }
+
+    const appKit = config.appKit;
+
+    if (
+        !appKit ||
+        !isNonEmptyString(appKit.projectId) ||
+        appKit.network !== config.network.rpcNetwork ||
+        !appKit.metadata ||
+        !isValidUrl(appKit.metadata.url)
+    ) {
+        throw new Error("Invalid AppKit configuration.");
+    }
+
+    if (
+        !Array.isArray(appKit.metadata.icons) ||
+        !appKit.metadata.icons.every((url) => isValidUrl(url))
+    ) {
+        throw new Error("Invalid AppKit metadata icons.");
+    }
+}
+
+/**
+ * Validate social links.
+ */
+function validateSocial(config) {
+    if (config.social === undefined) {
+        return;
+    }
+
+    for (const [key, url] of Object.entries(config.social)) {
+        if (!isValidUrl(url)) {
+            throw new Error(`Invalid social link: ${key}.`);
+        }
+    }
+}
+
+/**
+ * Validate the complete configuration.
+ */
+function validateConfig(config, version) {
+    if (
+        !config ||
+        typeof config !== "object" ||
+        Array.isArray(config)
+    ) {
+        throw new Error("Invalid application configuration.");
+    }
+
+    validateVersion(config, version);
+    validateApp(config);
+    validateNetwork(config);
+    validateRPC(config);
+    validateContracts(config);
+    validateTokens(config);
+    validateDependencies(config);
+    validateStaking(config);
+    validateLiquidity(config);
+    validateDonations(config);
+    validateAppKit(config);
+    validateSocial(config);
+
+    return true;
+}
+
+/**
+ * Fetch and parse a JSON file with timeout protection.
  */
 async function fetchJSON(url) {
     const controller = new AbortController();
@@ -111,11 +713,20 @@ async function fetchJSON(url) {
 
         if (!response.ok) {
             throw new Error(
-                `Failed to load ${url.pathname}: HTTP ${response.status}`
+                `HTTP ${response.status} while loading ${url.pathname}.`
             );
         }
 
         return await response.json();
+
+    } catch (error) {
+        if (error.name === "AbortError") {
+            throw new Error(
+                `Request timeout while loading ${url.pathname}.`
+            );
+        }
+
+        throw error;
 
     } finally {
         clearTimeout(timeoutId);
@@ -123,108 +734,71 @@ async function fetchJSON(url) {
 }
 
 /**
- * Validate the central configuration.
+ * Wait before retrying a failed request.
  */
-function validateConfig(config, version) {
-    if (!config || typeof config !== "object") {
-        throw new Error("Invalid application configuration.");
-    }
-
-    if (!version || typeof version !== "object") {
-        throw new Error("Invalid configuration version.");
-    }
-
-    if (
-        !config.app ||
-        !config.network ||
-        !config.contracts ||
-        !config.tokens
-    ) {
-        throw new Error("Required configuration sections are missing.");
-    }
-
-    if (
-        config.schemaVersion !== version.schemaVersion
-    ) {
-        throw new Error("Configuration schema version mismatch.");
-    }
-
-    if (
-        !version.configVersion ||
-        !version.minimumLoaderVersion
-    ) {
-        throw new Error("Configuration version metadata is incomplete.");
-    }
-
-    if (
-        compareVersions(
-            CONFIG_LOADER_VERSION,
-            version.minimumLoaderVersion
-        ) < 0
-    ) {
-        throw new Error(
-            "This configuration requires a newer config loader."
-        );
-    }
-
-    if (
-        !Number.isInteger(config.network.chainId) ||
-        config.network.chainId <= 0
-    ) {
-        throw new Error("Invalid network chain ID.");
-    }
-
-    if (
-        !Array.isArray(config.rpc?.endpoints)
-    ) {
-        throw new Error("RPC endpoints configuration is invalid.");
-    }
-
-    return true;
+function wait(milliseconds) {
+    return new Promise((resolve) => {
+        setTimeout(resolve, milliseconds);
+    });
 }
 
 /**
- * Compare semantic version strings.
- *
- * Returns:
- * -1 when version A is lower.
- *  0 when versions are equal.
- *  1 when version A is higher.
+ * Fetch both configuration files with retry protection.
  */
-function compareVersions(versionA, versionB) {
-    const parse = (version) => {
-        if (
-            typeof version !== "string" ||
-            !/^\d+\.\d+\.\d+$/.test(version)
-        ) {
-            throw new Error("Invalid semantic version.");
+async function fetchRemoteConfiguration() {
+    let lastError = null;
+
+    for (
+        let attempt = 0;
+        attempt <= FETCH_RETRY_ATTEMPTS;
+        attempt++
+    ) {
+        try {
+            const [rawConfig, rawVersion] = await Promise.all([
+                fetchJSON(CONFIG_URL),
+                fetchJSON(VERSION_URL)
+            ]);
+
+            validateConfig(rawConfig, rawVersion);
+
+            return {
+                rawConfig,
+                rawVersion
+            };
+
+        } catch (error) {
+            lastError = error;
+
+            console.warn(
+                `[JosJis Config] Fetch attempt ${attempt + 1} failed:`,
+                error.message
+            );
+
+            if (attempt < FETCH_RETRY_ATTEMPTS) {
+                await wait(FETCH_RETRY_DELAY * (attempt + 1));
+            }
+        }
+    }
+
+    throw lastError || new Error("Configuration fetch failed.");
+}
+
+/**
+ * Save the latest validated raw configuration.
+ *
+ * Raw configuration is retained so version and schema
+ * validation can be repeated during cache recovery.
+ */
+function saveLocalCache(rawConfig, rawVersion) {
+    try {
+        if (typeof localStorage === "undefined") {
+            return;
         }
 
-        return version.split(".").map(Number);
-    };
-
-    const a = parse(versionA);
-    const b = parse(versionB);
-
-    for (let index = 0; index < 3; index++) {
-        if (a[index] > b[index]) return 1;
-        if (a[index] < b[index]) return -1;
-    }
-
-    return 0;
-}
-
-/**
- * Save the latest valid configuration locally.
- *
- * Local storage is optional. The loader continues
- * working if browser storage is unavailable.
- */
-function saveLocalCache(config, version) {
-    try {
         const cacheData = {
-            config,
-            version,
+            formatVersion: CACHE_FORMAT_VERSION,
+            config: rawConfig,
+            version: rawVersion,
             savedAt: Date.now()
         };
 
@@ -242,10 +816,14 @@ function saveLocalCache(config, version) {
 }
 
 /**
- * Load the last valid configuration from local storage.
+ * Load and validate the last saved configuration.
  */
 function loadLocalCache() {
     try {
+        if (typeof localStorage === "undefined") {
+            return null;
+        }
+
         const cached = localStorage.getItem(CACHE_KEY);
 
         if (!cached) {
@@ -254,8 +832,17 @@ function loadLocalCache() {
 
         const parsed = JSON.parse(cached);
 
-        if (!parsed.config || !parsed.version) {
-            return null;
+        if (
+            parsed.formatVersion !== CACHE_FORMAT_VERSION ||
+            !parsed.config ||
+            !parsed.version ||
+            !Number.isFinite(parsed.savedAt)
+        ) {
+            throw new Error("Invalid local cache format.");
+        }
+
+        if (Date.now() - parsed.savedAt > MAX_CACHE_AGE) {
+            throw new Error("Local configuration cache has expired.");
         }
 
         validateConfig(parsed.config, parsed.version);
@@ -264,7 +851,7 @@ function loadLocalCache() {
 
     } catch (error) {
         console.warn(
-            "[JosJis Config] Cached configuration unavailable:",
+            "[JosJis Config] Cached configuration rejected:",
             error.message
         );
 
@@ -273,40 +860,50 @@ function loadLocalCache() {
 }
 
 /**
- * Load configuration files from the server.
+ * Activate a validated configuration.
+ */
+function activateConfiguration(rawConfig, rawVersion) {
+    const cleanConfig = removeDocumentationProperties(rawConfig);
+    const cleanVersion = removeDocumentationProperties(rawVersion);
+
+    currentConfig = deepFreeze(cleanConfig);
+    currentVersion = deepFreeze(cleanVersion);
+}
+
+/**
+ * Load centralized configuration.
  *
- * If loading fails, the loader attempts to use
- * the last valid local configuration.
+ * Options:
+ * - forceRefresh: Fetch configuration again.
  */
 export async function loadConfig(options = {}) {
-    if (currentConfig && !options.forceRefresh) {
+    if (
+        currentConfig &&
+        !options.forceRefresh
+    ) {
         return currentConfig;
     }
 
-    if (loadingPromise && !options.forceRefresh) {
+    if (loadingPromise) {
         return loadingPromise;
     }
 
     loadingPromise = (async () => {
         try {
-            const [rawConfig, rawVersion] = await Promise.all([
-                fetchJSON(CONFIG_URL),
-                fetchJSON(VERSION_URL)
-            ]);
+            const remote = await fetchRemoteConfiguration();
 
-            validateConfig(rawConfig, rawVersion);
-
-            const cleanConfig = removeDocumentationProperties(
-                rawConfig
+            activateConfiguration(
+                remote.rawConfig,
+                remote.rawVersion
             );
 
-            currentConfig = deepFreeze(cleanConfig);
-            currentVersion = deepFreeze({ ...rawVersion });
-
-            saveLocalCache(currentConfig, currentVersion);
+            saveLocalCache(
+                remote.rawConfig,
+                remote.rawVersion
+            );
 
             console.info(
-                `[JosJis Config] Loaded version ${currentVersion.configVersion}`
+                `[JosJis Config] Loaded version ${currentVersion.configVersion}.`
             );
 
             return currentConfig;
@@ -314,21 +911,26 @@ export async function loadConfig(options = {}) {
         } catch (error) {
             console.error(
                 "[JosJis Config] Remote configuration failed:",
-                error
+                error.message
             );
 
             const cached = loadLocalCache();
 
             if (cached) {
-                currentConfig = deepFreeze(cached.config);
-                currentVersion = deepFreeze(cached.version);
+                activateConfiguration(
+                    cached.config,
+                    cached.version
+                );
 
                 console.warn(
-                    "[JosJis Config] Using last valid local configuration."
+                    "[JosJis Config] Using validated local fallback configuration."
                 );
 
                 return currentConfig;
             }
+
+            currentConfig = null;
+            currentVersion = null;
 
             throw new Error(
                 `Unable to initialize JosJis configuration: ${error.message}`
@@ -344,8 +946,6 @@ export async function loadConfig(options = {}) {
 
 /**
  * Return the currently loaded configuration.
- *
- * Call loadConfig() before using this function.
  */
 export function getConfig() {
     if (!currentConfig) {
@@ -379,20 +979,19 @@ export function getLoaderVersion() {
 
 /**
  * Return a configuration value using a dot-separated path.
- *
- * Example:
- * getConfigValue("network.chainId")
  */
 export function getConfigValue(path, fallback = undefined) {
     const config = getConfig();
 
-    if (typeof path !== "string" || !path.trim()) {
+    if (
+        typeof path !== "string" ||
+        !path.trim()
+    ) {
         return fallback;
     }
 
-    const result = path
-        .split(".")
-        .reduce((value, key) => {
+    const result = path.split(".").reduce(
+        (value, key) => {
             if (
                 value === null ||
                 value === undefined ||
@@ -402,27 +1001,45 @@ export function getConfigValue(path, fallback = undefined) {
             }
 
             return value[key];
-        }, config);
+        },
+        config
+    );
 
     return result === undefined ? fallback : result;
 }
 
 /**
- * Clear the in-memory configuration.
+ * Clear in-memory configuration.
  *
- * The next loadConfig() call will fetch fresh files.
+ * An active loading operation is not interrupted.
  */
 export function clearConfigMemory() {
     currentConfig = null;
     currentVersion = null;
-    loadingPromise = null;
 }
 
 /**
- * Initialize the configuration automatically when
- * this module is imported.
- *
- * Importing modules can await this promise before
- * accessing the configuration.
+ * Clear the saved local configuration cache.
+ */
+export function clearConfigCache() {
+    try {
+        if (typeof localStorage !== "undefined") {
+            localStorage.removeItem(CACHE_KEY);
+        }
+
+        return true;
+
+    } catch (error) {
+        console.warn(
+            "[JosJis Config] Unable to clear local cache:",
+            error.message
+        );
+
+        return false;
+    }
+}
+
+/**
+ * Initialize configuration when this module is imported.
  */
 export const configReady = loadConfig();

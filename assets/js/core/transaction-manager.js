@@ -1,9 +1,9 @@
+
 /**
  * ============================================================
  * PROJECT: JOSJIS
  * MODULE: TRANSACTION MANAGER
  * FILE: assets/js/core/transaction-manager.js
- * NETWORK: Polygon Mainnet
  * ============================================================
  *
  * PURPOSE:
@@ -13,32 +13,29 @@
  * - Validate wallet connection and network.
  * - Detect and adapt EIP-1193 wallet providers.
  * - Manage BrowserProvider and wallet signer instances.
- * - Invalidate cached sessions when wallet state changes.
+ * - Prevent duplicate concurrent provider and signer initialization.
+ * - Invalidate sessions when wallet state changes.
  * - Verify signer identity against the active AppKit account.
  * - Execute ERC20 and native POL transfers.
  * - Execute ERC20 approval transactions.
  * - Read ERC20 allowances through RPC Manager.
  * - Wait for transaction confirmations.
- * - Generate PolygonScan URLs.
+ * - Generate explorer URLs.
  * - Diagnose wallet signer connectivity.
- *
- * CONFIGURATION:
- * - Ethers dependency: Central App Configuration.
- * - Network information: Contract Registry.
- * - Wallet connection: Wallet Manager.
- * - Read-only RPC: RPC Manager.
  *
  * SECURITY:
  * - Validate wallet and recipient addresses.
- * - Verify the active Polygon network.
+ * - Verify the active network before transactions.
  * - Verify signer identity before transactions.
  * - Validate token amounts using exact decimal parsing.
  * - Never use the public RPC provider as a transaction signer.
  */
 
-// ============================================================
-// 1. CENTRAL CONFIGURATION
-// ============================================================
+/**
+ * ============================================================
+ * 1. CENTRAL CONFIGURATION
+ * ============================================================
+ */
 
 import {
     configReady,
@@ -55,10 +52,6 @@ if (!APP_CONFIG?.dependencies?.ethers?.source) {
     );
 }
 
-// ============================================================
-// 2. EXTERNAL DEPENDENCIES
-// ============================================================
-
 const {
     Contract,
     BrowserProvider,
@@ -69,9 +62,11 @@ const {
     APP_CONFIG.dependencies.ethers.source
 );
 
-// ============================================================
-// 3. IMPORT CONTRACT REGISTRY
-// ============================================================
+/**
+ * ============================================================
+ * 2. CORE MODULES
+ * ============================================================
+ */
 
 import {
     CONTRACTS,
@@ -80,196 +75,159 @@ import {
     NATIVE_TOKEN
 } from "./contract-registry.js";
 
-// ============================================================
-// 4. IMPORT WALLET MANAGER
-// ============================================================
-
 import {
     getAddress,
     getChainId
 } from "./wallet-manager.js";
 
-// ============================================================
-// 5. IMPORT RPC MANAGER
-// ============================================================
-
 import {
     rpcRequest
 } from "./rpc-manager.js";
-
-// ============================================================
-// 6. IMPORT SHARED APPKIT INSTANCE
-// ============================================================
 
 import {
     modal
 } from "../../../web3/web3-config.js";
 
-// ============================================================
-// 7. PROVIDER CONFIGURATION
-// ============================================================
+/**
+ * ============================================================
+ * 3. CONFIGURATION CONSTANTS
+ * ============================================================
+ */
+
+const NETWORK_CHAIN_ID = Number(NETWORK.CHAIN_ID);
+
+if (
+    !Number.isSafeInteger(NETWORK_CHAIN_ID) ||
+    NETWORK_CHAIN_ID <= 0
+) {
+    throw new Error("Invalid configured network chain ID.");
+}
+
+const POLYGON_CAIP2 = `eip155:${NETWORK_CHAIN_ID}`;
+
+const TRANSACTION_CONFIRMATIONS = Number(
+    APP_CONFIG.staking?.transaction?.confirmations ?? 1
+);
+
+if (
+    !Number.isSafeInteger(TRANSACTION_CONFIRMATIONS) ||
+    TRANSACTION_CONFIRMATIONS <= 0
+) {
+    throw new Error("Invalid transaction confirmation configuration.");
+}
+
+const EXPLORER_BASE_URL = NETWORK.EXPLORER;
+
+if (
+    typeof EXPLORER_BASE_URL !== "string" ||
+    !EXPLORER_BASE_URL.trim()
+) {
+    throw new Error("Blockchain explorer configuration is missing.");
+}
 
 /**
- * CAIP-2 network identifier for Polygon Mainnet.
+ * ============================================================
+ * 4. SESSION STATE
+ * ============================================================
  */
-const POLYGON_CAIP2 = `eip155:${NETWORK.CHAIN_ID}`;
 
-/**
- * Active wallet provider references.
- */
 let rawWalletProvider = null;
-
 let walletProvider = null;
 
-/**
- * Cached ethers.js wallet instances.
- */
 let browserProvider = null;
-
 let walletSigner = null;
-
 let signerAddress = null;
 
-/**
- * WeakMap prevents duplicate provider adapters.
- */
+let providerPromise = null;
+let browserProviderPromise = null;
+let signerPromise = null;
+
+let sessionGeneration = 0;
+
 const adapterCache = new WeakMap();
 
-/**
- * Identifies provider adapters created by this module.
- */
 const ADAPTER_MARKER = Symbol.for(
     "JOSJIS_CORE_EIP1193_ADAPTER"
 );
 
-// ============================================================
-// 8. PROVIDER SESSION INVALIDATION
-// ============================================================
+/**
+ * ============================================================
+ * 5. PROVIDER EVENT MANAGEMENT
+ * ============================================================
+ */
 
 /**
- * Invalidates cached ethers wallet instances.
- *
- * The active provider is preserved.
- * A new signer will be created when needed.
+ * Remove an event listener from a provider.
  */
-function invalidateSignerSession() {
-
-    browserProvider = null;
-
-    walletSigner = null;
-
-    signerAddress = null;
-
-}
-
-/**
- * Removes an event listener from an EIP-1193 provider.
- *
- * @param {object} provider - Original wallet provider.
- * @param {string} event - Event name.
- * @param {Function} listener - Event callback.
- */
-function removeProviderListener(
-    provider,
-    event,
-    listener
-) {
-
+function removeProviderListener(provider, event, listener) {
     if (!provider) {
         return;
     }
 
-    if (
-        typeof provider.removeListener === "function"
-    ) {
-
-        provider.removeListener(
-            event,
-            listener
-        );
-
-    } else if (
-        typeof provider.off === "function"
-    ) {
-
-        provider.off(
-            event,
-            listener
-        );
-
-    }
-
-}
-
-/**
- * Handles wallet account changes.
- *
- * Cached signer instances must not survive an account change.
- */
-function handleAccountsChanged() {
-
-    invalidateSignerSession();
-
-}
-
-/**
- * Handles wallet network changes.
- *
- * The next transaction request must validate the new network.
- */
-function handleChainChanged() {
-
-    invalidateSignerSession();
-
-}
-
-/**
- * Handles wallet provider disconnection.
- */
-function handleProviderDisconnect() {
-
-    clearWalletSession();
-
-}
-
-/**
- * Registers provider lifecycle listeners.
- *
- * @param {object} provider - Original wallet provider.
- */
-function attachProviderListeners(provider) {
-
-    if (
-        !provider ||
-        typeof provider.on !== "function"
-    ) {
+    if (typeof provider.removeListener === "function") {
+        provider.removeListener(event, listener);
         return;
     }
 
-    provider.on(
-        "accountsChanged",
-        handleAccountsChanged
-    );
-
-    provider.on(
-        "chainChanged",
-        handleChainChanged
-    );
-
-    provider.on(
-        "disconnect",
-        handleProviderDisconnect
-    );
-
+    if (typeof provider.off === "function") {
+        provider.off(event, listener);
+    }
 }
 
 /**
- * Removes provider lifecycle listeners.
+ * Invalidate cached ethers wallet instances.
  *
- * @param {object} provider - Original wallet provider.
+ * The provider connection is preserved.
+ */
+function invalidateSignerSession() {
+    sessionGeneration++;
+
+    browserProvider = null;
+    walletSigner = null;
+    signerAddress = null;
+
+    browserProviderPromise = null;
+    signerPromise = null;
+}
+
+/**
+ * Handle wallet account changes.
+ */
+function handleAccountsChanged() {
+    invalidateSignerSession();
+}
+
+/**
+ * Handle wallet network changes.
+ */
+function handleChainChanged() {
+    invalidateSignerSession();
+}
+
+/**
+ * Handle provider disconnection.
+ */
+function handleProviderDisconnect() {
+    clearWalletSession();
+}
+
+/**
+ * Attach provider lifecycle listeners.
+ */
+function attachProviderListeners(provider) {
+    if (!provider || typeof provider.on !== "function") {
+        return;
+    }
+
+    provider.on("accountsChanged", handleAccountsChanged);
+    provider.on("chainChanged", handleChainChanged);
+    provider.on("disconnect", handleProviderDisconnect);
+}
+
+/**
+ * Detach provider lifecycle listeners.
  */
 function detachProviderListeners(provider) {
-
     removeProviderListener(
         provider,
         "accountsChanged",
@@ -287,120 +245,90 @@ function detachProviderListeners(provider) {
         "disconnect",
         handleProviderDisconnect
     );
-
 }
 
-// ============================================================
-// 9. WALLET VALIDATION
-// ============================================================
+/**
+ * ============================================================
+ * 6. WALLET VALIDATION
+ * ============================================================
+ */
 
 /**
- * Validates the active wallet connection and network.
- *
- * @returns {string} Active wallet address.
+ * Validate the active wallet connection and network.
  */
 function validateWallet() {
-
     const address = getAddress();
 
-    if (!address) {
+    if (
+        typeof address !== "string" ||
+        !address.trim()
+    ) {
         throw new Error("Wallet is not connected.");
     }
 
-    if (
-        Number(getChainId()) !== NETWORK.CHAIN_ID
-    ) {
-
-        throw new Error(
-            "Please switch to Polygon Mainnet."
-        );
-
+    if (Number(getChainId()) !== NETWORK_CHAIN_ID) {
+        throw new Error("Please switch to the configured network.");
     }
 
-    return address;
-
+    return validateAddress(address);
 }
 
-// ============================================================
-// 10. ADDRESS VALIDATION
-// ============================================================
+/**
+ * ============================================================
+ * 7. ADDRESS VALIDATION
+ * ============================================================
+ */
 
 /**
- * Validates and normalizes an Ethereum-compatible address.
- *
- * @param {string} address - Address to validate.
- * @returns {string} Checksummed address.
+ * Validate and normalize an Ethereum-compatible address.
  */
 function validateAddress(address) {
-
     if (
         typeof address !== "string" ||
         !/^0x[a-fA-F0-9]{40}$/.test(address)
     ) {
-
-        throw new Error(
-            "Invalid wallet address."
-        );
-
+        throw new Error("Invalid wallet address.");
     }
 
     try {
-
         return ethersGetAddress(address);
-
     } catch {
-
-        throw new Error(
-            "Invalid wallet address."
-        );
-
+        throw new Error("Invalid wallet address.");
     }
-
 }
 
-// ============================================================
-// 11. PROVIDER DETECTION
-// ============================================================
+/**
+ * ============================================================
+ * 8. PROVIDER DETECTION
+ * ============================================================
+ */
 
 /**
- * Detects a Reown Universal Provider.
- *
- * @param {object} provider - Wallet provider.
- * @returns {boolean} Universal Provider status.
+ * Detect a Reown Universal Provider.
  */
 function isUniversalProvider(provider) {
-
     return Boolean(
         provider &&
         provider.rpcProviders &&
         typeof provider.request === "function"
     );
-
 }
 
-// ============================================================
-// 12. CREATE PROVIDER ADAPTER
-// ============================================================
+/**
+ * ============================================================
+ * 9. PROVIDER ADAPTER
+ * ============================================================
+ */
 
 /**
- * Creates a normalized EIP-1193 provider adapter.
- *
- * Universal Provider requests include the Polygon CAIP-2 identifier.
- *
- * @param {object} provider - Original wallet provider.
- * @returns {object} Normalized provider adapter.
+ * Create a normalized EIP-1193 provider adapter.
  */
 function createProviderAdapter(provider) {
-
     if (
         !provider ||
         typeof provider.request !== "function"
     ) {
-
-        throw new Error(
-            "Invalid wallet provider."
-        );
-
+        throw new Error("Invalid wallet provider.");
     }
 
     if (provider[ADAPTER_MARKER]) {
@@ -414,65 +342,32 @@ function createProviderAdapter(provider) {
     const universal = isUniversalProvider(provider);
 
     const adapter = {
-
         [ADAPTER_MARKER]: true,
 
-        /**
-         * Forwards JSON-RPC requests.
-         *
-         * @param {object} args - JSON-RPC arguments.
-         * @returns {Promise<*>} Provider response.
-         */
         request(args) {
-
             if (
                 !args ||
                 typeof args.method !== "string"
             ) {
-
-                throw new Error(
-                    "Invalid JSON-RPC request."
-                );
-
+                throw new Error("Invalid JSON-RPC request.");
             }
 
             if (universal) {
-
                 return provider.request(
                     args,
                     POLYGON_CAIP2
                 );
-
             }
 
             return provider.request(args);
-
         },
 
-        /**
-         * Registers an event listener.
-         *
-         * @param {string} event - Event name.
-         * @param {Function} listener - Event callback.
-         * @returns {object} Adapter instance.
-         */
         on(event, listener) {
-
             provider.on?.(event, listener);
-
             return adapter;
-
         },
 
-        /**
-         * Removes an event listener.
-         *
-         * @param {string} event - Event name.
-         * @param {Function} listener - Event callback.
-         * @returns {object} Adapter instance.
-         */
         removeListener(event, listener) {
-
             removeProviderListener(
                 provider,
                 event,
@@ -480,18 +375,9 @@ function createProviderAdapter(provider) {
             );
 
             return adapter;
-
         },
 
-        /**
-         * Alternative event listener removal method.
-         *
-         * @param {string} event - Event name.
-         * @param {Function} listener - Event callback.
-         * @returns {object} Adapter instance.
-         */
         off(event, listener) {
-
             removeProviderListener(
                 provider,
                 event,
@@ -499,173 +385,155 @@ function createProviderAdapter(provider) {
             );
 
             return adapter;
-
         }
-
     };
 
-    adapterCache.set(
-        provider,
-        adapter
-    );
+    adapterCache.set(provider, adapter);
 
     return adapter;
-
 }
 
-// ============================================================
-// 13. SET WALLET PROVIDER
-// ============================================================
+/**
+ * ============================================================
+ * 10. SET WALLET PROVIDER
+ * ============================================================
+ */
 
 /**
- * Sets the active wallet provider.
+ * Set the active wallet provider.
  *
- * Replacing the provider invalidates cached wallet instances
- * and removes listeners from the previous provider.
- *
- * @param {object} provider - EIP-1193 wallet provider.
- * @returns {boolean} Provider configuration status.
+ * Replacing a provider invalidates all cached wallet instances.
  */
 export function setWalletProvider(provider) {
-
     if (!provider) {
-
         clearWalletSession();
-
         return false;
-
     }
 
     const adapter = createProviderAdapter(provider);
 
-    if (walletProvider === adapter) {
+    if (
+        walletProvider === adapter &&
+        rawWalletProvider === provider
+    ) {
         return true;
     }
 
     clearWalletSession();
 
     rawWalletProvider = provider;
-
     walletProvider = adapter;
 
     attachProviderListeners(provider);
 
     return true;
-
 }
 
-// ============================================================
-// 14. GET WALLET PROVIDER
-// ============================================================
+/**
+ * ============================================================
+ * 11. GET WALLET PROVIDER
+ * ============================================================
+ */
 
 /**
- * Returns the active normalized wallet provider.
- *
- * @returns {object|null} Wallet provider adapter.
+ * Return the active normalized wallet provider.
  */
 export function getWalletProvider() {
-
     return walletProvider;
-
 }
 
-// ============================================================
-// 15. CLEAR WALLET SESSION
-// ============================================================
+/**
+ * ============================================================
+ * 12. CLEAR WALLET SESSION
+ * ============================================================
+ */
 
 /**
- * Clears cached wallet provider and signer references.
+ * Clear cached wallet provider and signer references.
  *
- * Removes provider event listeners.
- * Does not disconnect the user's wallet from AppKit.
+ * This does not disconnect the wallet from AppKit.
  */
 export function clearWalletSession() {
+    const previousProvider = rawWalletProvider;
 
-    if (rawWalletProvider) {
+    sessionGeneration++;
 
-        detachProviderListeners(
-            rawWalletProvider
-        );
-
+    if (previousProvider) {
+        detachProviderListeners(previousProvider);
     }
 
     rawWalletProvider = null;
-
     walletProvider = null;
 
-    invalidateSignerSession();
+    browserProvider = null;
+    walletSigner = null;
+    signerAddress = null;
 
+    providerPromise = null;
+    browserProviderPromise = null;
+    signerPromise = null;
 }
 
-// ============================================================
-// 16. FIND WALLET PROVIDER
-// ============================================================
+/**
+ * ============================================================
+ * 13. FIND WALLET PROVIDER
+ * ============================================================
+ */
 
 /**
- * Finds an available wallet provider.
+ * Find an available wallet provider.
  *
  * Detection order:
- * 1. Reuse an existing configured provider.
- * 2. Request a provider from AppKit.
- * 3. Use window.ethereum only when its account matches AppKit.
- *
- * @returns {Promise<object>} Normalized wallet provider.
+ * 1. Existing provider.
+ * 2. AppKit provider.
+ * 3. Matching injected provider.
  */
 async function findWalletProvider() {
-
     if (walletProvider) {
         return walletProvider;
     }
 
-    const expectedAddress = getAddress();
-
-    // --------------------------------------------------------
-    // TRY APPKIT PROVIDER
-    // --------------------------------------------------------
-
-    if (
-        typeof modal.getWalletProvider === "function"
-    ) {
-
-        try {
-
-            const provider = await modal.getWalletProvider();
-
-            if (provider) {
-
-                setWalletProvider(provider);
-
-                return walletProvider;
-
-            }
-
-        } catch (error) {
-
-            console.warn(
-                "[JosJis Core] AppKit provider unavailable:",
-                error?.message || String(error)
-            );
-
-        }
-
+    if (providerPromise) {
+        return providerPromise;
     }
 
-    // --------------------------------------------------------
-    // TRY MATCHING INJECTED PROVIDER
-    // --------------------------------------------------------
+    const generation = sessionGeneration;
 
-    if (
-        typeof window !== "undefined" &&
-        window.ethereum
-    ) {
-
-        const provider = window.ethereum;
+    providerPromise = (async () => {
+        const expectedAddress = getAddress();
 
         if (
-            typeof provider.request === "function"
+            modal &&
+            typeof modal.getWalletProvider === "function"
         ) {
+            try {
+                const provider = await modal.getWalletProvider();
 
-            const accounts = await provider.request({
+                if (provider) {
+                    if (generation !== sessionGeneration) {
+                        throw new Error(
+                            "Wallet session changed during provider initialization."
+                        );
+                    }
+
+                    setWalletProvider(provider);
+
+                    return walletProvider;
+                }
+            } catch (error) {
+                console.warn(
+                    "[JosJis Core] AppKit provider unavailable:",
+                    error?.message || String(error)
+                );
+            }
+        }
+
+        if (
+            typeof window !== "undefined" &&
+            window.ethereum &&
+            typeof window.ethereum.request === "function"
+        ) {
+            const accounts = await window.ethereum.request({
                 method: "eth_accounts"
             });
 
@@ -681,207 +549,255 @@ async function findWalletProvider() {
                 account.toLowerCase() ===
                     expectedAddress.toLowerCase()
             ) {
+                if (generation !== sessionGeneration) {
+                    throw new Error(
+                        "Wallet session changed during provider initialization."
+                    );
+                }
 
-                setWalletProvider(provider);
+                setWalletProvider(window.ethereum);
 
                 return walletProvider;
-
             }
-
         }
 
+        throw new Error(
+            "Transaction provider is unavailable. Connect your wallet through AppKit."
+        );
+    })();
+
+    try {
+        return await providerPromise;
+    } finally {
+        providerPromise = null;
     }
-
-    throw new Error(
-        "Transaction provider is unavailable. Connect your wallet through AppKit."
-    );
-
 }
 
-// ============================================================
-// 17. GET BROWSER PROVIDER
-// ============================================================
+/**
+ * ============================================================
+ * 14. GET BROWSER PROVIDER
+ * ============================================================
+ */
 
 /**
- * Returns the ethers.js BrowserProvider.
+ * Return the ethers BrowserProvider.
  *
- * @returns {Promise<BrowserProvider>} Wallet BrowserProvider.
+ * Concurrent calls share the same initialization process.
  */
 export async function getBrowserProvider() {
+    if (browserProvider) {
+        return browserProvider;
+    }
 
-    const provider = await findWalletProvider();
+    if (browserProviderPromise) {
+        return browserProviderPromise;
+    }
 
-    if (!browserProvider) {
+    const generation = sessionGeneration;
 
-        browserProvider = new BrowserProvider(
+    browserProviderPromise = (async () => {
+        const provider = await findWalletProvider();
+
+        if (generation !== sessionGeneration) {
+            throw new Error(
+                "Wallet session changed during provider initialization."
+            );
+        }
+
+        const instance = new BrowserProvider(
             provider,
             "any"
         );
 
+        if (generation !== sessionGeneration) {
+            instance.destroy?.();
+
+            throw new Error(
+                "Wallet session changed during provider initialization."
+            );
+        }
+
+        browserProvider = instance;
+
+        return instance;
+    })();
+
+    try {
+        return await browserProviderPromise;
+    } finally {
+        browserProviderPromise = null;
     }
-
-    return browserProvider;
-
 }
 
-// ============================================================
-// 18. GET WALLET SIGNER
-// ============================================================
+/**
+ * ============================================================
+ * 15. GET WALLET SIGNER
+ * ============================================================
+ */
 
 /**
- * Retrieves and validates the active wallet signer.
+ * Retrieve and validate the active wallet signer.
  *
- * Account and network checks are performed before returning
- * the signer, including when a signer instance is cached.
- *
- * @returns {Promise<object>} Validated wallet signer.
+ * Concurrent calls share the same signer initialization.
  */
 export async function getWalletSigner() {
+    if (signerPromise) {
+        return signerPromise;
+    }
 
-    const expectedAddress = validateWallet();
+    const generation = sessionGeneration;
+
+    signerPromise = (async () => {
+        const expectedAddress = validateWallet();
+
+        const provider = await getBrowserProvider();
+
+        if (generation !== sessionGeneration) {
+            throw new Error("Wallet session changed.");
+        }
+
+        const network = await provider.getNetwork();
+
+        if (
+            Number(network.chainId) !== NETWORK_CHAIN_ID
+        ) {
+            throw new Error(
+                "Wallet provider is not connected to the configured network."
+            );
+        }
+
+        if (!walletProvider) {
+            throw new Error("Wallet provider is unavailable.");
+        }
+
+        const accounts = await walletProvider.request({
+            method: "eth_accounts"
+        });
+
+        if (
+            !Array.isArray(accounts) ||
+            typeof accounts[0] !== "string"
+        ) {
+            throw new Error("Wallet account is unavailable.");
+        }
+
+        if (
+            accounts[0].toLowerCase() !==
+            expectedAddress.toLowerCase()
+        ) {
+            throw new Error(
+                "Wallet address does not match the active AppKit account."
+            );
+        }
+
+        if (generation !== sessionGeneration) {
+            throw new Error("Wallet session changed.");
+        }
+
+        let signer = walletSigner;
+
+        if (
+            !signer ||
+            !signerAddress ||
+            signerAddress.toLowerCase() !==
+                expectedAddress.toLowerCase()
+        ) {
+            signer = await provider.getSigner(expectedAddress);
+
+            const actualAddress = await signer.getAddress();
+
+            if (
+                actualAddress.toLowerCase() !==
+                expectedAddress.toLowerCase()
+            ) {
+                throw new Error(
+                    "Signer does not match the active wallet address."
+                );
+            }
+
+            if (generation !== sessionGeneration) {
+                throw new Error("Wallet session changed.");
+            }
+
+            walletSigner = signer;
+            signerAddress = actualAddress;
+        }
+
+        const finalAddress = await signer.getAddress();
+
+        if (
+            finalAddress.toLowerCase() !==
+            expectedAddress.toLowerCase()
+        ) {
+            throw new Error(
+                "Signer identity validation failed."
+            );
+        }
+
+        if (generation !== sessionGeneration) {
+            throw new Error("Wallet session changed.");
+        }
+
+        return signer;
+    })();
+
+    try {
+        return await signerPromise;
+    } catch (error) {
+        if (generation === sessionGeneration) {
+            walletSigner = null;
+            signerAddress = null;
+        }
+
+        throw error;
+    } finally {
+        signerPromise = null;
+    }
+}
+
+/**
+ * ============================================================
+ * 16. GET SIGNER SESSION
+ * ============================================================
+ */
+
+/**
+ * Return validated wallet signer session information.
+ */
+export async function getSignerSession() {
+    const signer = await getWalletSigner();
+
+    const address = await signer.getAddress();
 
     const provider = await getBrowserProvider();
 
-    // --------------------------------------------------------
-    // VERIFY PROVIDER NETWORK
-    // --------------------------------------------------------
-
-    const network = await provider.getNetwork();
-
-    if (
-        Number(network.chainId) !== NETWORK.CHAIN_ID
-    ) {
-
-        clearWalletSession();
-
-        throw new Error(
-            "Wallet provider is not connected to Polygon Mainnet."
-        );
-
-    }
-
-    // --------------------------------------------------------
-    // VERIFY PROVIDER ACCOUNT
-    // --------------------------------------------------------
-
-    const accounts = await walletProvider.request({
-        method: "eth_accounts"
-    });
-
-    if (
-        !Array.isArray(accounts) ||
-        typeof accounts[0] !== "string"
-    ) {
-
-        clearWalletSession();
-
-        throw new Error(
-            "Wallet account is unavailable."
-        );
-
-    }
-
-    if (
-        accounts[0].toLowerCase() !==
-        expectedAddress.toLowerCase()
-    ) {
-
-        clearWalletSession();
-
-        throw new Error(
-            "Wallet address does not match the active AppKit account."
-        );
-
-    }
-
-    // --------------------------------------------------------
-    // CREATE OR REUSE SIGNER
-    // --------------------------------------------------------
-
-    if (
-        !walletSigner ||
-        !signerAddress ||
-        signerAddress.toLowerCase() !==
-            expectedAddress.toLowerCase()
-    ) {
-
-        walletSigner = await provider.getSigner();
-
-        signerAddress = await walletSigner.getAddress();
-
-    }
-
-    // --------------------------------------------------------
-    // FINAL SIGNER VALIDATION
-    // --------------------------------------------------------
-
-    if (
-        signerAddress.toLowerCase() !==
-        expectedAddress.toLowerCase()
-    ) {
-
-        clearWalletSession();
-
-        throw new Error(
-            "Signer does not match the active wallet address."
-        );
-
-    }
-
-    return walletSigner;
-
-}
-
-// ============================================================
-// 19. GET SIGNER SESSION
-// ============================================================
-
-/**
- * Returns validated wallet signer session information.
- *
- * @returns {Promise<object>} Signer session.
- */
-export async function getSignerSession() {
-
-    const signer = await getWalletSigner();
-
     return {
-
         signer,
-
-        address: await signer.getAddress(),
-
-        provider: await getBrowserProvider(),
-
-        chainId: NETWORK.CHAIN_ID
-
+        address,
+        provider,
+        chainId: NETWORK_CHAIN_ID
     };
-
 }
 
-// ============================================================
-// 20. GET WRITABLE ERC20 CONTRACT
-// ============================================================
+/**
+ * ============================================================
+ * 17. GET WRITABLE ERC20 CONTRACT
+ * ============================================================
+ */
 
 /**
- * Creates an ERC20 contract connected to the wallet signer.
- *
- * @param {string} tokenName - Registered token identifier.
- * @returns {Promise<Contract>} Writable ERC20 contract.
+ * Create an ERC20 contract connected to the wallet signer.
  */
 async function getWritableToken(tokenName) {
-
     const token = CONTRACTS[tokenName];
 
     if (
         !token ||
-        token.type !== "ERC20"
+        token.type !== "ERC20" ||
+        !token.address ||
+        !Number.isInteger(token.decimals)
     ) {
-
-        throw new Error(
-            "ERC20 token is not registered."
-        );
-
+        throw new Error("ERC20 token is not registered correctly.");
     }
 
     const signer = await getWalletSigner();
@@ -891,58 +807,38 @@ async function getWritableToken(tokenName) {
         ABIS.ERC20,
         signer
     );
-
 }
 
-// ============================================================
-// 21. PARSE TOKEN AMOUNT
-// ============================================================
+/**
+ * ============================================================
+ * 18. PARSE TOKEN AMOUNT
+ * ============================================================
+ */
 
 /**
- * Converts a human-readable token amount into its smallest unit.
- *
- * Uses exact decimal parsing without floating-point arithmetic.
- *
- * @param {string} tokenName - Registered token identifier.
- * @param {string|number} amount - Human-readable token amount.
- * @returns {bigint} Parsed token amount.
+ * Convert a human-readable token amount into its smallest unit.
  */
 function parseTokenAmount(tokenName, amount) {
-
     const token = CONTRACTS[tokenName];
 
     if (
         !token ||
         token.type !== "ERC20"
     ) {
-
-        throw new Error(
-            "ERC20 token is not registered."
-        );
-
+        throw new Error("ERC20 token is not registered.");
     }
 
     if (
         amount === null ||
         amount === undefined
     ) {
-
-        throw new Error(
-            "Token amount is unavailable."
-        );
-
+        throw new Error("Token amount is unavailable.");
     }
 
     const amountString = String(amount).trim();
 
-    if (
-        !/^\d+(\.\d+)?$/.test(amountString)
-    ) {
-
-        throw new Error(
-            "Invalid token amount format."
-        );
-
+    if (!/^\d+(\.\d+)?$/.test(amountString)) {
+        throw new Error("Invalid token amount format.");
     }
 
     const value = parseUnits(
@@ -951,50 +847,33 @@ function parseTokenAmount(tokenName, amount) {
     );
 
     if (value <= 0n) {
-
-        throw new Error(
-            "Token amount must be greater than zero."
-        );
-
+        throw new Error("Token amount must be greater than zero.");
     }
 
     return value;
-
 }
 
-// ============================================================
-// 22. PARSE NATIVE POL AMOUNT
-// ============================================================
+/**
+ * ============================================================
+ * 19. PARSE NATIVE POL AMOUNT
+ * ============================================================
+ */
 
 /**
- * Converts a human-readable POL amount into its smallest unit.
- *
- * @param {string|number} amount - Human-readable POL amount.
- * @returns {bigint} Parsed POL amount.
+ * Convert a human-readable POL amount into its smallest unit.
  */
 function parseNativeAmount(amount) {
-
     if (
         amount === null ||
         amount === undefined
     ) {
-
-        throw new Error(
-            "POL amount is unavailable."
-        );
-
+        throw new Error("POL amount is unavailable.");
     }
 
     const amountString = String(amount).trim();
 
-    if (
-        !/^\d+(\.\d+)?$/.test(amountString)
-    ) {
-
-        throw new Error(
-            "Invalid POL amount format."
-        );
-
+    if (!/^\d+(\.\d+)?$/.test(amountString)) {
+        throw new Error("Invalid POL amount format.");
     }
 
     const value = parseUnits(
@@ -1003,37 +882,56 @@ function parseNativeAmount(amount) {
     );
 
     if (value <= 0n) {
-
-        throw new Error(
-            "POL amount must be greater than zero."
-        );
-
+        throw new Error("POL amount must be greater than zero.");
     }
 
     return value;
-
 }
 
-// ============================================================
-// 23. TRANSFER ERC20 TOKEN
-// ============================================================
+/**
+ * ============================================================
+ * 20. VALIDATE TRANSACTION SESSION
+ * ============================================================
+ */
 
 /**
- * Submits an ERC20 token transfer transaction.
- *
- * @param {string} tokenName - Registered ERC20 token identifier.
- * @param {string} recipient - Destination wallet address.
- * @param {string|number} amount - Human-readable token amount.
- * @returns {Promise<object>} Transaction information.
+ * Revalidate wallet state immediately before a transaction.
+ */
+async function validateTransactionSession() {
+    const expectedAddress = validateWallet();
+
+    const signer = await getWalletSigner();
+
+    const actualAddress = await signer.getAddress();
+
+    if (
+        actualAddress.toLowerCase() !==
+        expectedAddress.toLowerCase()
+    ) {
+        clearWalletSession();
+
+        throw new Error(
+            "Wallet session changed before transaction submission."
+        );
+    }
+
+    return signer;
+}
+
+/**
+ * ============================================================
+ * 21. TRANSFER ERC20 TOKEN
+ * ============================================================
+ */
+
+/**
+ * Submit an ERC20 token transfer transaction.
  */
 export async function transferToken(
     tokenName,
     recipient,
     amount
 ) {
-
-    validateWallet();
-
     const destination = validateAddress(recipient);
 
     const value = parseTokenAmount(
@@ -1041,7 +939,15 @@ export async function transferToken(
         amount
     );
 
-    const contract = await getWritableToken(tokenName);
+    const signer = await validateTransactionSession();
+
+    const token = CONTRACTS[tokenName];
+
+    const contract = new Contract(
+        token.address,
+        ABIS.ERC20,
+        signer
+    );
 
     const tx = await contract.transfer(
         destination,
@@ -1049,77 +955,55 @@ export async function transferToken(
     );
 
     return {
-
         hash: tx.hash,
-
         wait: () => tx.wait()
-
     };
-
 }
 
-// ============================================================
-// 24. TRANSFER NATIVE POL
-// ============================================================
+/**
+ * ============================================================
+ * 22. TRANSFER NATIVE POL
+ * ============================================================
+ */
 
 /**
- * Submits a native POL transfer transaction.
- *
- * @param {string} recipient - Destination wallet address.
- * @param {string|number} amount - Human-readable POL amount.
- * @returns {Promise<object>} Transaction information.
+ * Submit a native POL transfer transaction.
  */
 export async function transferNative(
     recipient,
     amount
 ) {
-
-    validateWallet();
-
     const destination = validateAddress(recipient);
 
     const value = parseNativeAmount(amount);
 
-    const signer = await getWalletSigner();
+    const signer = await validateTransactionSession();
 
     const tx = await signer.sendTransaction({
-
         to: destination,
-
         value
-
     });
 
     return {
-
         hash: tx.hash,
-
         wait: () => tx.wait()
-
     };
-
 }
 
-// ============================================================
-// 25. APPROVE ERC20 TOKEN
-// ============================================================
+/**
+ * ============================================================
+ * 23. APPROVE ERC20 TOKEN
+ * ============================================================
+ */
 
 /**
- * Submits an ERC20 approval transaction.
- *
- * @param {string} tokenName - Registered ERC20 token identifier.
- * @param {string} spender - Authorized spender address.
- * @param {string|number} amount - Human-readable approval amount.
- * @returns {Promise<object>} Transaction information.
+ * Submit an ERC20 approval transaction.
  */
 export async function approveToken(
     tokenName,
     spender,
     amount
 ) {
-
-    validateWallet();
-
     const spenderAddress = validateAddress(spender);
 
     const value = parseTokenAmount(
@@ -1127,7 +1011,15 @@ export async function approveToken(
         amount
     );
 
-    const contract = await getWritableToken(tokenName);
+    const signer = await validateTransactionSession();
+
+    const token = CONTRACTS[tokenName];
+
+    const contract = new Contract(
+        token.address,
+        ABIS.ERC20,
+        signer
+    );
 
     const tx = await contract.approve(
         spenderAddress,
@@ -1135,76 +1027,25 @@ export async function approveToken(
     );
 
     return {
-
         hash: tx.hash,
-
         wait: () => tx.wait()
-
     };
-
 }
 
-// ============================================================
-// 26. APPROVE UNLIMITED ERC20 TOKEN
-// ============================================================
+/**
+ * ============================================================
+ * 24. APPROVE UNLIMITED ERC20 TOKEN
+ * ============================================================
+ */
 
 /**
- * Submits an unlimited ERC20 approval transaction.
- *
- * This operation explicitly authorizes the maximum uint256 amount.
- *
- * @param {string} tokenName - Registered ERC20 token identifier.
- * @param {string} spender - Authorized spender address.
- * @returns {Promise<object>} Transaction information.
+ * Submit an unlimited ERC20 approval transaction.
  */
 export async function approveUnlimited(
     tokenName,
     spender
 ) {
-
-    validateWallet();
-
     const spenderAddress = validateAddress(spender);
-
-    const contract = await getWritableToken(tokenName);
-
-    const maxAmount =
-        0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffn;
-
-    const tx = await contract.approve(
-        spenderAddress,
-        maxAmount
-    );
-
-    return {
-
-        hash: tx.hash,
-
-        wait: () => tx.wait()
-
-    };
-
-}
-
-// ============================================================
-// 27. CHECK ERC20 ALLOWANCE
-// ============================================================
-
-/**
- * Reads ERC20 allowance through the shared RPC Manager.
- *
- * This operation does not require wallet signing.
- *
- * @param {string} tokenName - Registered token identifier.
- * @param {string} owner - Token owner address.
- * @param {string} spender - Authorized spender address.
- * @returns {Promise<object>} Raw and formatted allowance.
- */
-export async function checkAllowance(
-    tokenName,
-    owner,
-    spender
-) {
 
     const token = CONTRACTS[tokenName];
 
@@ -1212,19 +1053,59 @@ export async function checkAllowance(
         !token ||
         token.type !== "ERC20"
     ) {
+        throw new Error("ERC20 token is not registered.");
+    }
 
-        throw new Error(
-            "ERC20 token is not registered."
-        );
+    const signer = await validateTransactionSession();
 
+    const contract = new Contract(
+        token.address,
+        ABIS.ERC20,
+        signer
+    );
+
+    const maxAmount = (1n << 256n) - 1n;
+
+    const tx = await contract.approve(
+        spenderAddress,
+        maxAmount
+    );
+
+    return {
+        hash: tx.hash,
+        wait: () => tx.wait()
+    };
+}
+
+/**
+ * ============================================================
+ * 25. CHECK ERC20 ALLOWANCE
+ * ============================================================
+ */
+
+/**
+ * Read ERC20 allowance through the shared RPC Manager.
+ *
+ * This operation does not require wallet signing.
+ */
+export async function checkAllowance(
+    tokenName,
+    owner,
+    spender
+) {
+    const token = CONTRACTS[tokenName];
+
+    if (
+        !token ||
+        token.type !== "ERC20"
+    ) {
+        throw new Error("ERC20 token is not registered.");
     }
 
     const ownerAddress = validateAddress(owner);
-
     const spenderAddress = validateAddress(spender);
 
     return rpcRequest(async provider => {
-
         const contract = new Contract(
             token.address,
             ABIS.ERC20,
@@ -1237,132 +1118,93 @@ export async function checkAllowance(
         );
 
         return {
-
             raw: allowance,
-
             formatted: formatUnits(
                 allowance,
                 token.decimals
             )
-
         };
-
     });
-
 }
 
-// ============================================================
-// 28. WAIT FOR TRANSACTION
-// ============================================================
+/**
+ * ============================================================
+ * 26. WAIT FOR TRANSACTION
+ * ============================================================
+ */
 
 /**
- * Waits for a transaction to receive one confirmation.
- *
- * @param {string} txHash - Transaction hash.
- * @returns {Promise<object>} Normalized transaction receipt.
+ * Wait for a transaction to receive configured confirmations.
  */
 export async function waitForTransaction(txHash) {
-
     if (
         typeof txHash !== "string" ||
         !/^0x[a-fA-F0-9]{64}$/.test(txHash)
     ) {
-
-        throw new Error(
-            "Invalid transaction hash."
-        );
-
+        throw new Error("Invalid transaction hash.");
     }
 
     const provider = await getBrowserProvider();
 
     const receipt = await provider.waitForTransaction(
         txHash,
-        1
+        TRANSACTION_CONFIRMATIONS
     );
 
     if (!receipt) {
-
         throw new Error(
             "Transaction receipt is not available yet."
         );
-
     }
 
     return {
-
         hash: receipt.hash,
-
-        status: receipt.status === 1
-            ? "success"
-            : "failed",
-
+        status: receipt.status === 1 ? "success" : "failed",
         blockNumber: receipt.blockNumber,
-
         gasUsed: receipt.gasUsed.toString()
-
     };
-
 }
 
-// ============================================================
-// 29. GENERATE POLYGONSCAN TRANSACTION URL
-// ============================================================
+/**
+ * ============================================================
+ * 27. EXPLORER URL HELPERS
+ * ============================================================
+ */
 
 /**
- * Generates a PolygonScan transaction URL.
- *
- * @param {string} txHash - Transaction hash.
- * @returns {string} PolygonScan transaction URL.
+ * Generate a transaction explorer URL.
  */
 export function getTransactionUrl(txHash) {
-
     if (
         typeof txHash !== "string" ||
         !/^0x[a-fA-F0-9]{64}$/.test(txHash)
     ) {
-
-        throw new Error(
-            "Invalid transaction hash."
-        );
-
+        throw new Error("Invalid transaction hash.");
     }
 
-    return `${NETWORK.EXPLORER}/tx/${txHash}`;
-
+    return `${EXPLORER_BASE_URL.replace(/\/+$/, "")}/tx/${txHash}`;
 }
 
-// ============================================================
-// 30. GENERATE POLYGONSCAN ADDRESS URL
-// ============================================================
-
 /**
- * Generates a PolygonScan wallet address URL.
- *
- * @param {string} address - Wallet address.
- * @returns {string} PolygonScan address URL.
+ * Generate a wallet address explorer URL.
  */
 export function getAddressUrl(address) {
-
     const validAddress = validateAddress(address);
 
-    return `${NETWORK.EXPLORER}/address/${validAddress}`;
-
+    return `${EXPLORER_BASE_URL.replace(/\/+$/, "")}/address/${validAddress}`;
 }
 
-// ============================================================
-// 31. DIAGNOSE WALLET SIGNER
-// ============================================================
+/**
+ * ============================================================
+ * 28. DIAGNOSE WALLET SIGNER
+ * ============================================================
+ */
 
 /**
- * Diagnoses the active wallet signer session.
- *
- * @returns {Promise<object>} Wallet signer diagnostic report.
+ * Diagnose the active wallet signer session.
  */
 export async function diagnoseWalletSigner() {
-
     try {
-
         const expectedAddress = validateWallet();
 
         const signer = await getWalletSigner();
@@ -1373,35 +1215,26 @@ export async function diagnoseWalletSigner() {
 
         const network = await provider.getNetwork();
 
+        const correctNetwork =
+            Number(network.chainId) === NETWORK_CHAIN_ID;
+
+        const matched =
+            expectedAddress.toLowerCase() ===
+            actualAddress.toLowerCase();
+
         return {
-
-            success: true,
-
+            success: correctNetwork && matched,
             walletAddress: expectedAddress,
-
             signerAddress: actualAddress,
-
             chainId: Number(network.chainId),
-
-            matched:
-                expectedAddress.toLowerCase() ===
-                actualAddress.toLowerCase(),
-
-            correctNetwork:
-                Number(network.chainId) === NETWORK.CHAIN_ID
-
+            matched,
+            correctNetwork
         };
 
     } catch (error) {
-
         return {
-
             success: false,
-
             error: error?.message || String(error)
-
         };
-
     }
-
 }

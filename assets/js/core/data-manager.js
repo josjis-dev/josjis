@@ -24,6 +24,7 @@
  * DATA SOURCES:
  * - Token Manager
  * - Wallet Manager
+ * - Contract Registry
  *
  * IMPORTANT:
  * This module does not communicate directly with blockchain RPC.
@@ -51,14 +52,18 @@ import {
 
 
 // ============================================================
-// 3. CENTRAL DATA STORE
+// 3. IMPORT CONTRACT REGISTRY
 // ============================================================
 
-/**
- * Stores the latest wallet and token information in memory.
- *
- * Data exists only during the current page session.
- */
+import {
+    CONTRACTS
+} from "./contract-registry.js";
+
+
+// ============================================================
+// 4. CENTRAL DATA STORE
+// ============================================================
+
 const dataStore = {
     wallet: null,
     balances: null,
@@ -69,7 +74,7 @@ const dataStore = {
 
 
 // ============================================================
-// 4. DATA LOADING STATE
+// 5. DATA LOADING STATE
 // ============================================================
 
 let loading = false;
@@ -78,27 +83,21 @@ let walletLoadPromise = null;
 
 let walletLoadAddress = null;
 
-/**
- * Tracks the latest wallet data request.
- *
- * Older requests cannot overwrite data created by newer requests.
- */
 let walletRequestVersion = 0;
 
+let cacheVersion = 0;
+
 
 // ============================================================
-// 5. ERROR MESSAGE HELPER
+// 6. ERROR MESSAGE HELPER
 // ============================================================
 
-/**
- * Extracts a readable message from an error value.
- *
- * @param {*} error - Original error.
- * @returns {string} Readable error message.
- */
 function getErrorMessage(error) {
 
-    if (error?.message) {
+    if (
+        error &&
+        typeof error.message === "string"
+    ) {
         return error.message;
     }
 
@@ -108,24 +107,63 @@ function getErrorMessage(error) {
 
 
 // ============================================================
-// 6. WALLET ADDRESS HELPER
+// 7. WALLET ADDRESS HELPER
 // ============================================================
 
-/**
- * Normalizes a wallet address for comparisons.
- *
- * @param {string} address - Wallet address.
- * @returns {string} Normalized address.
- */
 function normalizeAddress(address) {
 
-    return String(address).trim().toLowerCase();
+    if (
+        typeof address !== "string" ||
+        !/^0x[a-fA-F0-9]{40}$/.test(address.trim())
+    ) {
+        throw new Error(
+            "Invalid wallet address."
+        );
+    }
+
+    return address.trim().toLowerCase();
 
 }
 
 
 // ============================================================
-// 7. VALIDATE WALLET BALANCE DATA
+// 8. DATA CLONE HELPER
+// ============================================================
+
+/**
+ * Creates a safe copy of cached plain data.
+ *
+ * Preserves primitive values such as BigInt.
+ *
+ * @param {*} value - Original value.
+ * @returns {*} Independent copy.
+ */
+function cloneData(value) {
+
+    if (
+        value === null ||
+        typeof value !== "object"
+    ) {
+        return value;
+    }
+
+    if (Array.isArray(value)) {
+        return value.map(cloneData);
+    }
+
+    const output = {};
+
+    for (const [key, item] of Object.entries(value)) {
+        output[key] = cloneData(item);
+    }
+
+    return output;
+
+}
+
+
+// ============================================================
+// 9. VALIDATE WALLET BALANCE DATA
 // ============================================================
 
 /**
@@ -141,11 +179,9 @@ function validateBalances(balances) {
         typeof balances !== "object" ||
         Array.isArray(balances)
     ) {
-
         throw new Error(
             "Wallet balance data is unavailable."
         );
-
     }
 
     const keys = [
@@ -170,6 +206,19 @@ function validateBalances(balances) {
 
         }
 
+        if (
+            typeof balance !== "object" ||
+            Array.isArray(balance)
+        ) {
+
+            output[key] = {
+                error: "Invalid wallet balance data."
+            };
+
+            continue;
+
+        }
+
         if (balance.error) {
 
             output[key] = {
@@ -180,7 +229,20 @@ function validateBalances(balances) {
 
         }
 
-        output[key] = balance;
+        if (
+            balance.raw === undefined ||
+            typeof balance.formatted !== "string"
+        ) {
+
+            output[key] = {
+                error: "Incomplete wallet balance data."
+            };
+
+            continue;
+
+        }
+
+        output[key] = cloneData(balance);
 
     }
 
@@ -190,7 +252,27 @@ function validateBalances(balances) {
 
 
 // ============================================================
-// 8. LOAD WALLET DATA
+// 10. GET REGISTERED ERC20 TOKENS
+// ============================================================
+
+/**
+ * Retrieves registered ERC20 token identifiers.
+ *
+ * @returns {Array<string>} Registered token names.
+ */
+function getRegisteredTokenNames() {
+
+    return Object.keys(CONTRACTS).filter(tokenName => {
+
+        return CONTRACTS[tokenName]?.type === "ERC20";
+
+    });
+
+}
+
+
+// ============================================================
+// 11. LOAD WALLET DATA
 // ============================================================
 
 /**
@@ -199,28 +281,11 @@ function validateBalances(balances) {
  * @param {string} address - Wallet address.
  * @param {Object|null} suppliedBalances - Optional existing balances.
  * @returns {Promise<Object>} Wallet and balance information.
- *
- * FEATURES:
- * - Supports externally supplied balances.
- * - Prevents duplicate requests for the same wallet.
- * - Protects the cache against outdated requests.
- * - Maintains loading state for the latest request.
  */
 export async function loadWalletData(
     address,
     suppliedBalances = null
 ) {
-
-    if (
-        typeof address !== "string" ||
-        !address.trim()
-    ) {
-
-        throw new Error(
-            "Wallet address is unavailable."
-        );
-
-    }
 
     const normalizedAddress = normalizeAddress(address);
 
@@ -234,28 +299,24 @@ export async function loadWalletData(
             suppliedBalances
         );
 
-        // Invalidate any older wallet loading operation.
         walletRequestVersion++;
 
         walletLoadPromise = null;
         walletLoadAddress = null;
         loading = false;
 
-        // Update wallet information.
-        dataStore.wallet = {
+        const wallet = {
             ...getWalletInfo(),
-            address
+            address: address.trim()
         };
 
-        // Update cached balances.
+        dataStore.wallet = wallet;
         dataStore.balances = balances;
-
-        // Record successful update time.
         dataStore.lastUpdated = Date.now();
 
         return {
-            wallet: dataStore.wallet,
-            balances: dataStore.balances,
+            wallet: cloneData(wallet),
+            balances: cloneData(balances),
             lastUpdated: dataStore.lastUpdated
         };
 
@@ -269,9 +330,7 @@ export async function loadWalletData(
         walletLoadPromise &&
         walletLoadAddress === normalizedAddress
     ) {
-
         return walletLoadPromise;
-
     }
 
     // --------------------------------------------------------
@@ -279,64 +338,51 @@ export async function loadWalletData(
     // --------------------------------------------------------
 
     const requestVersion = ++walletRequestVersion;
+    const currentCacheVersion = cacheVersion;
 
     loading = true;
-
     walletLoadAddress = normalizedAddress;
 
     const requestPromise = (async () => {
 
         try {
 
-            // Retrieve balances through Token Manager.
-            const result = await getAllBalances(address);
+            const result = await getAllBalances(
+                address.trim()
+            );
 
-            // Validate returned balance information.
             const balances = validateBalances(result);
 
             const wallet = {
                 ...getWalletInfo(),
-                address
+                address: address.trim()
             };
 
-            /**
-             * Only the latest request may update the cache.
-             *
-             * This prevents an older wallet request from
-             * overwriting data belonging to a newer wallet.
-             */
-            if (
-                requestVersion === walletRequestVersion
-            ) {
+            const isCurrentRequest =
+                requestVersion === walletRequestVersion &&
+                currentCacheVersion === cacheVersion;
+
+            if (isCurrentRequest) {
 
                 dataStore.wallet = wallet;
-
                 dataStore.balances = balances;
-
                 dataStore.lastUpdated = Date.now();
 
             }
 
-            // Return the result to the original caller.
             return {
-                wallet,
-                balances,
-                lastUpdated:
-                    requestVersion === walletRequestVersion
-                        ? dataStore.lastUpdated
-                        : Date.now()
+                wallet: cloneData(wallet),
+                balances: cloneData(balances),
+                lastUpdated: isCurrentRequest
+                    ? dataStore.lastUpdated
+                    : Date.now()
             };
 
         } finally {
 
-            /**
-             * Only the active request may reset loading state.
-             *
-             * Older requests must not clear the state of
-             * a newer wallet loading operation.
-             */
             if (
-                requestVersion === walletRequestVersion
+                requestVersion === walletRequestVersion &&
+                currentCacheVersion === cacheVersion
             ) {
 
                 loading = false;
@@ -359,7 +405,7 @@ export async function loadWalletData(
 
 
 // ============================================================
-// 9. LOAD INDIVIDUAL TOKEN DETAILS
+// 12. LOAD INDIVIDUAL TOKEN DETAILS
 // ============================================================
 
 /**
@@ -370,9 +416,16 @@ export async function loadWalletData(
  */
 export async function loadTokenDetails(tokenName) {
 
+    const currentCacheVersion = cacheVersion;
+
     const details = await getTokenDetails(tokenName);
 
-    dataStore.tokenDetails[tokenName] = details;
+    if (currentCacheVersion === cacheVersion) {
+
+        dataStore.tokenDetails[tokenName] =
+            cloneData(details);
+
+    }
 
     return details;
 
@@ -380,20 +433,27 @@ export async function loadTokenDetails(tokenName) {
 
 
 // ============================================================
-// 10. LOAD INDIVIDUAL TOKEN TOTAL SUPPLY
+// 13. LOAD INDIVIDUAL TOKEN TOTAL SUPPLY
 // ============================================================
 
 /**
  * Retrieves and caches a token's total supply.
  *
  * @param {string} tokenName - Registered token identifier.
- * @returns {Promise<*>} Token total supply.
+ * @returns {Promise<Object>} Token total supply.
  */
 export async function loadTotalSupply(tokenName) {
 
+    const currentCacheVersion = cacheVersion;
+
     const supply = await getTotalSupply(tokenName);
 
-    dataStore.totalSupply[tokenName] = supply;
+    if (currentCacheVersion === cacheVersion) {
+
+        dataStore.totalSupply[tokenName] =
+            cloneData(supply);
+
+    }
 
     return supply;
 
@@ -401,20 +461,17 @@ export async function loadTotalSupply(tokenName) {
 
 
 // ============================================================
-// 11. LOAD ALL TOKEN DETAILS
+// 14. LOAD ALL TOKEN DETAILS
 // ============================================================
 
 /**
- * Retrieves metadata for all configured dashboard tokens.
+ * Retrieves metadata for all registered ERC20 tokens.
  *
  * @returns {Promise<Object>} Token metadata by token name.
  */
 export async function loadAllTokenDetails() {
 
-    const tokens = [
-        "JJS",
-        "USDT0"
-    ];
+    const tokens = getRegisteredTokenNames();
 
     const results = await Promise.allSettled(
 
@@ -435,7 +492,9 @@ export async function loadAllTokenDetails() {
                 result.status === "fulfilled"
                     ? result.value
                     : {
-                        error: getErrorMessage(result.reason)
+                        error: getErrorMessage(
+                            result.reason
+                        )
                     }
             ];
 
@@ -447,19 +506,17 @@ export async function loadAllTokenDetails() {
 
 
 // ============================================================
-// 12. LOAD ALL TOKEN TOTAL SUPPLY
+// 15. LOAD ALL TOKEN TOTAL SUPPLY
 // ============================================================
 
 /**
- * Retrieves total supply information for configured tokens.
+ * Retrieves total supply information for the primary token.
  *
  * @returns {Promise<Object>} Total supply results.
  */
 export async function loadAllTotalSupply() {
 
-    const tokens = [
-        "JJS"
-    ];
+    const tokens = ["JJS"];
 
     const results = await Promise.allSettled(
 
@@ -480,7 +537,9 @@ export async function loadAllTotalSupply() {
                 result.status === "fulfilled"
                     ? result.value
                     : {
-                        error: getErrorMessage(result.reason)
+                        error: getErrorMessage(
+                            result.reason
+                        )
                     }
             ];
 
@@ -492,7 +551,7 @@ export async function loadAllTotalSupply() {
 
 
 // ============================================================
-// 13. LOAD COMPLETE DASHBOARD DATA
+// 16. LOAD COMPLETE DASHBOARD DATA
 // ============================================================
 
 /**
@@ -507,16 +566,7 @@ export async function loadDashboardData(
     suppliedBalances = null
 ) {
 
-    if (
-        typeof address !== "string" ||
-        !address.trim()
-    ) {
-
-        throw new Error(
-            "Wallet address is unavailable."
-        );
-
-    }
+    normalizeAddress(address);
 
     let walletResult;
 
@@ -556,8 +606,8 @@ export async function loadDashboardData(
     // --------------------------------------------------------
 
     const [
-        tokenDetails,
-        totalSupply
+        tokenDetailsResult,
+        totalSupplyResult
     ] = await Promise.allSettled([
 
         loadAllTokenDetails(),
@@ -577,20 +627,20 @@ export async function loadDashboardData(
         balances: walletResult.balances,
 
         tokenDetails:
-            tokenDetails.status === "fulfilled"
-                ? tokenDetails.value
+            tokenDetailsResult.status === "fulfilled"
+                ? tokenDetailsResult.value
                 : {
                     error: getErrorMessage(
-                        tokenDetails.reason
+                        tokenDetailsResult.reason
                     )
                 },
 
         totalSupply:
-            totalSupply.status === "fulfilled"
-                ? totalSupply.value
+            totalSupplyResult.status === "fulfilled"
+                ? totalSupplyResult.value
                 : {
                     error: getErrorMessage(
-                        totalSupply.reason
+                        totalSupplyResult.reason
                     )
                 },
 
@@ -602,63 +652,59 @@ export async function loadDashboardData(
 
 
 // ============================================================
-// 14. GET COMPLETE CACHED DATA
+// 17. GET COMPLETE CACHED DATA
 // ============================================================
 
 /**
- * Returns the complete in-memory data store.
+ * Returns an independent copy of the in-memory data store.
  *
  * @returns {Object} Current cached application data.
- *
- * NOTE:
- * Returns the original dataStore object.
  */
 export function getCachedData() {
 
-    return dataStore;
+    return cloneData(dataStore);
 
 }
 
 
 // ============================================================
-// 15. GET CACHED WALLET BALANCES
+// 18. GET CACHED WALLET BALANCES
 // ============================================================
 
 /**
- * Returns the currently cached wallet balances.
+ * Returns an independent copy of cached wallet balances.
  *
  * @returns {Object|null} Cached balance information.
  */
 export function getCachedBalances() {
 
-    return dataStore.balances;
+    return cloneData(dataStore.balances);
 
 }
 
 
 // ============================================================
-// 16. CLEAR DATA CACHE
+// 19. CLEAR DATA CACHE
 // ============================================================
 
 /**
  * Clears all cached wallet and token information.
  *
- * Invalidates any active wallet request so that its
- * eventual result cannot overwrite the cleared cache.
+ * Invalidates active requests so their results cannot
+ * overwrite the cleared cache.
  */
 export function clearDataCache() {
 
-    // Invalidate any previous wallet request.
+    cacheVersion++;
+
     walletRequestVersion++;
 
-    // Reset wallet request state.
     walletLoadPromise = null;
 
     walletLoadAddress = null;
 
     loading = false;
 
-    // Clear cached application data.
     dataStore.wallet = null;
 
     dataStore.balances = null;
@@ -673,7 +719,7 @@ export function clearDataCache() {
 
 
 // ============================================================
-// 17. GET DATA LOADING STATUS
+// 20. GET DATA LOADING STATUS
 // ============================================================
 
 /**
@@ -689,7 +735,7 @@ export function isDataLoading() {
 
 
 // ============================================================
-// 18. GET LAST DATA UPDATE TIMESTAMP
+// 21. GET LAST DATA UPDATE TIMESTAMP
 // ============================================================
 
 /**

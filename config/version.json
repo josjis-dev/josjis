@@ -3,17 +3,19 @@
   "_comment": {
     "project": "JOSJIS",
     "file": "config/version.json",
-    "purpose": "Centralized version information for JosJis public configuration.",
+    "purpose": "Centralized version and compatibility information for JosJis public configuration.",
     "rules": [
-      "Update configVersion whenever app-config.json changes.",
+      "configVersion must match app-config.json.",
       "Update updatedAt whenever this file is modified.",
       "schemaVersion identifies the configuration structure.",
-      "minimumLoaderVersion defines the minimum compatible config loader version."
+      "minimumLoaderVersion defines the minimum compatible config loader version.",
+      "Configuration must not be accepted when its schema is unsupported.",
+      "Version comparisons must use semantic version comparison."
     ]
   },
 
   "schemaVersion": 1,
-  "configVersion": "1.0.1",
+  "configVersion": "1.0.2",
   "minimumLoaderVersion": "1.0.0",
-  "updatedAt": "2026-12-12"
+  "updatedAt": "2026-12-15"
 }

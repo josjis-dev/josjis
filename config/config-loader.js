@@ -4,7 +4,6 @@
  * PROJECT: JOSJIS
  * MODULE: CENTRAL CONFIGURATION LOADER
  * FILE: config/config-loader.js
- * NETWORK: Polygon Mainnet
  * ============================================================
  *
  * PURPOSE:
@@ -19,7 +18,8 @@
  * 5. Retry failed configuration requests.
  * 6. Cache the latest valid configuration.
  * 7. Recover from temporary network failures.
- * 8. Provide a consistent configuration API.
+ * 8. Preserve valid active configuration during refresh failures.
+ * 9. Provide a consistent configuration API.
  *
  * ============================================================
  */
@@ -28,6 +28,7 @@ const CONFIG_URL = new URL("./app-config.json", import.meta.url);
 const VERSION_URL = new URL("./version.json", import.meta.url);
 
 const CONFIG_LOADER_VERSION = "1.1.0";
+const SUPPORTED_CONFIG_SCHEMA_VERSION = 1;
 
 const CACHE_KEY = "josjis_central_config_v1";
 const CACHE_FORMAT_VERSION = 1;
@@ -94,7 +95,7 @@ function deepFreeze(value) {
 function parseVersion(version) {
     if (
         typeof version !== "string" ||
-        !/^\d+\.\d+\.\d+$/.test(version)
+        !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)
     ) {
         throw new Error("Invalid semantic version.");
     }
@@ -181,10 +182,34 @@ function isNonEmptyString(value) {
 }
 
 /**
+ * Validate a real calendar date using YYYY-MM-DD format.
+ */
+function isValidDate(value) {
+    if (
+        typeof value !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value)
+    ) {
+        return false;
+    }
+
+    const date = new Date(`${value}T00:00:00.000Z`);
+
+    if (Number.isNaN(date.getTime())) {
+        return false;
+    }
+
+    return date.toISOString().slice(0, 10) === value;
+}
+
+/**
  * Validate configuration version metadata.
  */
 function validateVersion(config, version) {
-    if (!version || typeof version !== "object") {
+    if (
+        !version ||
+        typeof version !== "object" ||
+        Array.isArray(version)
+    ) {
         throw new Error("Invalid configuration version metadata.");
     }
 
@@ -195,12 +220,21 @@ function validateVersion(config, version) {
         throw new Error("Invalid configuration schema version.");
     }
 
+    if (version.schemaVersion !== SUPPORTED_CONFIG_SCHEMA_VERSION) {
+        throw new Error(
+            `Unsupported configuration schema version: ${version.schemaVersion}.`
+        );
+    }
+
     if (
         !isNonEmptyString(version.configVersion) ||
         !isNonEmptyString(version.minimumLoaderVersion)
     ) {
         throw new Error("Configuration version metadata is incomplete.");
     }
+
+    parseVersion(version.configVersion);
+    parseVersion(version.minimumLoaderVersion);
 
     if (
         config.schemaVersion !== version.schemaVersion
@@ -225,14 +259,15 @@ function validateVersion(config, version) {
         );
     }
 
-    parseVersion(version.configVersion);
-    parseVersion(version.minimumLoaderVersion);
+    if (!isValidDate(version.updatedAt)) {
+        throw new Error("Invalid configuration update date.");
+    }
 
     if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(version.updatedAt || "") ||
-        Number.isNaN(Date.parse(`${version.updatedAt}T00:00:00Z`))
+        config.updatedAt !== undefined &&
+        config.updatedAt !== version.updatedAt
     ) {
-        throw new Error("Invalid configuration update date.");
+        throw new Error("Configuration update dates do not match.");
     }
 }
 
@@ -242,7 +277,11 @@ function validateVersion(config, version) {
 function validateApp(config) {
     const app = config.app;
 
-    if (!app || typeof app !== "object") {
+    if (
+        !app ||
+        typeof app !== "object" ||
+        Array.isArray(app)
+    ) {
         throw new Error("Application configuration is missing.");
     }
 
@@ -265,13 +304,18 @@ function validateApp(config) {
 function validateNetwork(config) {
     const network = config.network;
 
-    if (!network || typeof network !== "object") {
+    if (
+        !network ||
+        typeof network !== "object" ||
+        Array.isArray(network)
+    ) {
         throw new Error("Network configuration is missing.");
     }
 
     if (
         !isPositiveInteger(network.chainId) ||
-        !isNonEmptyString(network.name)
+        !isNonEmptyString(network.name) ||
+        !isNonEmptyString(network.rpcNetwork)
     ) {
         throw new Error("Invalid blockchain network configuration.");
     }
@@ -287,9 +331,11 @@ function validateNetwork(config) {
 
     if (
         !network.nativeCurrency ||
+        !isNonEmptyString(network.nativeCurrency.name) ||
         !isNonEmptyString(network.nativeCurrency.symbol) ||
         !Number.isInteger(network.nativeCurrency.decimals) ||
-        network.nativeCurrency.decimals < 0
+        network.nativeCurrency.decimals < 0 ||
+        network.nativeCurrency.decimals > 255
     ) {
         throw new Error("Invalid native currency configuration.");
     }
@@ -317,19 +363,20 @@ function validateNetwork(config) {
 function validateRPC(config) {
     const rpc = config.rpc;
 
-    if (!rpc || !Array.isArray(rpc.endpoints)) {
+    if (
+        !rpc ||
+        typeof rpc !== "object" ||
+        !Array.isArray(rpc.endpoints)
+    ) {
         throw new Error("RPC endpoints configuration is missing.");
     }
 
-    if (
-        !isPositiveInteger(rpc.timeout) ||
-        !Array.isArray(rpc.endpoints)
-    ) {
-        throw new Error("Invalid RPC settings.");
+    if (!isPositiveInteger(rpc.timeout)) {
+        throw new Error("Invalid RPC timeout setting.");
     }
 
     const enabledEndpoints = rpc.endpoints.filter(
-        (endpoint) => endpoint.enabled === true
+        (endpoint) => endpoint && endpoint.enabled === true
     );
 
     if (enabledEndpoints.length === 0) {
@@ -341,8 +388,11 @@ function validateRPC(config) {
 
     for (const endpoint of rpc.endpoints) {
         if (
+            !endpoint ||
+            typeof endpoint !== "object" ||
             !isNonEmptyString(endpoint.name) ||
-            !isValidUrl(endpoint.url)
+            !isValidUrl(endpoint.url) ||
+            typeof endpoint.enabled !== "boolean"
         ) {
             throw new Error("Invalid RPC endpoint.");
         }
@@ -388,7 +438,11 @@ function validateRPC(config) {
 function validateContracts(config) {
     const contracts = config.contracts;
 
-    if (!contracts || typeof contracts !== "object") {
+    if (
+        !contracts ||
+        typeof contracts !== "object" ||
+        Array.isArray(contracts)
+    ) {
         throw new Error("Contract configuration is missing.");
     }
 
@@ -416,14 +470,22 @@ function validateContracts(config) {
 function validateTokens(config) {
     const tokens = config.tokens;
 
-    if (!tokens || typeof tokens !== "object") {
+    if (
+        !tokens ||
+        typeof tokens !== "object" ||
+        Array.isArray(tokens)
+    ) {
         throw new Error("Token configuration is missing.");
     }
 
     for (const symbol of ["JJS", "USDT0", "POL"]) {
         const token = tokens[symbol];
 
-        if (!token || typeof token !== "object") {
+        if (
+            !token ||
+            typeof token !== "object" ||
+            Array.isArray(token)
+        ) {
             throw new Error(`Missing token configuration: ${symbol}.`);
         }
 
@@ -452,6 +514,14 @@ function validateTokens(config) {
     }
 
     if (
+        tokens.JJS.standard !== "ERC20" ||
+        tokens.USDT0.standard !== "ERC20" ||
+        tokens.POL.standard !== "NATIVE"
+    ) {
+        throw new Error("Token standards do not match the expected configuration.");
+    }
+
+    if (
         tokens.JJS.address.toLowerCase() !==
         config.contracts.JJS_TOKEN.toLowerCase()
     ) {
@@ -465,7 +535,11 @@ function validateTokens(config) {
 function validateDependencies(config) {
     const dependencies = config.dependencies;
 
-    if (!dependencies || typeof dependencies !== "object") {
+    if (
+        !dependencies ||
+        typeof dependencies !== "object" ||
+        Array.isArray(dependencies)
+    ) {
         throw new Error("Dependency configuration is missing.");
     }
 
@@ -478,6 +552,7 @@ function validateDependencies(config) {
 
         if (
             !dependency ||
+            typeof dependency !== "object" ||
             !isNonEmptyString(dependency.version) ||
             !isValidUrl(dependency.source)
         ) {
@@ -500,6 +575,8 @@ function validateStaking(config) {
 
     if (
         !staking ||
+        typeof staking !== "object" ||
+        Array.isArray(staking) ||
         !isValidAddress(staking.contractAddress) ||
         staking.contractAddress.toLowerCase() !==
             config.contracts.JJS_STAKING.toLowerCase()
@@ -549,10 +626,18 @@ function validateLiquidity(config) {
     }
 
     const liquidity = config.liquidity;
-    const poolKey = liquidity.poolKey;
 
     if (
         !liquidity ||
+        typeof liquidity !== "object" ||
+        Array.isArray(liquidity)
+    ) {
+        throw new Error("Invalid liquidity configuration.");
+    }
+
+    const poolKey = liquidity.poolKey;
+
+    if (
         liquidity.chainId !== config.network.chainId ||
         !isValidAddress(liquidity.poolManager) ||
         !isValidAddress(liquidity.reservesLens) ||
@@ -563,6 +648,7 @@ function validateLiquidity(config) {
 
     if (
         !poolKey ||
+        typeof poolKey !== "object" ||
         !isValidAddress(poolKey.currency0) ||
         !isValidAddress(poolKey.currency1) ||
         !isValidAddress(poolKey.hooks, true) ||
@@ -605,6 +691,7 @@ function validateDonations(config) {
 
     if (
         !donations ||
+        typeof donations !== "object" ||
         !isValidAddress(donations.walletAddress) ||
         !Array.isArray(donations.supportedTokens) ||
         donations.supportedTokens.length === 0
@@ -612,10 +699,18 @@ function validateDonations(config) {
         throw new Error("Invalid donation configuration.");
     }
 
+    const uniqueTokens = new Set();
+
     for (const symbol of donations.supportedTokens) {
-        if (!config.tokens[symbol]) {
-            throw new Error(`Unsupported donation token: ${symbol}.`);
+        if (
+            !isNonEmptyString(symbol) ||
+            !config.tokens[symbol] ||
+            uniqueTokens.has(symbol)
+        ) {
+            throw new Error(`Unsupported or duplicate donation token: ${symbol}.`);
         }
+
+        uniqueTokens.add(symbol);
     }
 }
 
@@ -631,6 +726,7 @@ function validateAppKit(config) {
 
     if (
         !appKit ||
+        typeof appKit !== "object" ||
         !isNonEmptyString(appKit.projectId) ||
         appKit.network !== config.network.rpcNetwork ||
         !appKit.metadata ||
@@ -655,6 +751,14 @@ function validateSocial(config) {
         return;
     }
 
+    if (
+        !config.social ||
+        typeof config.social !== "object" ||
+        Array.isArray(config.social)
+    ) {
+        throw new Error("Invalid social configuration.");
+    }
+
     for (const [key, url] of Object.entries(config.social)) {
         if (!isValidUrl(url)) {
             throw new Error(`Invalid social link: ${key}.`);
@@ -672,6 +776,15 @@ function validateConfig(config, version) {
         Array.isArray(config)
     ) {
         throw new Error("Invalid application configuration.");
+    }
+
+    if (
+        !Number.isSafeInteger(config.schemaVersion) ||
+        config.schemaVersion !== SUPPORTED_CONFIG_SCHEMA_VERSION
+    ) {
+        throw new Error(
+            `Unsupported configuration schema version: ${config.schemaVersion}.`
+        );
     }
 
     validateVersion(config, version);
@@ -836,7 +949,8 @@ function loadLocalCache() {
             parsed.formatVersion !== CACHE_FORMAT_VERSION ||
             !parsed.config ||
             !parsed.version ||
-            !Number.isFinite(parsed.savedAt)
+            !Number.isFinite(parsed.savedAt) ||
+            parsed.savedAt > Date.now()
         ) {
             throw new Error("Invalid local cache format.");
         }
@@ -913,6 +1027,15 @@ export async function loadConfig(options = {}) {
                 "[JosJis Config] Remote configuration failed:",
                 error.message
             );
+
+            // Preserve an already active configuration when refresh fails.
+            if (currentConfig && currentVersion) {
+                console.warn(
+                    "[JosJis Config] Keeping the previously active configuration."
+                );
+
+                return currentConfig;
+            }
 
             const cached = loadLocalCache();
 

@@ -24,11 +24,9 @@
       "Do not modify deployed contract addresses without deployment verification."
     ]
   },
-
   "schemaVersion": 1,
   "configVersion": "1.0.2",
   "updatedAt": "2026-12-15",
-
   "app": {
     "_comment": "General JosJis application information.",
     "name": "JosJis",
@@ -39,7 +37,6 @@
     "defaultChainId": 137,
     "defaultTokenSymbol": "JJS"
   },
-
   "network": {
     "_comment": "Primary blockchain network configuration.",
     "name": "Polygon Mainnet",
@@ -59,7 +56,6 @@
       "transactionUrl": "https://polygonscan.com/tx/"
     }
   },
-
   "rpc": {
     "_comment": "RPC endpoints and connection resilience settings. Endpoint order defines failover priority.",
     "timeout": 8000,
@@ -89,7 +85,6 @@
       }
     ]
   },
-
   "dependencies": {
     "_comment": "Centralized external JavaScript library versions and CDN sources.",
     "ethers": {
@@ -108,7 +103,6 @@
       "source": "https://esm.sh/@reown/appkit-adapter-ethers@2.0.0"
     }
   },
-
   "contracts": {
     "_comment": "JosJis smart contract addresses on Polygon Mainnet.",
     "JJS_TOKEN": "0x52C8Ff13ada1431376b3E77E8219b644805122dF",
@@ -116,7 +110,6 @@
     "JJS_LOCKER": null,
     "JJS_LIQUIDITY": null
   },
-
   "tokens": {
     "_comment": "Token metadata used throughout the JosJis ecosystem.",
     "JJS": {
@@ -141,7 +134,6 @@
       "standard": "NATIVE"
     }
   },
-
   "staking": {
     "_comment": "Staking application settings for the current deployment.",
     "contractAddress": "0x9b196084F6650bf5A1f38d2Abc0f93358Dc31382",
@@ -157,7 +149,6 @@
       "timeout": 180000
     }
   },
-
   "liquidity": {
     "_comment": "Uniswap V4 liquidity configuration on Polygon Mainnet.",
     "chainId": 137,
@@ -173,7 +164,6 @@
       "hooks": "0x0000000000000000000000000000000000000000"
     }
   },
-
   "donations": {
     "_comment": "Public wallet address used to receive voluntary community donations on Polygon.",
     "walletAddress": "0xc9F21B3e48C92dA0FBC31c782836F2b75ac9761C",
@@ -183,7 +173,6 @@
       "USDT0"
     ]
   },
-
   "appKit": {
     "_comment": "Public Reown AppKit project configuration.",
     "projectId": "ea2b7e670f2c0331bca41ba7f66f0126",
@@ -199,9 +188,7 @@
       ]
     }
   },
-
   "social": {
-    "_comment": "Official JosJis social media links.",
     "x": "https://x.com/JosJisToken",
     "telegram": "https://t.me/josjis_token",
     "tiktok": "https://www.tiktok.com/@josjistoken"

@@ -518,6 +518,7 @@
         let expectedChainId = null;
         let networkName = "the configured network";
         let autoRefreshInterval = null;
+        let autoRefreshIntervalMs = 15000;
 
         let activeAddress = null;
         let refreshRequestId = 0;
@@ -585,7 +586,7 @@
 
             autoRefreshInterval = setInterval(() => {
                 syncWallet(null, true);
-            }, appConfig.staking.autoRefresh);
+            }, autoRefreshIntervalMs);
         }
 
         function showDisconnected() {
@@ -961,7 +962,7 @@
                     );
                 }
 
-                appConfig.staking.autoRefresh = refreshInterval;
+                autoRefreshIntervalMs = refreshInterval;
 
                 networkName =
                     appConfig.network.name ||

@@ -8,15 +8,37 @@
 
     <title>JosJis Roadmap | JJS Development</title>
 
-    <meta name="description" content="Explore the JosJis development roadmap, from the Polygon token foundation to JJS staking, membership NFTs, multi-chain expansion, and future blockchain infrastructure.">
+    <meta
+        name="description"
+        content="Explore the JosJis development roadmap, from the Polygon token foundation to JJS staking, membership NFTs, multi-chain expansion, and future blockchain infrastructure."
+    >
+
+    <meta
+        property="og:title"
+        content="JosJis Roadmap | JJS Development"
+    >
+
+    <meta
+        property="og:description"
+        content="Explore the development journey and long-term vision of the JosJis blockchain ecosystem."
+    >
+
+    <meta
+        property="og:type"
+        content="website"
+    >
+
+    <meta
+        property="og:url"
+        content="https://josjis.dev/roadmap.html"
+    >
 
     <link rel="canonical" href="https://josjis.dev/roadmap.html">
 
-    <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer and Components -->
-    <script src="assets/js/header.js" defer></script>
+    <!-- Shared Components -->
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
@@ -69,6 +91,7 @@
         .intro {
             color: var(--muted);
             margin-bottom: 30px;
+            line-height: 1.8;
         }
 
         .legend {
@@ -140,6 +163,7 @@
         .phase p {
             color: var(--muted);
             font-size: 14px;
+            line-height: 1.7;
             margin: 8px 0;
         }
 
@@ -147,6 +171,7 @@
             padding-left: 20px;
             color: #ddd;
             font-size: 14px;
+            line-height: 1.7;
         }
 
         .phase li {
@@ -204,11 +229,15 @@
         .roadmap-card p {
             color: var(--muted);
             font-size: 14px;
+            line-height: 1.8;
         }
 
         .roadmap-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(220px, 1fr)
+            );
             gap: 18px;
         }
 
@@ -238,6 +267,7 @@
             color: var(--muted);
             max-width: 700px;
             margin: auto;
+            line-height: 1.8;
         }
 
         @media (max-width: 600px) {
@@ -261,14 +291,22 @@
                 left: -32px;
             }
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+        }
     </style>
 </head>
 
 <body>
 
-    <!-- Shared header loaded from header.js -->
+    <!-- Shared Header -->
+    <div data-josjis-header></div>
 
-    <div class="hero">
+    <!-- Roadmap Hero -->
+    <section class="hero">
 
         <div class="tag">
             THE JOSJIS DEVELOPMENT JOURNEY
@@ -284,10 +322,11 @@
             powered by JosJis ($JJS).
         </p>
 
-    </div>
+    </section>
 
     <main class="container">
 
+        <!-- Development Direction -->
         <section>
 
             <div class="heading">
@@ -313,6 +352,7 @@
 
         </section>
 
+        <!-- Development Phases -->
         <section>
 
             <div class="heading">
@@ -322,6 +362,7 @@
 
             <div class="timeline">
 
+                <!-- Phase 1 -->
                 <div class="phase completed">
 
                     <span class="phase-label done">
@@ -345,6 +386,7 @@
 
                 </div>
 
+                <!-- Phase 2 -->
                 <div class="phase in-progress">
 
                     <span class="phase-label progress">
@@ -396,9 +438,12 @@
 
                 </div>
 
+                <!-- Phase 3 -->
                 <div class="phase">
 
-                    <span class="phase-label planned">PLANNED</span>
+                    <span class="phase-label planned">
+                        PLANNED
+                    </span>
 
                     <h3>Phase 3 — Multi-Chain Expansion</h3>
 
@@ -418,9 +463,12 @@
 
                 </div>
 
+                <!-- Phase 4 -->
                 <div class="phase">
 
-                    <span class="phase-label research">RESEARCH</span>
+                    <span class="phase-label research">
+                        RESEARCH
+                    </span>
 
                     <h3>Phase 4 — JGPS Development</h3>
 
@@ -439,6 +487,7 @@
 
                 </div>
 
+                <!-- Phase 5 -->
                 <div class="phase">
 
                     <span class="phase-label longterm">
@@ -462,6 +511,7 @@
 
                 </div>
 
+                <!-- Phase 6 -->
                 <div class="phase">
 
                     <span class="phase-label longterm">
@@ -488,6 +538,7 @@
 
         </section>
 
+        <!-- Development Principles -->
         <section>
 
             <div class="heading">
@@ -533,6 +584,7 @@
 
         </section>
 
+        <!-- Roadmap Disclaimer -->
         <section>
 
             <div class="roadmap-card notice">
@@ -562,6 +614,7 @@
 
         </section>
 
+        <!-- Vision -->
         <section>
 
             <div class="vision">
@@ -581,7 +634,8 @@
 
     </main>
 
-    <!-- Shared footer loaded from footer.js -->
+    <!-- Shared Footer -->
+    <div data-josjis-footer></div>
 
 </body>
 </html>

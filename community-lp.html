@@ -12,11 +12,19 @@
 
     <meta name="theme-color" content="#0c0914">
 
+    <link rel="canonical" href="https://josjis.dev/community-lp.html">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="JosJis Community LP Program">
+    <meta property="og:description" content="Learn about JJS community liquidity, the Polygon pool, and liquidity provision risks.">
+    <meta property="og:url" content="https://josjis.dev/community-lp.html">
+    <meta property="og:site_name" content="JosJis">
+
     <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer & Components -->
-    <script src="assets/js/header.js" defer></script>
+    <!-- Shared Modules -->
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
@@ -25,7 +33,12 @@
             text-align: center;
             padding: 100px 20px 80px;
             background:
-                radial-gradient(ellipse at top, #422365 0%, #1b102b 38%, #0c0914 78%);
+                radial-gradient(
+                    ellipse at top,
+                    #422365 0%,
+                    #1b102b 38%,
+                    #0c0914 78%
+                );
         }
 
         .lp-hero-tag,
@@ -105,7 +118,10 @@
 
         .lp-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(220px, 1fr)
+            );
             gap: 18px;
         }
 
@@ -133,7 +149,12 @@
         }
 
         .lp-pool-box {
-            background: linear-gradient(135deg, #39205a, #1b1229, #171222);
+            background: linear-gradient(
+                135deg,
+                #39205a,
+                #1b1229,
+                #171222
+            );
             border: 1px solid var(--purple-dark);
             border-radius: 18px;
             padding: 28px;
@@ -260,7 +281,11 @@
             padding: 38px 24px;
             border: 1px solid var(--purple-dark);
             border-radius: 18px;
-            background: radial-gradient(circle at center, #39205a, #171222 75%);
+            background: radial-gradient(
+                circle at center,
+                #39205a,
+                #171222 75%
+            );
         }
 
         .lp-final h2 {
@@ -302,456 +327,606 @@
                 padding: 18px 16px 18px 58px;
             }
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            .lp-button {
+                transition: none;
+            }
+
+            .lp-button:hover {
+                transform: none;
+            }
+        }
     </style>
 </head>
 
 <body>
 
-<!-- SHARED HEADER LOADED FROM header.js -->
+    <!-- Shared Header -->
+    <div data-josjis-header></div>
 
-<section class="lp-hero">
-    <div class="lp-hero-tag">JOSJIS COMMUNITY PARTICIPATION</div>
+    <section class="lp-hero">
 
-    <h1>
-        Support the Pool.<br>
-        <span>Strengthen the Community.</span>
-    </h1>
+        <div class="lp-hero-tag">
+            JOSJIS COMMUNITY PARTICIPATION
+        </div>
 
-    <p>
-        The JosJis Community LP Program introduces liquidity provision
-        as one way for the community to support the JJS trading market
-        on Polygon. Learn how liquidity works, review the risks, and
-        explore the available pool information before participating.
-    </p>
+        <h1>
+            Support the Pool.<br>
+            <span>Strengthen the Community.</span>
+        </h1>
 
-    <div class="lp-actions">
-        <a class="lp-button" href="liquidity/#pool">
-            Open Liquidity Center
-        </a>
-
-        <a
-            class="lp-button lp-button-secondary"
-            href="#"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-jjs-contract-link
-        >
-            Verify JJS Contract
-        </a>
-    </div>
-</section>
-
-<main class="lp-content">
-
-    <!-- ABOUT THE PROGRAM -->
-    <section class="lp-section">
-        <div class="lp-section-tag">ABOUT THE PROGRAM</div>
-        <h2>What Is Community Liquidity?</h2>
-
-        <p class="lp-intro">
-            Liquidity providers (LPs) deposit supported token pairs into
-            a decentralized exchange pool. These assets help other users
-            swap between tokens. In return, LPs may receive a share of
-            eligible trading fees according to the pool rules and their
-            position. Fees are not guaranteed and depend on actual trading
-            activity and pool conditions.
+        <p>
+            The JosJis Community LP Program introduces liquidity provision
+            as one way for the community to support the JJS trading market
+            on Polygon. Learn how liquidity works, review the risks, and
+            explore the available pool information before participating.
         </p>
-
-        <div class="lp-grid">
-
-            <article class="lp-card">
-                <div class="lp-card-icon">🌊</div>
-                <h3>Support Swaps</h3>
-                <p>
-                    Liquidity can help make JJS swaps possible and improve
-                    the trading experience for community members.
-                </p>
-            </article>
-
-            <article class="lp-card">
-                <div class="lp-card-icon">🤝</div>
-                <h3>Community Participation</h3>
-                <p>
-                    Members can take part in supporting the market
-                    infrastructure around the JosJis ecosystem.
-                </p>
-            </article>
-
-            <article class="lp-card">
-                <div class="lp-card-icon">⚙️</div>
-                <h3>Understand the Pool</h3>
-                <p>
-                    The Liquidity Center provides a place to review
-                    available on-chain pool information before making
-                    a decision.
-                </p>
-            </article>
-
-        </div>
-    </section>
-
-    <!-- POOL INFORMATION -->
-    <section class="lp-section">
-        <div class="lp-section-tag">OFFICIAL JJS INFORMATION</div>
-        <h2>Explore the JJS Liquidity Pool</h2>
-
-        <div class="lp-pool-box">
-            <h3>JosJis ($JJS) — Polygon</h3>
-
-            <p>
-                Visit the JosJis Liquidity Center to view the pool
-                information currently monitored by the website.
-                Always verify the token pair, network, pool address,
-                fee tier, and position details on the exchange before
-                depositing assets.
-            </p>
-
-            <div class="lp-token-address">
-                <strong>JJS Contract:</strong><br>
-                <span data-jjs-contract-address>
-                    Loading contract address...
-                </span>
-            </div>
-
-            <div class="lp-actions" style="justify-content:flex-start;">
-                <a class="lp-button" href="liquidity/#pool">
-                    View Pool Information
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- ANDROID LP GUIDE -->
-    <section class="lp-section" id="lp-guide">
-        <div class="lp-section-tag">ANDROID PARTICIPATION GUIDE</div>
-        <h2>How to Provide Liquidity Using MetaMask</h2>
-
-        <p class="lp-intro">
-            This guide explains the general process of adding liquidity
-            to a Uniswap V4 pool using MetaMask on Android. The exact
-            interface and available options may change depending on
-            the exchange and wallet version.
-        </p>
-
-        <div class="lp-steps">
-
-            <article class="lp-step">
-                <h3>Prepare Your MetaMask Wallet</h3>
-                <p>
-                    Open MetaMask on your Android phone and make sure
-                    you are using the Polygon network.
-                </p>
-                <ul>
-                    <li>Keep enough POL for network transaction fees.</li>
-                    <li>Prepare the two assets required by the selected pool.</li>
-                    <li>Never share your recovery phrase or private key.</li>
-                </ul>
-            </article>
-
-            <article class="lp-step">
-                <h3>Open the JosJis Liquidity Center</h3>
-                <p>
-                    Visit the Liquidity Center and review the monitored
-                    JJS pool information before proceeding.
-                </p>
-                <ul>
-                    <li>Check that the network is Polygon.</li>
-                    <li>Verify the JJS contract address.</li>
-                    <li>Confirm the paired token and fee tier.</li>
-                    <li>Open the corresponding pool through the provided exchange link.</li>
-                </ul>
-            </article>
-
-            <article class="lp-step">
-                <h3>Connect MetaMask to Uniswap</h3>
-                <p>
-                    Open the official Uniswap interface and connect
-                    your wallet using the supported MetaMask connection
-                    method. Check the website address before connecting.
-                </p>
-                <p>
-                    Confirm that your wallet is connected to Polygon.
-                    Connecting a wallet does not automatically deposit
-                    or transfer your assets.
-                </p>
-            </article>
-
-            <article class="lp-step">
-                <h3>Open the Pool and Select Add Liquidity</h3>
-                <p>
-                    Navigate to the correct JJS pool and choose the
-                    option to add liquidity. Carefully verify the
-                    token pair and pool fee tier.
-                </p>
-                <p>
-                    Do not select a similarly named token or an
-                    unrelated pool. Always compare token addresses
-                    with the official information.
-                </p>
-            </article>
-
-            <article class="lp-step">
-                <h3>Choose Your Deposit Amount</h3>
-                <p>
-                    Enter the amount of each asset you want to provide.
-                    The interface may calculate the required amount
-                    of the other asset based on the selected price range
-                    and pool price.
-                </p>
-                <p>
-                    Review the estimated deposit amounts and keep
-                    additional POL available for transaction fees.
-                </p>
-            </article>
-
-            <article class="lp-step">
-                <h3>Understand Your Price Range</h3>
-                <p>
-                    Uniswap V4 concentrated liquidity positions use
-                    a selected price range. Your liquidity may only
-                    be active while the pool price remains within
-                    that range.
-                </p>
-                <ul>
-                    <li>A narrower range concentrates liquidity but may require more monitoring.</li>
-                    <li>A wider range can cover more price movement but distributes liquidity differently.</li>
-                    <li>If the price moves outside your range, your position may become one-sided and stop earning swap fees until it becomes active again.</li>
-                </ul>
-                <p>
-                    Choose a range only after understanding how it
-                    affects your position. Do not assume that a
-                    particular range guarantees fees or protects
-                    your deposit value.
-                </p>
-            </article>
-
-            <article class="lp-step">
-                <h3>Review and Confirm the Transaction</h3>
-                <p>
-                    If token approval is required, review the approval
-                    request first. Then review the liquidity transaction
-                    in MetaMask.
-                </p>
-                <ul>
-                    <li>Check the token amounts.</li>
-                    <li>Check the network and estimated gas fee.</li>
-                    <li>Read the transaction details before signing.</li>
-                    <li>Never approve a transaction you do not understand.</li>
-                </ul>
-            </article>
-
-            <article class="lp-step">
-                <h3>Monitor Your LP Position</h3>
-                <p>
-                    After the transaction is confirmed, check your
-                    Uniswap position details.
-                </p>
-                <ul>
-                    <li>Monitor the current pool price and your selected range.</li>
-                    <li>Review the token composition of your position.</li>
-                    <li>Check eligible fees when the interface provides them.</li>
-                    <li>Understand the withdrawal process before you need it.</li>
-                </ul>
-            </article>
-
-        </div>
-
-        <div class="lp-note">
-            <h3>Important: Every LP Position Is Different</h3>
-            <p>
-                The amount of each token, price range, fee tier,
-                and position status can affect how a liquidity
-                position behaves. Always review the current
-                transaction details in your wallet and exchange
-                interface. This guide is educational and does not
-                execute transactions for you.
-            </p>
-        </div>
 
         <div class="lp-actions">
+
             <a class="lp-button" href="liquidity/#pool">
-                Review JJS Pool
+                Open Liquidity Center
             </a>
-        </div>
-    </section>
 
-    <!-- GENERAL PARTICIPATION -->
-    <section class="lp-section">
-        <div class="lp-section-tag">BEFORE YOU PARTICIPATE</div>
-        <h2>LP Participation Checklist</h2>
-
-        <p class="lp-intro">
-            Before depositing assets, make sure you understand
-            the pool and the position you are creating.
-        </p>
-
-        <div class="lp-grid">
-
-            <article class="lp-card">
-                <div class="lp-card-icon">🔍</div>
-                <h3>Verify the Pool</h3>
-                <p>
-                    Confirm the network, token addresses, pool identity,
-                    and fee tier.
-                </p>
-            </article>
-
-            <article class="lp-card">
-                <div class="lp-card-icon">💰</div>
-                <h3>Check Your Budget</h3>
-                <p>
-                    Only use assets you can afford to risk and keep
-                    enough POL for transaction fees.
-                </p>
-            </article>
-
-            <article class="lp-card">
-                <div class="lp-card-icon">📊</div>
-                <h3>Understand Price Range</h3>
-                <p>
-                    Learn how concentrated liquidity works and
-                    how price movement affects your position.
-                </p>
-            </article>
-
-            <article class="lp-card">
-                <div class="lp-card-icon">📱</div>
-                <h3>Monitor Regularly</h3>
-                <p>
-                    Check your position and understand when it
-                    becomes inactive or one-sided.
-                </p>
-            </article>
+            <a
+                class="lp-button lp-button-secondary"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-jjs-contract-link
+            >
+                Verify JJS Contract
+            </a>
 
         </div>
+
     </section>
 
-    <!-- RISKS -->
-    <section class="lp-section">
-        <div class="lp-section-tag">IMPORTANT INFORMATION</div>
-        <h2>Understand the Risks</h2>
+    <main class="lp-content">
 
-        <div class="lp-risk">
-            <h3>Liquidity provision involves risk</h3>
+        <!-- ABOUT THE PROGRAM -->
+        <section class="lp-section">
 
-            <p>
-                Providing liquidity is not the same as holding tokens
-                in a wallet. The value and composition of your position
-                can change as market prices move.
+            <div class="lp-section-tag">
+                ABOUT THE PROGRAM
+            </div>
+
+            <h2>What Is Community Liquidity?</h2>
+
+            <p class="lp-intro">
+                Liquidity providers (LPs) deposit supported token pairs into
+                a decentralized exchange pool. These assets help other users
+                swap between tokens. In return, LPs may receive a share of
+                eligible trading fees according to the pool rules and their
+                position. Fees are not guaranteed and depend on actual trading
+                activity and pool conditions.
             </p>
 
-            <ul>
-                <li>
-                    <strong>Impermanent loss:</strong>
-                    changes in the relative prices of the deposited
-                    tokens can leave an LP with a different value
-                    than simply holding them.
-                </li>
+            <div class="lp-grid">
 
-                <li>
-                    <strong>Price-range risk:</strong>
-                    in concentrated liquidity pools, a position can
-                    move out of its selected range and become one-sided.
-                    It may stop earning swap fees while out of range.
-                </li>
+                <article class="lp-card">
+                    <div class="lp-card-icon">🌊</div>
+                    <h3>Support Swaps</h3>
+                    <p>
+                        Liquidity can help make JJS swaps possible and improve
+                        the trading experience for community members.
+                    </p>
+                </article>
 
-                <li>
-                    <strong>Market risk:</strong>
-                    JJS and paired-token prices can fluctuate.
-                    You may lose some or all of the value you deposit.
-                </li>
+                <article class="lp-card">
+                    <div class="lp-card-icon">🤝</div>
+                    <h3>Community Participation</h3>
+                    <p>
+                        Members can take part in supporting the market
+                        infrastructure around the JosJis ecosystem.
+                    </p>
+                </article>
 
-                <li>
-                    <strong>Smart contract and network risk:</strong>
-                    decentralized exchange contracts, wallets,
-                    and blockchain networks may involve technical risks.
-                </li>
+                <article class="lp-card">
+                    <div class="lp-card-icon">⚙️</div>
+                    <h3>Understand the Pool</h3>
+                    <p>
+                        The Liquidity Center provides a place to review
+                        available on-chain pool information before making
+                        a decision.
+                    </p>
+                </article>
 
-                <li>
-                    <strong>Fees are not guaranteed:</strong>
-                    trading fees depend on pool activity, position
-                    status, and the exchange's fee rules.
-                </li>
+            </div>
 
-                <li>
-                    <strong>Transaction costs:</strong>
-                    approvals, deposits, withdrawals, and other
-                    blockchain transactions may require network fees.
-                </li>
-            </ul>
+        </section>
 
-            <p style="margin-top:12px;">
-                Only consider providing assets you can afford to risk.
-                Do your own research and verify all transaction details
-                before signing.
+        <!-- POOL INFORMATION -->
+        <section class="lp-section">
+
+            <div class="lp-section-tag">
+                OFFICIAL JJS INFORMATION
+            </div>
+
+            <h2>Explore the JJS Liquidity Pool</h2>
+
+            <div class="lp-pool-box">
+
+                <h3>
+                    <span data-jjs-name>JosJis</span>
+                    (<span data-jjs-symbol>JJS</span>) —
+                    <span data-jjs-network>Loading...</span>
+                </h3>
+
+                <p>
+                    Visit the JosJis Liquidity Center to view the pool
+                    information currently monitored by the website.
+                    Always verify the token pair, network, pool address,
+                    fee tier, and position details on the exchange before
+                    depositing assets.
+                </p>
+
+                <div class="lp-token-address">
+                    <strong>JJS Contract:</strong><br>
+                    <span data-jjs-contract-address>
+                        Loading contract address...
+                    </span>
+                </div>
+
+                <div class="lp-actions" style="justify-content:flex-start;">
+                    <a class="lp-button" href="liquidity/#pool">
+                        View Pool Information
+                    </a>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ANDROID LP GUIDE -->
+        <section class="lp-section" id="lp-guide">
+
+            <div class="lp-section-tag">
+                ANDROID PARTICIPATION GUIDE
+            </div>
+
+            <h2>How to Provide Liquidity Using MetaMask</h2>
+
+            <p class="lp-intro">
+                This guide explains the general process of adding liquidity
+                to a Uniswap V4 pool using MetaMask on Android. The exact
+                interface and available options may change depending on
+                the exchange and wallet version.
             </p>
-        </div>
-    </section>
 
-    <!-- FINAL CTA -->
-    <section class="lp-section">
-        <div class="lp-final">
-            <h2>One Token. One Community. Many Possibilities.</h2>
+            <div class="lp-steps">
 
-            <p>
-                Community liquidity is one possible way to participate
-                in the development of the JosJis ecosystem. Learn first,
-                verify the details, and make independent decisions.
-            </p>
+                <article class="lp-step">
+                    <h3>Prepare Your MetaMask Wallet</h3>
+                    <p>
+                        Open MetaMask on your Android phone and make sure
+                        you are using the Polygon network.
+                    </p>
+                    <ul>
+                        <li>Keep enough POL for network transaction fees.</li>
+                        <li>Prepare the two assets required by the selected pool.</li>
+                        <li>Never share your recovery phrase or private key.</li>
+                    </ul>
+                </article>
+
+                <article class="lp-step">
+                    <h3>Open the JosJis Liquidity Center</h3>
+                    <p>
+                        Visit the Liquidity Center and review the monitored
+                        JJS pool information before proceeding.
+                    </p>
+                    <ul>
+                        <li>Check that the network is Polygon.</li>
+                        <li>Verify the JJS contract address.</li>
+                        <li>Confirm the paired token and fee tier.</li>
+                        <li>Open the corresponding pool through the provided exchange link.</li>
+                    </ul>
+                </article>
+
+                <article class="lp-step">
+                    <h3>Connect MetaMask to Uniswap</h3>
+                    <p>
+                        Open the official Uniswap interface and connect
+                        your wallet using the supported MetaMask connection
+                        method. Check the website address before connecting.
+                    </p>
+                    <p>
+                        Confirm that your wallet is connected to Polygon.
+                        Connecting a wallet does not automatically deposit
+                        or transfer your assets.
+                    </p>
+                </article>
+
+                <article class="lp-step">
+                    <h3>Open the Pool and Select Add Liquidity</h3>
+                    <p>
+                        Navigate to the correct JJS pool and choose the
+                        option to add liquidity. Carefully verify the
+                        token pair and pool fee tier.
+                    </p>
+                    <p>
+                        Do not select a similarly named token or an
+                        unrelated pool. Always compare token addresses
+                        with the official information.
+                    </p>
+                </article>
+
+                <article class="lp-step">
+                    <h3>Choose Your Deposit Amount</h3>
+                    <p>
+                        Enter the amount of each asset you want to provide.
+                        The interface may calculate the required amount
+                        of the other asset based on the selected price range
+                        and pool price.
+                    </p>
+                    <p>
+                        Review the estimated deposit amounts and keep
+                        additional POL available for transaction fees.
+                    </p>
+                </article>
+
+                <article class="lp-step">
+                    <h3>Understand Your Price Range</h3>
+                    <p>
+                        Uniswap V4 concentrated liquidity positions use
+                        a selected price range. Your liquidity may only
+                        be active while the pool price remains within
+                        that range.
+                    </p>
+                    <ul>
+                        <li>A narrower range concentrates liquidity but may require more monitoring.</li>
+                        <li>A wider range can cover more price movement but distributes liquidity differently.</li>
+                        <li>If the price moves outside your range, your position may become one-sided and stop earning swap fees until it becomes active again.</li>
+                    </ul>
+                    <p>
+                        Choose a range only after understanding how it
+                        affects your position. Do not assume that a
+                        particular range guarantees fees or protects
+                        your deposit value.
+                    </p>
+                </article>
+
+                <article class="lp-step">
+                    <h3>Review and Confirm the Transaction</h3>
+                    <p>
+                        If token approval is required, review the approval
+                        request first. Then review the liquidity transaction
+                        in MetaMask.
+                    </p>
+                    <ul>
+                        <li>Check the token amounts.</li>
+                        <li>Check the network and estimated gas fee.</li>
+                        <li>Read the transaction details before signing.</li>
+                        <li>Never approve a transaction you do not understand.</li>
+                    </ul>
+                </article>
+
+                <article class="lp-step">
+                    <h3>Monitor Your LP Position</h3>
+                    <p>
+                        After the transaction is confirmed, check your
+                        Uniswap position details.
+                    </p>
+                    <ul>
+                        <li>Monitor the current pool price and your selected range.</li>
+                        <li>Review the token composition of your position.</li>
+                        <li>Check eligible fees when the interface provides them.</li>
+                        <li>Understand the withdrawal process before you need it.</li>
+                    </ul>
+                </article>
+
+            </div>
+
+            <div class="lp-note">
+
+                <h3>Important: Every LP Position Is Different</h3>
+
+                <p>
+                    The amount of each token, price range, fee tier,
+                    and position status can affect how a liquidity
+                    position behaves. Always review the current
+                    transaction details in your wallet and exchange
+                    interface. This guide is educational and does not
+                    execute transactions for you.
+                </p>
+
+            </div>
 
             <div class="lp-actions">
                 <a class="lp-button" href="liquidity/#pool">
-                    Visit Liquidity Center
-                </a>
-
-                <a
-                    class="lp-button lp-button-secondary"
-                    href="ecosystem.html"
-                >
-                    Explore Ecosystem
+                    Review JJS Pool
                 </a>
             </div>
-        </div>
-    </section>
 
-</main>
+        </section>
 
-<!-- SHARED FOOTER LOADED FROM footer.js -->
+        <!-- GENERAL PARTICIPATION -->
+        <section class="lp-section">
 
-<!-- CENTRALIZED TOKEN CONFIGURATION -->
-<script type="module">
+            <div class="lp-section-tag">
+                BEFORE YOU PARTICIPATE
+            </div>
 
-    /**
-     * Loads the official JJS contract address
-     * from the centralized application configuration.
-     */
-    import {
-        CONTRACT_ADDRESSES
-    } from "./assets/js/config/app-config.js";
+            <h2>LP Participation Checklist</h2>
 
-    const jjsContractAddress =
-        CONTRACT_ADDRESSES.JJS_TOKEN;
+            <p class="lp-intro">
+                Before depositing assets, make sure you understand
+                the pool and the position you are creating.
+            </p>
 
-    /**
-     * Updates all JJS contract address elements.
-     */
-    document
-        .querySelectorAll("[data-jjs-contract-address]")
-        .forEach((element) => {
-            element.textContent = jjsContractAddress;
-        });
+            <div class="lp-grid">
 
-    /**
-     * Updates all PolygonScan token links.
-     */
-    document
-        .querySelectorAll("[data-jjs-contract-link]")
-        .forEach((element) => {
-            element.href =
-                `https://polygonscan.com/token/${jjsContractAddress}`;
-        });
+                <article class="lp-card">
+                    <div class="lp-card-icon">🔍</div>
+                    <h3>Verify the Pool</h3>
+                    <p>
+                        Confirm the network, token addresses, pool identity,
+                        and fee tier.
+                    </p>
+                </article>
 
-</script>
+                <article class="lp-card">
+                    <div class="lp-card-icon">💰</div>
+                    <h3>Check Your Budget</h3>
+                    <p>
+                        Only use assets you can afford to risk and keep
+                        enough POL for transaction fees.
+                    </p>
+                </article>
+
+                <article class="lp-card">
+                    <div class="lp-card-icon">📊</div>
+                    <h3>Understand Price Range</h3>
+                    <p>
+                        Learn how concentrated liquidity works and
+                        how price movement affects your position.
+                    </p>
+                </article>
+
+                <article class="lp-card">
+                    <div class="lp-card-icon">📱</div>
+                    <h3>Monitor Regularly</h3>
+                    <p>
+                        Check your position and understand when it
+                        becomes inactive or one-sided.
+                    </p>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- RISKS -->
+        <section class="lp-section">
+
+            <div class="lp-section-tag">
+                IMPORTANT INFORMATION
+            </div>
+
+            <h2>Understand the Risks</h2>
+
+            <div class="lp-risk">
+
+                <h3>Liquidity provision involves risk</h3>
+
+                <p>
+                    Providing liquidity is not the same as holding tokens
+                    in a wallet. The value and composition of your position
+                    can change as market prices move.
+                </p>
+
+                <ul>
+                    <li>
+                        <strong>Impermanent loss:</strong>
+                        changes in the relative prices of the deposited
+                        tokens can leave an LP with a different value
+                        than simply holding them.
+                    </li>
+
+                    <li>
+                        <strong>Price-range risk:</strong>
+                        in concentrated liquidity pools, a position can
+                        move out of its selected range and become one-sided.
+                        It may stop earning swap fees while out of range.
+                    </li>
+
+                    <li>
+                        <strong>Market risk:</strong>
+                        JJS and paired-token prices can fluctuate.
+                        You may lose some or all of the value you deposit.
+                    </li>
+
+                    <li>
+                        <strong>Smart contract and network risk:</strong>
+                        decentralized exchange contracts, wallets,
+                        and blockchain networks may involve technical risks.
+                    </li>
+
+                    <li>
+                        <strong>Fees are not guaranteed:</strong>
+                        trading fees depend on pool activity, position
+                        status, and the exchange's fee rules.
+                    </li>
+
+                    <li>
+                        <strong>Transaction costs:</strong>
+                        approvals, deposits, withdrawals, and other
+                        blockchain transactions may require network fees.
+                    </li>
+                </ul>
+
+                <p style="margin-top:12px;">
+                    Only consider providing assets you can afford to risk.
+                    Do your own research and verify all transaction details
+                    before signing.
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- FINAL CTA -->
+        <section class="lp-section">
+
+            <div class="lp-final">
+
+                <h2>One Token. One Community. Many Possibilities.</h2>
+
+                <p>
+                    Community liquidity is one possible way to participate
+                    in the development of the JosJis ecosystem. Learn first,
+                    verify the details, and make independent decisions.
+                </p>
+
+                <div class="lp-actions">
+
+                    <a class="lp-button" href="liquidity/#pool">
+                        Visit Liquidity Center
+                    </a>
+
+                    <a
+                        class="lp-button lp-button-secondary"
+                        href="ecosystem.html"
+                    >
+                        Explore Ecosystem
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Shared Footer -->
+    <div data-josjis-footer></div>
+
+    <!-- Centralized Token Configuration -->
+    <script type="module">
+        import {
+            CONTRACTS,
+            NETWORK,
+            getExplorerToken
+        } from "./assets/js/core/contract-registry.js";
+
+        const statusElement = document.createElement("p");
+
+        statusElement.className = "lp-small";
+        statusElement.setAttribute("role", "status");
+        statusElement.setAttribute("aria-live", "polite");
+
+        const poolBox = document.querySelector(".lp-pool-box");
+
+        if (poolBox) {
+            poolBox.appendChild(statusElement);
+        }
+
+        function isValidAddress(address) {
+            return (
+                typeof address === "string" &&
+                /^0x[a-fA-F0-9]{40}$/.test(address)
+            );
+        }
+
+        function isValidUrl(value) {
+            try {
+                const url = new URL(value);
+                return url.protocol === "https:";
+            } catch {
+                return false;
+            }
+        }
+
+        function setText(selector, value) {
+            document.querySelectorAll(selector).forEach((element) => {
+                element.textContent = String(value);
+            });
+        }
+
+        function initializeLiquidityResources() {
+            const token = CONTRACTS?.JJS;
+
+            if (!token) {
+                throw new Error("JJS token configuration is unavailable.");
+            }
+
+            const address = token.address;
+            const explorerUrl = getExplorerToken("JJS");
+
+            if (!isValidAddress(address)) {
+                throw new Error("Invalid JJS contract address.");
+            }
+
+            if (
+                !token.name ||
+                !token.symbol ||
+                !token.type ||
+                !Number.isInteger(token.decimals) ||
+                token.decimals < 0 ||
+                token.decimals > 255
+            ) {
+                throw new Error("Invalid JJS token metadata.");
+            }
+
+            if (!NETWORK?.NAME) {
+                throw new Error("Network configuration is unavailable.");
+            }
+
+            if (!isValidUrl(explorerUrl)) {
+                throw new Error("Invalid token explorer URL.");
+            }
+
+            setText("[data-jjs-name]", token.name);
+            setText("[data-jjs-symbol]", token.symbol);
+            setText("[data-jjs-network]", NETWORK.NAME);
+            setText("[data-jjs-contract-address]", address);
+
+            document
+                .querySelectorAll("[data-jjs-contract-link]")
+                .forEach((link) => {
+                    link.textContent = "Verify JJS Contract";
+                    link.href = explorerUrl;
+                });
+
+            statusElement.textContent =
+                "Official JJS token information loaded successfully.";
+
+            document.dispatchEvent(
+                new CustomEvent("josjis:community-lp-ready", {
+                    detail: {
+                        address,
+                        chainId: NETWORK.CHAIN_ID
+                    }
+                })
+            );
+        }
+
+        try {
+            initializeLiquidityResources();
+        } catch (error) {
+            console.error(
+                "Community LP configuration error:",
+                error
+            );
+
+            setText(
+                "[data-jjs-contract-address]",
+                "Contract information unavailable"
+            );
+
+            document
+                .querySelectorAll("[data-jjs-contract-link]")
+                .forEach((link) => {
+                    link.textContent = "Contract information unavailable";
+                    link.removeAttribute("href");
+                });
+
+            statusElement.textContent =
+                "Unable to load official JJS information. Please try again later.";
+        }
+    </script>
 
 </body>
 </html>

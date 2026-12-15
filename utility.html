@@ -1,24 +1,37 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0c0914">
 
-    <title>JosJis Utility Ecosystem</title>
+    <title>JosJis Utility Ecosystem | JJS</title>
 
-    <meta name="description" content="Explore the planned utilities and blockchain applications powered by the JosJis ecosystem and JJS token.">
+    <meta
+        name="description"
+        content="Explore planned utilities and blockchain applications designed to expand the JosJis ecosystem and the potential functionality of JJS."
+    >
 
-    <!-- Shared CSS -->
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://josjis.dev/utility.html">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="JosJis Utility Ecosystem | JJS">
+    <meta
+        property="og:description"
+        content="Explore planned utilities and blockchain applications designed to expand the JosJis ecosystem."
+    >
+    <meta property="og:url" content="https://josjis.dev/utility.html">
+    <meta property="og:site_name" content="JosJis">
+
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer & Components -->
-    <script src="assets/js/header.js" defer></script>
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
-    <!-- Utility Page Specific CSS -->
     <style>
         /* HERO */
 
@@ -146,6 +159,11 @@
             background: var(--purple);
         }
 
+        .utility-button:focus-visible {
+            outline: 2px solid var(--purple-light);
+            outline-offset: 3px;
+        }
+
         /* NOTICE */
 
         .utility-notice {
@@ -176,225 +194,242 @@
                 padding: 24px 20px;
             }
         }
+
+        /* REDUCED MOTION */
+
+        @media (prefers-reduced-motion: reduce) {
+            .utility-card,
+            .utility-button {
+                transition: none;
+            }
+
+            .utility-card:hover {
+                transform: none;
+            }
+        }
     </style>
 </head>
 
 <body>
 
-<!-- SHARED HEADER LOADED FROM header.js -->
+    <!-- SHARED HEADER -->
 
-<!-- HERO -->
+    <div data-josjis-header></div>
 
-<div class="hero">
-    <div class="utility-tag">THE JOSJIS ECOSYSTEM</div>
+    <!-- HERO -->
 
-    <h1>JJS <span>Utilities</span></h1>
+    <div class="hero">
+        <div class="utility-tag">THE JOSJIS ECOSYSTEM</div>
 
-    <p>
-        Discover the planned blockchain utilities,
-        digital services, and applications designed
-        to expand the functionality of the JosJis ecosystem.
-    </p>
-</div>
+        <h1>JJS <span>Utilities</span></h1>
 
-<main class="utility-main">
-
-    <!-- INTRODUCTION -->
-
-    <section>
-        <h2 class="utility-heading">Beyond a Digital Token</h2>
-
-        <p class="utility-intro">
-            JosJis aims to grow beyond a single cryptocurrency.
-            The ecosystem is designed to explore practical
-            applications where JJS can provide useful functions
-            and support digital services.
+        <p>
+            Discover the planned blockchain utilities,
+            digital services, and applications designed
+            to expand the functionality of the JosJis ecosystem.
         </p>
+    </div>
 
-        <p class="utility-intro">
-            Our approach is gradual: explore ideas, build
-            prototypes, test functionality, and develop
-            useful applications over time.
-        </p>
-    </section>
+    <main class="utility-main">
 
-    <!-- CORE UTILITIES -->
+        <!-- INTRODUCTION -->
 
-    <section>
-        <h2 class="utility-heading">Core Utility Concepts</h2>
+        <section>
+            <h2 class="utility-heading">Beyond a Digital Token</h2>
 
-        <div class="utility-grid">
-
-            <div class="utility-card">
-                <div class="utility-icon">🔒</div>
-
-                <h3>Utility Staking</h3>
-
-                <p>
-                    Stake JJS with flexible withdrawal
-                    to access ecosystem membership levels
-                    and selected community utilities.
-                    No additional reward token is required.
-                </p>
-
-                <span class="utility-status">Planned</span>
-            </div>
-
-            <div class="utility-card">
-                <div class="utility-icon">🏆</div>
-
-                <h3>Membership NFTs</h3>
-
-                <p>
-                    Digital membership badges representing
-                    eligible staking tiers and access
-                    to selected ecosystem benefits.
-                </p>
-
-                <span class="utility-status">Planned</span>
-            </div>
-
-            <div class="utility-card">
-                <div class="utility-icon">🌐</div>
-
-                <h3>Multi-Chain Ecosystem</h3>
-
-                <p>
-                    Explore JJS accessibility across
-                    multiple blockchain networks through
-                    a carefully designed cross-chain
-                    bridge system.
-                </p>
-
-                <span class="utility-status">Research &amp; Planning</span>
-            </div>
-
-            <div class="utility-card">
-                <div class="utility-icon">📊</div>
-
-                <h3>JJS Price Reference</h3>
-
-                <p>
-                    A transparent reference-price system
-                    designed to monitor JJS market
-                    information across supported networks.
-                </p>
-
-                <span class="utility-status">Research &amp; Planning</span>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- DEVELOPMENT PRINCIPLES -->
-
-    <section>
-        <h2 class="utility-heading">Utility Development Principles</h2>
-
-        <p class="utility-intro">
-            Every JosJis utility should serve a clear purpose
-            within the ecosystem. Development will focus on
-            practical functionality rather than unnecessary
-            complexity.
-        </p>
-
-        <div class="utility-grid">
-
-            <div class="utility-card">
-                <div class="utility-icon">🔐</div>
-
-                <h3>Security First</h3>
-
-                <p>
-                    Smart contracts and blockchain applications
-                    should prioritize security, user protection,
-                    and transparent operations.
-                </p>
-            </div>
-
-            <div class="utility-card">
-                <div class="utility-icon">⚙️</div>
-
-                <h3>Practical Functionality</h3>
-
-                <p>
-                    Each utility should have a meaningful
-                    function and provide a clear purpose
-                    for its users.
-                </p>
-            </div>
-
-            <div class="utility-card">
-                <div class="utility-icon">🤝</div>
-
-                <h3>Community Participation</h3>
-
-                <p>
-                    The ecosystem aims to encourage community
-                    involvement through accessible utilities
-                    and membership opportunities.
-                </p>
-            </div>
-
-            <div class="utility-card">
-                <div class="utility-icon">🔍</div>
-
-                <h3>Transparency</h3>
-
-                <p>
-                    Development progress, important updates,
-                    and relevant technical information
-                    should be communicated openly.
-                </p>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- ECOSYSTEM HIGHLIGHT -->
-
-    <section>
-        <div class="utility-highlight">
-
-            <h2>One Token. Many Possibilities.</h2>
-
-            <p>
-                The long-term vision is to build an interconnected
-                ecosystem where JJS can support different
-                blockchain applications, digital services,
-                and community initiatives.
+            <p class="utility-intro">
+                JosJis aims to grow beyond a single cryptocurrency.
+                The ecosystem is designed to explore practical
+                applications where JJS can provide useful functions
+                and support digital services.
             </p>
 
-            <a href="ecosystem.html" class="utility-button">
-                Explore the Ecosystem
-            </a>
+            <p class="utility-intro">
+                Our approach is gradual: explore ideas, build
+                prototypes, test functionality, and develop
+                useful applications over time.
+            </p>
+        </section>
 
-        </div>
-    </section>
+        <!-- CORE UTILITIES -->
 
-    <!-- DEVELOPMENT APPROACH -->
+        <section>
+            <h2 class="utility-heading">Core Utility Concepts</h2>
 
-    <section>
-        <h2 class="utility-heading">Our Development Approach</h2>
+            <div class="utility-grid">
 
-        <p class="utility-intro">
-            JosJis utilities will be developed progressively,
-            with attention to security, transparency,
-            usability, and technical feasibility.
-        </p>
+                <article class="utility-card">
+                    <div class="utility-icon" aria-hidden="true">🔒</div>
 
-        <div class="utility-notice">
-            The utilities presented on this page represent
-            concepts, research, or planned development.
-            They are not necessarily operational products.
-            Official announcements will communicate when
-            individual utilities become available.
-        </div>
-    </section>
+                    <h3>Utility Staking</h3>
 
-</main>
+                    <p>
+                        Stake JJS with flexible withdrawal
+                        to access ecosystem membership levels
+                        and selected community utilities.
+                        No additional reward token is required.
+                    </p>
 
-<!-- SHARED FOOTER LOADED FROM footer.js -->
+                    <span class="utility-status">Planned</span>
+                </article>
+
+                <article class="utility-card">
+                    <div class="utility-icon" aria-hidden="true">🏆</div>
+
+                    <h3>Membership NFTs</h3>
+
+                    <p>
+                        Digital membership badges representing
+                        eligible staking tiers and access
+                        to selected ecosystem benefits.
+                    </p>
+
+                    <span class="utility-status">Planned</span>
+                </article>
+
+                <article class="utility-card">
+                    <div class="utility-icon" aria-hidden="true">🌐</div>
+
+                    <h3>Multi-Chain Ecosystem</h3>
+
+                    <p>
+                        Explore JJS accessibility across
+                        multiple blockchain networks through
+                        a carefully designed cross-chain
+                        bridge system.
+                    </p>
+
+                    <span class="utility-status">Research &amp; Planning</span>
+                </article>
+
+                <article class="utility-card">
+                    <div class="utility-icon" aria-hidden="true">📊</div>
+
+                    <h3>JJS Price Reference</h3>
+
+                    <p>
+                        A transparent reference-price system
+                        designed to monitor JJS market
+                        information across supported networks.
+                    </p>
+
+                    <span class="utility-status">Research &amp; Planning</span>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- DEVELOPMENT PRINCIPLES -->
+
+        <section>
+            <h2 class="utility-heading">Utility Development Principles</h2>
+
+            <p class="utility-intro">
+                Every JosJis utility should serve a clear purpose
+                within the ecosystem. Development will focus on
+                practical functionality rather than unnecessary
+                complexity.
+            </p>
+
+            <div class="utility-grid">
+
+                <article class="utility-card">
+                    <div class="utility-icon" aria-hidden="true">🔐</div>
+
+                    <h3>Security First</h3>
+
+                    <p>
+                        Smart contracts and blockchain applications
+                        should prioritize security, user protection,
+                        and transparent operations.
+                    </p>
+                </article>
+
+                <article class="utility-card">
+                    <div class="utility-icon" aria-hidden="true">⚙️</div>
+
+                    <h3>Practical Functionality</h3>
+
+                    <p>
+                        Each utility should have a meaningful
+                        function and provide a clear purpose
+                        for its users.
+                    </p>
+                </article>
+
+                <article class="utility-card">
+                    <div class="utility-icon" aria-hidden="true">🤝</div>
+
+                    <h3>Community Participation</h3>
+
+                    <p>
+                        The ecosystem aims to encourage community
+                        involvement through accessible utilities
+                        and membership opportunities.
+                    </p>
+                </article>
+
+                <article class="utility-card">
+                    <div class="utility-icon" aria-hidden="true">🔍</div>
+
+                    <h3>Transparency</h3>
+
+                    <p>
+                        Development progress, important updates,
+                        and relevant technical information
+                        should be communicated openly.
+                    </p>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- ECOSYSTEM HIGHLIGHT -->
+
+        <section>
+            <div class="utility-highlight">
+
+                <h2>One Token. Many Possibilities.</h2>
+
+                <p>
+                    The long-term vision is to build an interconnected
+                    ecosystem where JJS can support different
+                    blockchain applications, digital services,
+                    and community initiatives.
+                </p>
+
+                <a href="/ecosystem.html" class="utility-button">
+                    Explore the Ecosystem
+                </a>
+
+            </div>
+        </section>
+
+        <!-- DEVELOPMENT APPROACH -->
+
+        <section>
+            <h2 class="utility-heading">Our Development Approach</h2>
+
+            <p class="utility-intro">
+                JosJis utilities will be developed progressively,
+                with attention to security, transparency,
+                usability, and technical feasibility.
+            </p>
+
+            <div class="utility-notice">
+                The utilities presented on this page represent
+                concepts, research, or planned development.
+                They are not necessarily operational products.
+                Official announcements will communicate when
+                individual utilities become available.
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SHARED FOOTER -->
+
+    <div data-josjis-footer></div>
 
 </body>
 </html>

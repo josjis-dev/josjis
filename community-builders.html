@@ -12,11 +12,19 @@
 
     <meta name="theme-color" content="#0c0914">
 
+    <link rel="canonical" href="https://josjis.dev/community-builders.html">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Community Builders | JosJis">
+    <meta property="og:description" content="Build practical utilities, services, digital products, and Web3 applications with the JosJis community.">
+    <meta property="og:url" content="https://josjis.dev/community-builders.html">
+    <meta property="og:site_name" content="JosJis">
+
     <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer & Components -->
-    <script src="assets/js/header.js" defer></script>
+    <!-- Shared Modules -->
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
@@ -338,548 +346,625 @@
                 flex-direction: column;
             }
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            .builders-button,
+            .builders-card {
+                transition: none;
+            }
+
+            .builders-button:hover,
+            .builders-card:hover {
+                transform: none;
+            }
+        }
     </style>
 </head>
 
 <body>
 
-<!-- SHARED HEADER LOADED FROM header.js -->
+    <!-- Shared Header -->
+    <div data-josjis-header></div>
 
-<div class="builders-hero">
+    <div class="builders-hero">
 
-    <div class="builders-hero-tag">
-        THE JOSJIS COMMUNITY INITIATIVE
-    </div>
-
-    <h1>
-        Build Something.<br>
-        <span>Build with JosJis.</span>
-    </h1>
-
-    <p>
-        JosJis is more than a token.
-        It is an opportunity for developers, creators,
-        freelancers, and business owners to build
-        practical utilities and real-world services
-        with the community.
-    </p>
-
-    <div class="builders-hero-actions">
-
-        <a
-            href="https://t.me/josjis_token"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="builders-button"
-        >
-            Join the Community
-        </a>
-
-        <a
-            href="#build-ideas"
-            class="builders-button builders-button-outline"
-        >
-            Explore Build Ideas
-        </a>
-
-    </div>
-
-</div>
-
-<main>
-
-    <!-- INTRODUCTION -->
-    <section class="builders-section">
-
-        <div class="builders-section-tag">
-            INTRODUCTION
+        <div class="builders-hero-tag">
+            THE JOSJIS COMMUNITY INITIATIVE
         </div>
 
-        <h2>A Community That Builds</h2>
+        <h1>
+            Build Something.<br>
+            <span>Build with JosJis.</span>
+        </h1>
 
-        <p class="builders-intro">
-            A blockchain ecosystem becomes more meaningful
-            when people create useful things with it.
-            JosJis welcomes independent builders who want
-            to experiment, develop, and introduce practical
-            ways to use JJS.
+        <p>
+            JosJis is more than a token.
+            It is an opportunity for developers, creators,
+            freelancers, and business owners to build
+            practical utilities and real-world services
+            with the community.
         </p>
 
-        <p class="builders-intro">
-            You do not need to be an experienced blockchain
-            developer. Start with a simple idea, a useful
-            service, or a product that can accept JJS.
-        </p>
-
-    </section>
-
-    <!-- BUILD IDEAS -->
-    <section id="build-ideas" class="builders-section">
-
-        <div class="builders-section-tag">
-            01 · BUILD IDEAS
-        </div>
-
-        <h2>What Can You Build?</h2>
-
-        <p class="builders-intro">
-            Here are some possible directions.
-            These are examples and invitations for
-            community experimentation, not existing
-            operational products.
-        </p>
-
-        <div class="builders-grid">
-
-            <div class="builders-card">
-
-                <div class="builders-card-icon">💳</div>
-
-                <h3>JJS Payments</h3>
-
-                <p>
-                    Accept JJS as payment for products,
-                    services, digital goods, or online
-                    transactions.
-                </p>
-
-            </div>
-
-            <div class="builders-card">
-
-                <div class="builders-card-icon">📦</div>
-
-                <h3>Digital Products</h3>
-
-                <p>
-                    Sell digital files, templates,
-                    design assets, tutorials, and
-                    other downloadable products.
-                </p>
-
-            </div>
-
-            <div class="builders-card">
-
-                <div class="builders-card-icon">🌐</div>
-
-                <h3>Web3 Applications</h3>
-
-                <p>
-                    Experiment with decentralized
-                    applications, smart contracts,
-                    dashboards, and blockchain tools.
-                </p>
-
-            </div>
-
-            <div class="builders-card">
-
-                <div class="builders-card-icon">🎟️</div>
-
-                <h3>NFT & Membership</h3>
-
-                <p>
-                    Explore NFT memberships, digital
-                    collectibles, event tickets, and
-                    token-based access systems.
-                </p>
-
-            </div>
-
-            <div class="builders-card">
-
-                <div class="builders-card-icon">🛠️</div>
-
-                <h3>Business Services</h3>
-
-                <p>
-                    Offer freelance work, creative
-                    services, technical support, or
-                    other services that accept JJS.
-                </p>
-
-            </div>
-
-            <div class="builders-card">
-
-                <div class="builders-card-icon">📡</div>
-
-                <h3>Everyday Utilities</h3>
-
-                <p>
-                    Build practical services such as
-                    WiFi vouchers, digital access,
-                    subscriptions, and more.
-                </p>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- HOW TO PARTICIPATE -->
-    <section class="builders-section">
-
-        <div class="builders-section-tag">
-            02 · GET STARTED
-        </div>
-
-        <h2>How to Participate</h2>
-
-        <p class="builders-intro">
-            Start small. Build something useful.
-            Share your progress with the community.
-        </p>
-
-        <div class="builders-steps">
-
-            <div class="builders-step">
-
-                <div class="builders-step-number">01</div>
-
-                <h3>Bring an Idea</h3>
-
-                <p>
-                    Think of a product, service, or
-                    application that could use JJS.
-                </p>
-
-            </div>
-
-            <div class="builders-step">
-
-                <div class="builders-step-number">02</div>
-
-                <h3>Build & Experiment</h3>
-
-                <p>
-                    Develop your idea independently.
-                    Start with a simple prototype and
-                    test it carefully.
-                </p>
-
-            </div>
-
-            <div class="builders-step">
-
-                <div class="builders-step-number">03</div>
-
-                <h3>Share Your Project</h3>
-
-                <p>
-                    Introduce your project to the
-                    JosJis community through Telegram.
-                </p>
-
-            </div>
-
-            <div class="builders-step">
-
-                <div class="builders-step-number">04</div>
-
-                <h3>Grow Together</h3>
-
-                <p>
-                    Collect feedback, improve your
-                    product, and explore opportunities
-                    for collaboration.
-                </p>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- COMMUNITY PROJECTS -->
-    <section class="builders-section">
-
-        <div class="builders-section-tag">
-            03 · COMMUNITY PROJECTS
-        </div>
-
-        <h2>Built by the Community</h2>
-
-        <p class="builders-intro">
-            This section will showcase community-built
-            projects as they are introduced and reviewed.
-        </p>
-
-        <div class="builders-project-box">
-
-            <div class="icon">🚀</div>
-
-            <h3>Your Project Could Be Here</h3>
-
-            <p>
-                Have you built something using JJS?
-                Share your project with the community.
-                Selected projects may be featured here
-                after review and confirmation.
-            </p>
+        <div class="builders-hero-actions">
 
             <a
                 href="https://t.me/josjis_token"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="builders-button"
-                style="margin-top:22px;"
             >
-                Introduce Your Project
+                Join the Community
+            </a>
+
+            <a
+                href="#build-ideas"
+                class="builders-button builders-button-outline"
+            >
+                Explore Build Ideas
             </a>
 
         </div>
 
-    </section>
+    </div>
 
-    <!-- DEVELOPER RESOURCES -->
-    <section class="builders-section">
+    <main class="container">
 
-        <div class="builders-section-tag">
-            04 · DEVELOPER RESOURCES
-        </div>
+        <!-- INTRODUCTION -->
+        <section class="builders-section">
 
-        <h2>Build on Polygon</h2>
-
-        <p class="builders-intro">
-            Start with the official JJS token information
-            and the Polygon network.
-        </p>
-
-        <div class="builders-resource">
-
-            <h3>JosJis ($JJS) Token Information</h3>
-
-            <div class="builders-resource-row">
-
-                <span class="builders-resource-label">
-                    Token Name
-                </span>
-
-                <span class="builders-resource-value">
-                    JosJis
-                </span>
-
+            <div class="builders-section-tag">
+                INTRODUCTION
             </div>
 
-            <div class="builders-resource-row">
+            <h2>A Community That Builds</h2>
 
-                <span class="builders-resource-label">
-                    Symbol
-                </span>
-
-                <span class="builders-resource-value">
-                    JJS
-                </span>
-
-            </div>
-
-            <div class="builders-resource-row">
-
-                <span class="builders-resource-label">
-                    Network
-                </span>
-
-                <span class="builders-resource-value">
-                    Polygon
-                </span>
-
-            </div>
-
-            <div class="builders-resource-row">
-
-                <span class="builders-resource-label">
-                    Token Standard
-                </span>
-
-                <span class="builders-resource-value">
-                    ERC-20
-                </span>
-
-            </div>
-
-            <div class="builders-resource-row">
-
-                <span class="builders-resource-label">
-                    Decimals
-                </span>
-
-                <span class="builders-resource-value">
-                    18
-                </span>
-
-            </div>
-
-            <div class="builders-resource-row">
-
-                <span class="builders-resource-label">
-                    Fixed Supply
-                </span>
-
-                <span class="builders-resource-value">
-                    10²⁵ JJS
-                </span>
-
-            </div>
-
-            <div class="builders-resource-row">
-
-                <span class="builders-resource-label">
-                    Contract Address
-                </span>
-
-                <span class="builders-resource-value">
-                    <a
-                        id="jjsContractLink"
-                        href="#"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-jjs-contract-link
-                    >
-                        Loading contract address...
-                    </a>
-                </span>
-
-            </div>
-
-            <div class="builders-resource-row">
-
-                <span class="builders-resource-label">
-                    Block Explorer
-                </span>
-
-                <span class="builders-resource-value">
-                    <a
-                        href="https://polygonscan.com/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        PolygonScan
-                    </a>
-                </span>
-
-            </div>
-
-            <div class="builders-resource-row">
-
-                <span class="builders-resource-label">
-                    Source Repository
-                </span>
-
-                <span class="builders-resource-value">
-                    <a
-                        href="https://github.com/josjis-dev/JosJis"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        GitHub
-                    </a>
-                </span>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <!-- COMMUNITY INVITATION -->
-    <section class="builders-section">
-
-        <div class="builders-final">
-
-            <h2>Don't Just Hold JJS. Build Something With It.</h2>
-
-            <p>
-                Whether you are a developer, creator,
-                freelancer, entrepreneur, or business owner,
-                there is room to experiment and contribute.
-                Bring your ideas and help expand the
-                JosJis community ecosystem.
+            <p class="builders-intro">
+                A blockchain ecosystem becomes more meaningful
+                when people create useful things with it.
+                JosJis welcomes independent builders who want
+                to experiment, develop, and introduce practical
+                ways to use JJS.
             </p>
 
-            <div class="builders-hero-actions">
+            <p class="builders-intro">
+                You do not need to be an experienced blockchain
+                developer. Start with a simple idea, a useful
+                service, or a product that can accept JJS.
+            </p>
+
+        </section>
+
+        <!-- BUILD IDEAS -->
+        <section id="build-ideas" class="builders-section">
+
+            <div class="builders-section-tag">
+                01 · BUILD IDEAS
+            </div>
+
+            <h2>What Can You Build?</h2>
+
+            <p class="builders-intro">
+                Here are some possible directions.
+                These are examples and invitations for
+                community experimentation, not existing
+                operational products.
+            </p>
+
+            <div class="builders-grid">
+
+                <div class="builders-card">
+                    <div class="builders-card-icon">💳</div>
+                    <h3>JJS Payments</h3>
+                    <p>
+                        Accept JJS as payment for products,
+                        services, digital goods, or online
+                        transactions.
+                    </p>
+                </div>
+
+                <div class="builders-card">
+                    <div class="builders-card-icon">📦</div>
+                    <h3>Digital Products</h3>
+                    <p>
+                        Sell digital files, templates,
+                        design assets, tutorials, and
+                        other downloadable products.
+                    </p>
+                </div>
+
+                <div class="builders-card">
+                    <div class="builders-card-icon">🌐</div>
+                    <h3>Web3 Applications</h3>
+                    <p>
+                        Experiment with decentralized
+                        applications, smart contracts,
+                        dashboards, and blockchain tools.
+                    </p>
+                </div>
+
+                <div class="builders-card">
+                    <div class="builders-card-icon">🎟️</div>
+                    <h3>NFT & Membership</h3>
+                    <p>
+                        Explore NFT memberships, digital
+                        collectibles, event tickets, and
+                        token-based access systems.
+                    </p>
+                </div>
+
+                <div class="builders-card">
+                    <div class="builders-card-icon">🛠️</div>
+                    <h3>Business Services</h3>
+                    <p>
+                        Offer freelance work, creative
+                        services, technical support, or
+                        other services that accept JJS.
+                    </p>
+                </div>
+
+                <div class="builders-card">
+                    <div class="builders-card-icon">📡</div>
+                    <h3>Everyday Utilities</h3>
+                    <p>
+                        Build practical services such as
+                        WiFi vouchers, digital access,
+                        subscriptions, and more.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- HOW TO PARTICIPATE -->
+        <section class="builders-section">
+
+            <div class="builders-section-tag">
+                02 · GET STARTED
+            </div>
+
+            <h2>How to Participate</h2>
+
+            <p class="builders-intro">
+                Start small. Build something useful.
+                Share your progress with the community.
+            </p>
+
+            <div class="builders-steps">
+
+                <div class="builders-step">
+                    <div class="builders-step-number">01</div>
+                    <h3>Bring an Idea</h3>
+                    <p>
+                        Think of a product, service, or
+                        application that could use JJS.
+                    </p>
+                </div>
+
+                <div class="builders-step">
+                    <div class="builders-step-number">02</div>
+                    <h3>Build & Experiment</h3>
+                    <p>
+                        Develop your idea independently.
+                        Start with a simple prototype and
+                        test it carefully.
+                    </p>
+                </div>
+
+                <div class="builders-step">
+                    <div class="builders-step-number">03</div>
+                    <h3>Share Your Project</h3>
+                    <p>
+                        Introduce your project to the
+                        JosJis community through Telegram.
+                    </p>
+                </div>
+
+                <div class="builders-step">
+                    <div class="builders-step-number">04</div>
+                    <h3>Grow Together</h3>
+                    <p>
+                        Collect feedback, improve your
+                        product, and explore opportunities
+                        for collaboration.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- COMMUNITY PROJECTS -->
+        <section class="builders-section">
+
+            <div class="builders-section-tag">
+                03 · COMMUNITY PROJECTS
+            </div>
+
+            <h2>Built by the Community</h2>
+
+            <p class="builders-intro">
+                This section will showcase community-built
+                projects as they are introduced and reviewed.
+            </p>
+
+            <div class="builders-project-box">
+
+                <div class="icon">🚀</div>
+
+                <h3>Your Project Could Be Here</h3>
+
+                <p>
+                    Have you built something using JJS?
+                    Share your project with the community.
+                    Selected projects may be featured here
+                    after review and confirmation.
+                </p>
 
                 <a
                     href="https://t.me/josjis_token"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="builders-button"
+                    style="margin-top:22px;"
                 >
-                    Join JosJis Telegram
-                </a>
-
-                <a
-                    href="ecosystem.html"
-                    class="builders-button builders-button-outline"
-                >
-                    Explore Ecosystem
+                    Introduce Your Project
                 </a>
 
             </div>
 
-        </div>
+        </section>
 
-    </section>
+        <!-- DEVELOPER RESOURCES -->
+        <section class="builders-section">
 
-    <!-- PROJECT STATUS NOTICE -->
-    <section class="builders-section">
+            <div class="builders-section-tag">
+                04 · DEVELOPER RESOURCES
+            </div>
 
-        <div class="builders-notice">
+            <h2>Build on Polygon</h2>
 
-            <strong>Community Project Notice</strong>
+            <p class="builders-intro">
+                Start with the official JJS token information
+                and the Polygon network.
+            </p>
 
-            <br><br>
+            <div class="builders-resource">
 
-            Community-built projects are independently
-            developed unless explicitly announced as
-            official JosJis products.
+                <h3>JosJis ($JJS) Token Information</h3>
 
-            Listing or mentioning a community project
-            does not automatically mean that JosJis
-            operates, audits, endorses, or guarantees it.
+                <div class="builders-resource-row">
+                    <span class="builders-resource-label">
+                        Token Name
+                    </span>
+                    <span
+                        class="builders-resource-value"
+                        data-jjs-name
+                    >
+                        Loading...
+                    </span>
+                </div>
 
-            Always verify project details, smart contracts,
-            payment addresses, and associated risks
-            before interacting with any third-party service.
+                <div class="builders-resource-row">
+                    <span class="builders-resource-label">
+                        Symbol
+                    </span>
+                    <span
+                        class="builders-resource-value"
+                        data-jjs-symbol
+                    >
+                        Loading...
+                    </span>
+                </div>
 
-        </div>
+                <div class="builders-resource-row">
+                    <span class="builders-resource-label">
+                        Network
+                    </span>
+                    <span
+                        class="builders-resource-value"
+                        data-jjs-network
+                    >
+                        Loading...
+                    </span>
+                </div>
 
-    </section>
+                <div class="builders-resource-row">
+                    <span class="builders-resource-label">
+                        Token Standard
+                    </span>
+                    <span
+                        class="builders-resource-value"
+                        data-jjs-standard
+                    >
+                        Loading...
+                    </span>
+                </div>
 
-</main>
+                <div class="builders-resource-row">
+                    <span class="builders-resource-label">
+                        Decimals
+                    </span>
+                    <span
+                        class="builders-resource-value"
+                        data-jjs-decimals
+                    >
+                        Loading...
+                    </span>
+                </div>
 
-<!-- SHARED FOOTER LOADED FROM footer.js -->
+                <div class="builders-resource-row">
+                    <span class="builders-resource-label">
+                        Fixed Supply
+                    </span>
+                    <span class="builders-resource-value">
+                        10²⁵ JJS
+                    </span>
+                </div>
 
-<!-- CENTRALIZED TOKEN CONFIGURATION -->
-<script type="module">
+                <div class="builders-resource-row">
+                    <span class="builders-resource-label">
+                        Contract Address
+                    </span>
+                    <span class="builders-resource-value">
+                        <a
+                            id="jjsContractLink"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-jjs-contract-link
+                        >
+                            Loading contract address...
+                        </a>
+                    </span>
+                </div>
 
-    /**
-     * Loads the official JJS contract address
-     * from the centralized application configuration.
-     */
-    import {
-        CONTRACT_ADDRESSES
-    } from "./assets/js/config/app-config.js";
+                <div class="builders-resource-row">
+                    <span class="builders-resource-label">
+                        Block Explorer
+                    </span>
+                    <span class="builders-resource-value">
+                        <a
+                            id="jjsExplorerLink"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Loading explorer...
+                        </a>
+                    </span>
+                </div>
 
-    const jjsContractAddress =
-        CONTRACT_ADDRESSES.JJS_TOKEN;
+                <div class="builders-resource-row">
+                    <span class="builders-resource-label">
+                        Source Repository
+                    </span>
+                    <span class="builders-resource-value">
+                        <a
+                            href="https://github.com/josjis-dev/JosJis"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            GitHub
+                        </a>
+                    </span>
+                </div>
 
-    /**
-     * Updates the contract address and its PolygonScan link.
-     */
-    const contractLink =
-        document.querySelector("[data-jjs-contract-link]");
+            </div>
 
-    if (contractLink) {
-        contractLink.textContent = jjsContractAddress;
+            <p
+                id="buildersConfigStatus"
+                class="builders-intro"
+                role="status"
+                aria-live="polite"
+                style="margin-top:15px;"
+            ></p>
 
-        contractLink.href =
-            `https://polygonscan.com/token/${jjsContractAddress}`;
-    }
+        </section>
 
-</script>
+        <!-- COMMUNITY INVITATION -->
+        <section class="builders-section">
+
+            <div class="builders-final">
+
+                <h2>Don't Just Hold JJS. Build Something With It.</h2>
+
+                <p>
+                    Whether you are a developer, creator,
+                    freelancer, entrepreneur, or business owner,
+                    there is room to experiment and contribute.
+                    Bring your ideas and help expand the
+                    JosJis community ecosystem.
+                </p>
+
+                <div class="builders-hero-actions">
+
+                    <a
+                        href="https://t.me/josjis_token"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="builders-button"
+                    >
+                        Join JosJis Telegram
+                    </a>
+
+                    <a
+                        href="ecosystem.html"
+                        class="builders-button builders-button-outline"
+                    >
+                        Explore Ecosystem
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- PROJECT STATUS NOTICE -->
+        <section class="builders-section">
+
+            <div class="builders-notice">
+
+                <strong>Community Project Notice</strong>
+
+                <br><br>
+
+                Community-built projects are independently
+                developed unless explicitly announced as
+                official JosJis products.
+
+                Listing or mentioning a community project
+                does not automatically mean that JosJis
+                operates, audits, endorses, or guarantees it.
+
+                Always verify project details, smart contracts,
+                payment addresses, and associated risks
+                before interacting with any third-party service.
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Shared Footer -->
+    <div data-josjis-footer></div>
+
+    <!-- Centralized Token Configuration -->
+    <script type="module">
+        import {
+            CONTRACTS,
+            NETWORK,
+            getExplorerToken
+        } from "./assets/js/core/contract-registry.js";
+
+        const statusElement = document.getElementById(
+            "buildersConfigStatus"
+        );
+
+        const contractLink = document.querySelector(
+            "[data-jjs-contract-link]"
+        );
+
+        const explorerLink = document.getElementById(
+            "jjsExplorerLink"
+        );
+
+        function setText(selector, value) {
+            const element = document.querySelector(selector);
+
+            if (element) {
+                element.textContent = String(value);
+            }
+        }
+
+        function isValidAddress(address) {
+            return (
+                typeof address === "string" &&
+                /^0x[a-fA-F0-9]{40}$/.test(address)
+            );
+        }
+
+        function isValidUrl(value) {
+            try {
+                const url = new URL(value);
+                return url.protocol === "https:";
+            } catch {
+                return false;
+            }
+        }
+
+        function initializeBuilderResources() {
+            const token = CONTRACTS?.JJS;
+
+            if (!token) {
+                throw new Error("JJS token configuration is unavailable.");
+            }
+
+            const address = token.address;
+            const explorerUrl = getExplorerToken("JJS");
+
+            if (!isValidAddress(address)) {
+                throw new Error("Invalid JJS contract address.");
+            }
+
+            if (
+                !token.name ||
+                !token.symbol ||
+                !token.type ||
+                !Number.isInteger(token.decimals) ||
+                token.decimals < 0 ||
+                token.decimals > 255
+            ) {
+                throw new Error("Invalid JJS token metadata.");
+            }
+
+            if (!NETWORK?.NAME) {
+                throw new Error("Network configuration is unavailable.");
+            }
+
+            if (!isValidUrl(explorerUrl)) {
+                throw new Error("Invalid token explorer URL.");
+            }
+
+            setText("[data-jjs-name]", token.name);
+            setText("[data-jjs-symbol]", token.symbol);
+            setText("[data-jjs-network]", NETWORK.NAME);
+            setText("[data-jjs-standard]", token.type);
+            setText("[data-jjs-decimals]", token.decimals);
+
+            if (contractLink) {
+                contractLink.textContent = address;
+                contractLink.href = explorerUrl;
+            }
+
+            if (explorerLink) {
+                explorerLink.textContent = "Open Block Explorer";
+                explorerLink.href = explorerUrl;
+            }
+
+            if (statusElement) {
+                statusElement.textContent =
+                    "Official token information loaded successfully.";
+            }
+
+            document.dispatchEvent(
+                new CustomEvent("josjis:community-builders-ready", {
+                    detail: {
+                        address,
+                        chainId: NETWORK.CHAIN_ID
+                    }
+                })
+            );
+        }
+
+        try {
+            initializeBuilderResources();
+        } catch (error) {
+            console.error(
+                "Community Builders configuration error:",
+                error
+            );
+
+            if (contractLink) {
+                contractLink.textContent =
+                    "Contract information unavailable";
+                contractLink.removeAttribute("href");
+            }
+
+            if (explorerLink) {
+                explorerLink.textContent =
+                    "Explorer unavailable";
+                explorerLink.removeAttribute("href");
+            }
+
+            if (statusElement) {
+                statusElement.textContent =
+                    "Unable to load official token information. Please try again later.";
+            }
+        }
+    </script>
 
 </body>
 </html>

@@ -4,20 +4,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0c0914">
 
     <title>JosJis Ecosystem | JJS</title>
 
-    <meta name="description" content="Explore the JosJis blockchain ecosystem, powered by JJS. Discover its token foundation, utility staking, membership NFTs, multi-chain expansion, JGPS, and future infrastructure.">
+    <meta
+        name="description"
+        content="Explore the JosJis blockchain ecosystem, powered by JJS. Discover its token foundation, utility staking, membership NFTs, multi-chain expansion, JGPS, and future infrastructure."
+    >
 
-    <meta name="theme-color" content="#0c0914">
+    <meta
+        property="og:title"
+        content="JosJis Ecosystem | JJS"
+    >
+
+    <meta
+        property="og:description"
+        content="Explore the JosJis blockchain ecosystem, powered by JJS."
+    >
+
+    <meta
+        property="og:type"
+        content="website"
+    >
+
+    <meta
+        property="og:url"
+        content="https://josjis.dev/ecosystem.html"
+    >
 
     <link rel="canonical" href="https://josjis.dev/ecosystem.html">
 
-    <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer & Components -->
-    <script src="assets/js/header.js" defer></script>
+    <!-- Shared Components -->
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
@@ -56,6 +77,7 @@
             max-width: 720px;
             margin: auto;
             font-size: 16px;
+            line-height: 1.8;
         }
 
         .ecosystem-hero-button {
@@ -67,10 +89,12 @@
             color: white;
             font-weight: bold;
             transition: var(--transition);
+            text-decoration: none;
         }
 
         .ecosystem-hero-button:hover {
             background: var(--purple);
+            color: white;
             transform: translateY(-2px);
         }
 
@@ -96,6 +120,7 @@
             color: var(--muted);
             max-width: 760px;
             margin-bottom: 25px;
+            line-height: 1.8;
         }
 
         .ecosystem-core-box {
@@ -194,6 +219,7 @@
         .ecosystem-card p {
             color: var(--muted);
             font-size: 14px;
+            line-height: 1.8;
             flex-grow: 1;
         }
 
@@ -233,6 +259,7 @@
             color: var(--muted);
             font-size: 14px;
             margin-top: 8px;
+            line-height: 1.8;
         }
 
         .ecosystem-network-list {
@@ -295,6 +322,7 @@
         .ecosystem-roadmap-item p {
             color: var(--muted);
             font-size: 14px;
+            line-height: 1.7;
             margin-top: 5px;
         }
 
@@ -318,6 +346,7 @@
             color: var(--muted);
             max-width: 720px;
             margin: auto;
+            line-height: 1.8;
         }
 
         .ecosystem-notice {
@@ -327,6 +356,7 @@
             padding: 20px;
             color: var(--muted);
             font-size: 13px;
+            line-height: 1.8;
         }
 
         .ecosystem-contract {
@@ -334,13 +364,17 @@
             margin-top: 16px;
             color: var(--purple-light);
             font-size: 12px;
-            word-break: break-all;
+            overflow-wrap: anywhere;
         }
 
         .ecosystem-contract a {
             color: inherit;
             text-decoration: underline;
             text-underline-offset: 3px;
+        }
+
+        .ecosystem-contract a:hover {
+            color: white;
         }
 
         @media (max-width: 600px) {
@@ -351,501 +385,636 @@
             .ecosystem-section h2 {
                 font-size: 25px;
             }
+
+            .ecosystem-core-box {
+                padding: 28px 18px;
+            }
+
+            .ecosystem-network-box {
+                padding: 22px 16px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ecosystem-card,
+            .ecosystem-hero-button {
+                transition: none;
+            }
         }
     </style>
 </head>
 
 <body>
 
-<!-- Shared header is loaded from header.js -->
+    <!-- Shared Header -->
+    <div data-josjis-header></div>
 
-<div class="ecosystem-hero">
+    <!-- Ecosystem Hero -->
+    <section class="ecosystem-hero">
 
-    <div class="ecosystem-hero-tag">
-        THE JOSJIS BLOCKCHAIN ECOSYSTEM
-    </div>
-
-    <h1>
-        One Token.<br>
-        <span>One Ecosystem.</span>
-    </h1>
-
-    <p>
-        A growing blockchain ecosystem powered by
-        JosJis ($JJS), bringing together digital utilities,
-        cross-chain connectivity, market infrastructure,
-        and future blockchain innovation.
-    </p>
-
-    <a href="#foundation" class="ecosystem-hero-button">
-        Explore the Ecosystem
-    </a>
-
-</div>
-
-<main>
-
-    <section class="ecosystem-section">
-
-        <div class="ecosystem-section-tag">INTRODUCTION</div>
-
-        <h2>Building Beyond a Token</h2>
-
-        <p class="ecosystem-section-intro">
-            JosJis is designed to grow beyond a single
-            digital token. Its long-term vision is to
-            develop an interconnected blockchain ecosystem
-            where technology, utilities, and community
-            participation can work together.
-        </p>
-
-        <p class="ecosystem-section-intro">
-            The ecosystem will be developed gradually,
-            beginning with the JJS token foundation and
-            expanding into additional blockchain services
-            and infrastructure.
-        </p>
-
-    </section>
-
-    <section id="foundation" class="ecosystem-section">
-
-        <div class="ecosystem-section-tag">01 · CORE FOUNDATION</div>
-
-        <h2>The Foundation of JosJis</h2>
-
-        <p class="ecosystem-section-intro">
-            Every part of the ecosystem begins with
-            the core JosJis token.
-        </p>
-
-        <div class="ecosystem-core-box">
-
-            <div class="ecosystem-core-symbol">💜</div>
-
-            <h3>
-                <span data-jjs-name>JosJis</span>
-                (<span data-jjs-symbol>JJS</span>)
-            </h3>
-
-            <p>
-                The core digital token of the JosJis ecosystem.
-            </p>
-
-            <div class="ecosystem-core-details">
-                <span class="ecosystem-detail-pill" data-network-name>
-                    Polygon Network
-                </span>
-
-                <span class="ecosystem-detail-pill">ERC-20</span>
-
-                <span class="ecosystem-detail-pill" data-token-decimals>
-                    18 Decimals
-                </span>
-
-                <span class="ecosystem-detail-pill">
-                    Fixed Supply: 10²⁵ JJS
-                </span>
-            </div>
-
-            <span class="ecosystem-status ecosystem-status-live">
-                Deployed
-            </span>
-
-            <div class="ecosystem-contract">
-                <span>JJS Contract:</span>
-                <a
-                    id="jjsContractLink"
-                    href="#"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Loading contract address...
-                </a>
-            </div>
-
+        <div class="ecosystem-hero-tag">
+            THE JOSJIS BLOCKCHAIN ECOSYSTEM
         </div>
 
-    </section>
+        <h1>
+            One Token.<br>
+            <span>One Ecosystem.</span>
+        </h1>
 
-    <div class="ecosystem-connector">↓</div>
-
-    <section class="ecosystem-section">
-
-        <div class="ecosystem-section-tag">02 · UTILITY LAYER</div>
-
-        <h2>JosJis Digital Utilities</h2>
-
-        <p class="ecosystem-section-intro">
-            Utility development focuses on creating
-            practical functions and membership experiences
-            around JJS.
+        <p>
+            A growing blockchain ecosystem powered by
+            JosJis ($JJS), bringing together digital utilities,
+            cross-chain connectivity, market infrastructure,
+            and future blockchain innovation.
         </p>
 
-        <div class="ecosystem-grid">
+        <a href="#foundation" class="ecosystem-hero-button">
+            Explore the Ecosystem
+        </a>
 
-            <div class="ecosystem-card">
+    </section>
 
-                <div class="ecosystem-card-icon">🔒</div>
+    <main class="container">
 
-                <h3>Utility Staking</h3>
+        <!-- Introduction -->
+        <section class="ecosystem-section">
+
+            <div class="ecosystem-section-tag">INTRODUCTION</div>
+
+            <h2>Building Beyond a Token</h2>
+
+            <p class="ecosystem-section-intro">
+                JosJis is designed to grow beyond a single
+                digital token. Its long-term vision is to
+                develop an interconnected blockchain ecosystem
+                where technology, utilities, and community
+                participation can work together.
+            </p>
+
+            <p class="ecosystem-section-intro">
+                The ecosystem will be developed gradually,
+                beginning with the JJS token foundation and
+                expanding into additional blockchain services
+                and infrastructure.
+            </p>
+
+        </section>
+
+        <!-- Core Foundation -->
+        <section id="foundation" class="ecosystem-section">
+
+            <div class="ecosystem-section-tag">01 · CORE FOUNDATION</div>
+
+            <h2>The Foundation of JosJis</h2>
+
+            <p class="ecosystem-section-intro">
+                Every part of the ecosystem begins with
+                the core JosJis token.
+            </p>
+
+            <div class="ecosystem-core-box">
+
+                <div class="ecosystem-core-symbol">💜</div>
+
+                <h3>
+                    <span data-jjs-name>JosJis</span>
+                    (<span data-jjs-symbol>JJS</span>)
+                </h3>
 
                 <p>
-                    A staking system with a deployed smart
-                    contract that allows JJS holders to stake
-                    their tokens. Additional membership
-                    integrations can be developed over time.
+                    The core digital token of the JosJis ecosystem.
                 </p>
+
+                <div class="ecosystem-core-details">
+
+                    <span
+                        class="ecosystem-detail-pill"
+                        data-network-name
+                    >
+                        Polygon Network
+                    </span>
+
+                    <span class="ecosystem-detail-pill">
+                        ERC-20
+                    </span>
+
+                    <span
+                        class="ecosystem-detail-pill"
+                        data-token-decimals
+                    >
+                        18 Decimals
+                    </span>
+
+                    <span class="ecosystem-detail-pill">
+                        Fixed Supply: 10²⁵ JJS
+                    </span>
+
+                </div>
 
                 <span class="ecosystem-status ecosystem-status-live">
-                    Contract Deployed
+                    Deployed
+                </span>
+
+                <div class="ecosystem-contract">
+                    <span>JJS Contract:</span>
+
+                    <a
+                        id="jjsContractLink"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Loading contract address...
+                    </a>
+                </div>
+
+            </div>
+
+        </section>
+
+        <div class="ecosystem-connector" aria-hidden="true">↓</div>
+
+        <!-- Utility Layer -->
+        <section class="ecosystem-section">
+
+            <div class="ecosystem-section-tag">02 · UTILITY LAYER</div>
+
+            <h2>JosJis Digital Utilities</h2>
+
+            <p class="ecosystem-section-intro">
+                Utility development focuses on creating
+                practical functions and membership experiences
+                around JJS.
+            </p>
+
+            <div class="ecosystem-grid">
+
+                <div class="ecosystem-card">
+
+                    <div class="ecosystem-card-icon">🔒</div>
+
+                    <h3>Utility Staking</h3>
+
+                    <p>
+                        A staking system with a deployed smart
+                        contract that allows JJS holders to stake
+                        their tokens. Additional membership
+                        integrations can be developed over time.
+                    </p>
+
+                    <span class="ecosystem-status ecosystem-status-live">
+                        Contract Deployed
+                    </span>
+
+                </div>
+
+                <div class="ecosystem-card">
+
+                    <div class="ecosystem-card-icon">🏆</div>
+
+                    <h3>Membership NFTs</h3>
+
+                    <p>
+                        Seven membership levels represented
+                        by digital NFT badges, designed to
+                        connect staking participation with
+                        ecosystem access.
+                    </p>
+
+                    <span class="ecosystem-status">Planned</span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <div class="ecosystem-connector" aria-hidden="true">↓</div>
+
+        <!-- Cross-Chain Layer -->
+        <section class="ecosystem-section">
+
+            <div class="ecosystem-section-tag">03 · CROSS-CHAIN LAYER</div>
+
+            <h2>Multi-Chain Expansion</h2>
+
+            <p class="ecosystem-section-intro">
+                The goal is to expand JJS accessibility
+                beyond Polygon while preserving the integrity
+                of the original token supply.
+            </p>
+
+            <div class="ecosystem-network-box">
+
+                <h3>JosJis Multi-Chain Bridge</h3>
+
+                <p class="ecosystem-network-description">
+                    Exploring a lock-and-mint bridge architecture
+                    for supported EVM networks.
+                </p>
+
+                <div class="ecosystem-network-list">
+
+                    <div class="ecosystem-network-item">
+                        <strong>Polygon</strong>
+                        <small>Origin Network</small>
+                    </div>
+
+                    <div class="ecosystem-network-item">
+                        <strong>Base</strong>
+                        <small>Planned Expansion</small>
+                    </div>
+
+                    <div class="ecosystem-network-item">
+                        <strong>BNB Chain</strong>
+                        <small>Planned Expansion</small>
+                    </div>
+
+                    <div class="ecosystem-network-item">
+                        <strong>Arbitrum</strong>
+                        <small>Planned Expansion</small>
+                    </div>
+
+                </div>
+
+                <span class="ecosystem-status">
+                    Research &amp; Planning
                 </span>
 
             </div>
+
+        </section>
+
+        <div class="ecosystem-connector" aria-hidden="true">↓</div>
+
+        <!-- Market Data Layer -->
+        <section class="ecosystem-section">
+
+            <div class="ecosystem-section-tag">04 · MARKET DATA LAYER</div>
+
+            <h2>JJS Global Price Reference</h2>
 
             <div class="ecosystem-card">
 
-                <div class="ecosystem-card-icon">🏆</div>
+                <div class="ecosystem-card-icon">📊</div>
 
-                <h3>Membership NFTs</h3>
+                <h3>JGPS — JosJis Global Price System</h3>
 
                 <p>
-                    Seven membership levels represented
-                    by digital NFT badges, designed to
-                    connect staking participation with
-                    ecosystem access.
+                    A planned reference-price system designed
+                    to collect and evaluate JJS market data
+                    from supported trading markets and networks.
                 </p>
 
-                <span class="ecosystem-status">Planned</span>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <div class="ecosystem-connector">↓</div>
-
-    <section class="ecosystem-section">
-
-        <div class="ecosystem-section-tag">03 · CROSS-CHAIN LAYER</div>
-
-        <h2>Multi-Chain Expansion</h2>
-
-        <p class="ecosystem-section-intro">
-            The goal is to expand JJS accessibility
-            beyond Polygon while preserving the integrity
-            of the original token supply.
-        </p>
-
-        <div class="ecosystem-network-box">
-
-            <h3>JosJis Multi-Chain Bridge</h3>
-
-            <p class="ecosystem-network-description">
-                Exploring a lock-and-mint bridge architecture
-                for supported EVM networks.
-            </p>
-
-            <div class="ecosystem-network-list">
-
-                <div class="ecosystem-network-item">
-                    <strong>Polygon</strong>
-                    <small>Origin Network</small>
-                </div>
-
-                <div class="ecosystem-network-item">
-                    <strong>Base</strong>
-                    <small>Planned Expansion</small>
-                </div>
-
-                <div class="ecosystem-network-item">
-                    <strong>BNB Chain</strong>
-                    <small>Planned Expansion</small>
-                </div>
-
-                <div class="ecosystem-network-item">
-                    <strong>Arbitrum</strong>
-                    <small>Planned Expansion</small>
-                </div>
-
-            </div>
-
-            <span class="ecosystem-status">
-                Research &amp; Planning
-            </span>
-
-        </div>
-
-    </section>
-
-    <div class="ecosystem-connector">↓</div>
-
-    <section class="ecosystem-section">
-
-        <div class="ecosystem-section-tag">04 · MARKET DATA LAYER</div>
-
-        <h2>JJS Global Price Reference</h2>
-
-        <div class="ecosystem-card">
-
-            <div class="ecosystem-card-icon">📊</div>
-
-            <h3>JGPS — JosJis Global Price System</h3>
-
-            <p>
-                A planned reference-price system designed
-                to collect and evaluate JJS market data
-                from supported trading markets and networks.
-            </p>
-
-            <p style="margin-top:12px;">
-                Its objective is to provide a clearer
-                reference for understanding JJS market
-                information across the ecosystem.
-            </p>
-
-            <span class="ecosystem-status">
-                Research &amp; Planning
-            </span>
-
-        </div>
-
-    </section>
-
-    <div class="ecosystem-connector">↓</div>
-
-    <section class="ecosystem-section">
-
-        <div class="ecosystem-section-tag">05 · FUTURE INFRASTRUCTURE</div>
-
-        <h2>Future JosJis Infrastructure</h2>
-
-        <div class="ecosystem-grid">
-
-            <div class="ecosystem-card">
-
-                <div class="ecosystem-card-icon">⚙️</div>
-
-                <h3>DeFi Infrastructure</h3>
-
-                <p>
-                    Exploring decentralized financial
-                    infrastructure and additional
-                    blockchain-based services.
+                <p style="margin-top:12px;">
+                    Its objective is to provide a clearer
+                    reference for understanding JJS market
+                    information across the ecosystem.
                 </p>
 
                 <span class="ecosystem-status">
-                    Long-Term Development
+                    Research &amp; Planning
                 </span>
 
             </div>
 
-            <div class="ecosystem-card">
+        </section>
 
-                <div class="ecosystem-card-icon">🌐</div>
+        <div class="ecosystem-connector" aria-hidden="true">↓</div>
 
-                <h3>JosJis Network</h3>
+        <!-- Future Infrastructure -->
+        <section class="ecosystem-section">
 
-                <p>
-                    A long-term vision to explore
-                    the development of an independent
-                    EVM-compatible blockchain network.
-                </p>
+            <div class="ecosystem-section-tag">05 · FUTURE INFRASTRUCTURE</div>
 
-                <span class="ecosystem-status">
-                    Long-Term Vision
-                </span>
+            <h2>Future JosJis Infrastructure</h2>
+
+            <div class="ecosystem-grid">
+
+                <div class="ecosystem-card">
+
+                    <div class="ecosystem-card-icon">⚙️</div>
+
+                    <h3>DeFi Infrastructure</h3>
+
+                    <p>
+                        Exploring decentralized financial
+                        infrastructure and additional
+                        blockchain-based services.
+                    </p>
+
+                    <span class="ecosystem-status">
+                        Long-Term Development
+                    </span>
+
+                </div>
+
+                <div class="ecosystem-card">
+
+                    <div class="ecosystem-card-icon">🌐</div>
+
+                    <h3>JosJis Network</h3>
+
+                    <p>
+                        A long-term vision to explore
+                        the development of an independent
+                        EVM-compatible blockchain network.
+                    </p>
+
+                    <span class="ecosystem-status">
+                        Long-Term Vision
+                    </span>
+
+                </div>
 
             </div>
 
-        </div>
+        </section>
 
-    </section>
+        <!-- Development Direction -->
+        <section class="ecosystem-section">
 
-    <section class="ecosystem-section">
+            <div class="ecosystem-section-tag">DEVELOPMENT DIRECTION</div>
 
-        <div class="ecosystem-section-tag">DEVELOPMENT DIRECTION</div>
+            <h2>The JosJis Journey</h2>
 
-        <h2>The JosJis Journey</h2>
-
-        <p class="ecosystem-section-intro">
-            The ecosystem is intended to grow through
-            gradual development, testing, and improvement.
-        </p>
-
-        <div class="ecosystem-roadmap-list">
-
-            <div class="ecosystem-roadmap-item">
-                <h3>01. Token Foundation</h3>
-                <p>
-                    Establish the JJS token and its
-                    Polygon blockchain foundation.
-                </p>
-                <span class="ecosystem-status ecosystem-status-live">
-                    Foundation Deployed
-                </span>
-            </div>
-
-            <div class="ecosystem-roadmap-item">
-                <h3>02. Utility Ecosystem</h3>
-                <p>
-                    Develop staking utilities and
-                    membership NFT integrations.
-                </p>
-                <span class="ecosystem-status">
-                    In Development
-                </span>
-            </div>
-
-            <div class="ecosystem-roadmap-item">
-                <h3>03. Multi-Chain Expansion</h3>
-                <p>
-                    Research and develop cross-chain
-                    connectivity for JJS.
-                </p>
-                <span class="ecosystem-status">Planned</span>
-            </div>
-
-            <div class="ecosystem-roadmap-item">
-                <h3>04. JGPS Development</h3>
-                <p>
-                    Explore a global reference system
-                    for JJS market information.
-                </p>
-                <span class="ecosystem-status">Research</span>
-            </div>
-
-            <div class="ecosystem-roadmap-item">
-                <h3>05. DeFi Infrastructure</h3>
-                <p>
-                    Explore additional decentralized
-                    applications and services.
-                </p>
-                <span class="ecosystem-status">Long-Term</span>
-            </div>
-
-            <div class="ecosystem-roadmap-item">
-                <h3>06. JosJis Network</h3>
-                <p>
-                    Explore the possibility of developing
-                    an independent blockchain network.
-                </p>
-                <span class="ecosystem-status">Long-Term Vision</span>
-            </div>
-
-        </div>
-
-    </section>
-
-    <section class="ecosystem-section">
-
-        <div class="ecosystem-vision-box">
-
-            <h2>One Token. One Community. Many Possibilities.</h2>
-
-            <p>
-                JosJis aims to build a connected ecosystem
-                where JJS, digital utilities, blockchain
-                infrastructure, and community participation
-                can evolve together.
+            <p class="ecosystem-section-intro">
+                The ecosystem is intended to grow through
+                gradual development, testing, and improvement.
             </p>
 
-        </div>
+            <div class="ecosystem-roadmap-list">
 
-    </section>
+                <div class="ecosystem-roadmap-item">
 
-    <section class="ecosystem-section">
+                    <h3>01. Token Foundation</h3>
 
-        <div class="ecosystem-notice">
+                    <p>
+                        Establish the JJS token and its
+                        Polygon blockchain foundation.
+                    </p>
 
-            <strong>Development Status Notice</strong>
+                    <span class="ecosystem-status ecosystem-status-live">
+                        Foundation Deployed
+                    </span>
 
-            <br><br>
+                </div>
 
-            The JJS token and staking smart contract
-            have been deployed on the Polygon network.
+                <div class="ecosystem-roadmap-item">
 
-            Other products, utilities, networks, and
-            infrastructure described on this page may
-            still be planned, under research, or represent
-            long-term development goals.
+                    <h3>02. Utility Ecosystem</h3>
 
-            Their inclusion does not mean they are
-            currently operational.
+                    <p>
+                        Develop staking utilities and
+                        membership NFT integrations.
+                    </p>
 
-        </div>
+                    <span class="ecosystem-status">
+                        In Development
+                    </span>
 
-    </section>
+                </div>
 
-</main>
+                <div class="ecosystem-roadmap-item">
 
-<!-- Shared footer is loaded from footer.js -->
+                    <h3>03. Multi-Chain Expansion</h3>
 
-<script type="module">
-    import {
-        CONTRACTS,
-        NETWORK,
-        getExplorerAddress
-    } from "./assets/js/core/contract-registry.js";
+                    <p>
+                        Research and develop cross-chain
+                        connectivity for JJS.
+                    </p>
 
-    function setText(selector, value) {
-        const element = document.querySelector(selector);
+                    <span class="ecosystem-status">Planned</span>
 
-        if (element && value !== undefined && value !== null) {
-            element.textContent = String(value);
+                </div>
+
+                <div class="ecosystem-roadmap-item">
+
+                    <h3>04. JGPS Development</h3>
+
+                    <p>
+                        Explore a global reference system
+                        for JJS market information.
+                    </p>
+
+                    <span class="ecosystem-status">Research</span>
+
+                </div>
+
+                <div class="ecosystem-roadmap-item">
+
+                    <h3>05. DeFi Infrastructure</h3>
+
+                    <p>
+                        Explore additional decentralized
+                        applications and services.
+                    </p>
+
+                    <span class="ecosystem-status">Long-Term</span>
+
+                </div>
+
+                <div class="ecosystem-roadmap-item">
+
+                    <h3>06. JosJis Network</h3>
+
+                    <p>
+                        Explore the possibility of developing
+                        an independent blockchain network.
+                    </p>
+
+                    <span class="ecosystem-status">
+                        Long-Term Vision
+                    </span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Ecosystem Vision -->
+        <section class="ecosystem-section">
+
+            <div class="ecosystem-vision-box">
+
+                <h2>One Token. One Community. Many Possibilities.</h2>
+
+                <p>
+                    JosJis aims to build a connected ecosystem
+                    where JJS, digital utilities, blockchain
+                    infrastructure, and community participation
+                    can evolve together.
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- Development Notice -->
+        <section class="ecosystem-section">
+
+            <div class="ecosystem-notice">
+
+                <strong>Development Status Notice</strong>
+
+                <br><br>
+
+                The JJS token and staking smart contract
+                have been deployed on the Polygon network.
+
+                Other products, utilities, networks, and
+                infrastructure described on this page may
+                still be planned, under research, or represent
+                long-term development goals.
+
+                Their inclusion does not mean they are
+                currently operational.
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Shared Footer -->
+    <div data-josjis-footer></div>
+
+    <!-- Centralized Ecosystem Configuration -->
+    <script type="module">
+        import {
+            CONTRACTS,
+            NETWORK,
+            getExplorerAddress
+        } from "./assets/js/core/contract-registry.js";
+
+        function setText(selector, value) {
+            document.querySelectorAll(selector).forEach((element) => {
+                element.textContent = String(value ?? "");
+            });
         }
-    }
 
-    function initializeEcosystemPage() {
-        const token = CONTRACTS?.JJS;
-        const contractAddress = token?.address;
-        const contractLink = document.getElementById("jjsContractLink");
-
-        if (!token || !NETWORK) {
-            throw new Error("Central token configuration is unavailable.");
+        function isValidAddress(address) {
+            return (
+                typeof address === "string" &&
+                /^0x[a-fA-F0-9]{40}$/.test(address)
+            );
         }
 
-        setText("[data-jjs-name]", token.name);
-        setText("[data-jjs-symbol]", token.symbol);
-        setText("[data-network-name]", `${NETWORK.NAME} Network`);
-        setText(
-            "[data-token-decimals]",
-            `${token.decimals} Decimals`
-        );
+        function isValidExplorerUrl(value) {
+            if (typeof value !== "string" || !value.trim()) {
+                return false;
+            }
 
-        if (
-            contractLink &&
-            /^0x[a-fA-F0-9]{40}$/.test(contractAddress || "")
-        ) {
-            const explorerUrl = getExplorerAddress(contractAddress);
+            try {
+                const url = new URL(value);
 
-            contractLink.textContent = contractAddress;
+                return url.protocol === "https:";
+            } catch {
+                return false;
+            }
+        }
 
-            if (explorerUrl) {
+        function initializeEcosystemPage() {
+            const token = CONTRACTS?.JJS;
+
+            if (!token) {
+                throw new Error("JJS token is not registered.");
+            }
+
+            if (!NETWORK || typeof NETWORK.NAME !== "string") {
+                throw new Error("Network configuration is unavailable.");
+            }
+
+            if (
+                typeof token.name !== "string" ||
+                typeof token.symbol !== "string"
+            ) {
+                throw new Error("Invalid token metadata.");
+            }
+
+            if (!isValidAddress(token.address)) {
+                throw new Error("Invalid JJS contract address.");
+            }
+
+            if (
+                !Number.isInteger(Number(token.decimals)) ||
+                Number(token.decimals) < 0
+            ) {
+                throw new Error("Invalid token decimals.");
+            }
+
+            setText("[data-jjs-name]", token.name);
+            setText("[data-jjs-symbol]", token.symbol);
+
+            setText(
+                "[data-network-name]",
+                `${NETWORK.NAME} Network`
+            );
+
+            setText(
+                "[data-token-decimals]",
+                `${token.decimals} Decimals`
+            );
+
+            const contractLink =
+                document.getElementById("jjsContractLink");
+
+            if (!contractLink) {
+                throw new Error("Contract link element is missing.");
+            }
+
+            const explorerUrl = getExplorerAddress(token.address);
+
+            contractLink.textContent = token.address;
+
+            if (isValidExplorerUrl(explorerUrl)) {
                 contractLink.href = explorerUrl;
+                contractLink.target = "_blank";
+                contractLink.rel = "noopener noreferrer";
             } else {
                 contractLink.removeAttribute("href");
+                console.error("JJS explorer URL is unavailable.");
             }
-        } else if (contractLink) {
-            contractLink.textContent = "Contract address unavailable";
-            contractLink.removeAttribute("href");
+
+            document.dispatchEvent(
+                new CustomEvent("josjis:ecosystem-ready", {
+                    detail: {
+                        tokenAddress: token.address,
+                        chainId: NETWORK.CHAIN_ID
+                    }
+                })
+            );
         }
-    }
 
-    try {
-        initializeEcosystemPage();
-    } catch (error) {
-        console.error("Ecosystem page initialization failed:", error);
+        function showInitializationError(error) {
+            console.error(
+                "[JosJis Ecosystem] Initialization failed:",
+                error
+            );
 
-        const contractLink = document.getElementById("jjsContractLink");
+            setText("[data-jjs-name]", "Unavailable");
+            setText("[data-jjs-symbol]", "Unavailable");
+            setText("[data-network-name]", "Network unavailable");
+            setText("[data-token-decimals]", "Unavailable");
 
-        if (contractLink) {
-            contractLink.textContent = "Unable to load contract information";
-            contractLink.removeAttribute("href");
+            const contractLink =
+                document.getElementById("jjsContractLink");
+
+            if (contractLink) {
+                contractLink.textContent =
+                    "Contract information is currently unavailable.";
+
+                contractLink.removeAttribute("href");
+            }
         }
-    }
-</script>
+
+        try {
+            initializeEcosystemPage();
+        } catch (error) {
+            showInitializationError(error);
+        }
+    </script>
 
 </body>
 </html>

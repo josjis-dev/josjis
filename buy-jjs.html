@@ -1,7 +1,6 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,12 +13,12 @@
         content="Learn how to acquire JosJis (JJS) on Polygon using MetaMask. Follow the official step-by-step guide and verify the token contract."
     >
 
-    <link rel="canonical" href="https://josjis.dev/buy.html">
+    <link rel="canonical" href="https://josjis.dev/buy-jjs.html">
 
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer and Components -->
-    <script src="assets/js/header.js" defer></script>
+    <!-- Shared Components -->
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
@@ -52,13 +51,8 @@
         }
 
         .buy-container {
-            max-width: 850px;
-            margin: auto;
-        }
-
-        .buy-section-title {
-            color: var(--purple);
-            margin: 35px 0 18px;
+            width: min(850px, calc(100% - 36px));
+            margin: 0 auto;
         }
 
         .buy-step {
@@ -171,6 +165,7 @@
             text-align: center;
             padding: 30px 20px;
             margin-top: 30px;
+            margin-bottom: 40px;
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 15px;
@@ -199,6 +194,7 @@
             border-radius: 9px;
             font-weight: bold;
             text-decoration: none;
+            transition: var(--transition);
         }
 
         .buy-link:hover {
@@ -207,8 +203,13 @@
             transform: translateY(-2px);
         }
 
+        .buy-link[aria-disabled="true"] {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
         .buy-error {
-            color: #ff7777;
+            color: #ff7777 !important;
         }
 
         @media (max-width: 600px) {
@@ -225,6 +226,10 @@
             .contract-address {
                 font-size: 11px;
             }
+
+            .buy-container {
+                width: calc(100% - 30px);
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -237,8 +242,10 @@
 
 <body>
 
-    <!-- Buy Hero -->
+    <!-- Shared Header -->
+    <div data-josjis-header></div>
 
+    <!-- Buy Hero -->
     <section class="buy-hero">
 
         <div class="tag">
@@ -266,7 +273,6 @@
         <div class="buy-container">
 
             <!-- Introduction -->
-
             <section class="info-section">
 
                 <h2>Before You Start</h2>
@@ -286,7 +292,6 @@
             </section>
 
             <!-- Token Information -->
-
             <section class="info-section">
 
                 <h2>Official JosJis Token Information</h2>
@@ -370,7 +375,6 @@
             </section>
 
             <!-- Buying Guide -->
-
             <section class="info-section">
 
                 <h2>Step-by-Step Buying Guide</h2>
@@ -599,7 +603,6 @@
             </section>
 
             <!-- Safety Information -->
-
             <section class="buy-warning">
 
                 <h3>Important Safety Information</h3>
@@ -647,7 +650,6 @@
             </section>
 
             <!-- Community Call to Action -->
-
             <section class="buy-cta">
 
                 <h2>Welcome to the JosJis Community!</h2>
@@ -674,8 +676,10 @@
 
     </main>
 
-    <!-- Centralized Token Configuration -->
+    <!-- Shared Footer -->
+    <div data-josjis-footer></div>
 
+    <!-- Centralized Token Configuration -->
     <script type="module">
         import {
             CONTRACTS,
@@ -689,7 +693,7 @@
 
         function setText(selector, value) {
             document.querySelectorAll(selector).forEach((element) => {
-                element.textContent = String(value);
+                element.textContent = String(value ?? "");
             });
         }
 
@@ -766,7 +770,10 @@
                         }
 
                     } catch (error) {
-                        console.error("Copy contract error:", error);
+                        console.error(
+                            "[JosJis Buy] Copy contract failed:",
+                            error
+                        );
 
                         statuses.forEach((status) => {
                             status.textContent =
@@ -787,7 +794,7 @@
         }
 
         function initializeBuyPage() {
-            const token = CONTRACTS.JJS;
+            const token = CONTRACTS?.JJS;
 
             if (!token) {
                 throw new Error("JJS token is not registered.");
@@ -797,12 +804,33 @@
                 throw new Error("Invalid JJS contract address.");
             }
 
-            if (!NETWORK || !NETWORK.NAME) {
+            if (
+                typeof token.name !== "string" ||
+                typeof token.symbol !== "string"
+            ) {
+                throw new Error("Invalid token metadata.");
+            }
+
+            if (
+                !NETWORK ||
+                typeof NETWORK.NAME !== "string" ||
+                !NETWORK.NAME
+            ) {
                 throw new Error("Network configuration is unavailable.");
             }
 
-            if (!Number.isInteger(Number(token.decimals))) {
+            if (
+                !Number.isInteger(Number(token.decimals)) ||
+                Number(token.decimals) < 0
+            ) {
                 throw new Error("Invalid token decimals.");
+            }
+
+            if (
+                typeof token.type !== "string" ||
+                !token.type
+            ) {
+                throw new Error("Token standard is unavailable.");
             }
 
             const explorerUrl = getExplorerToken("JJS");
@@ -813,7 +841,7 @@
 
             const config = getConfig();
 
-            if (!config) {
+            if (!config || typeof config !== "object") {
                 throw new Error("Central configuration is unavailable.");
             }
 
@@ -827,7 +855,11 @@
             const explorerLink =
                 document.getElementById("tokenExplorerLink");
 
-            explorerLink.href = explorerUrl;
+            if (!explorerLink) {
+                throw new Error("Token explorer element is missing.");
+            }
+
+            explorerLink.href = new URL(explorerUrl).href;
             explorerLink.removeAttribute("aria-disabled");
 
             initializeCopyButtons(token.address);
@@ -838,7 +870,7 @@
             const xUrl = config.social?.x;
 
             if (xLink && validateHttpUrl(xUrl)) {
-                xLink.href = xUrl;
+                xLink.href = new URL(xUrl).href;
                 xLink.hidden = false;
             }
 
@@ -853,13 +885,17 @@
         }
 
         function showInitializationError(error) {
-            console.error("Buy page initialization failed:", error);
+            console.error(
+                "[JosJis Buy] Page initialization failed:",
+                error
+            );
 
             setText("[data-jjs-name]", "Unavailable");
             setText("[data-jjs-symbol]", "Unavailable");
             setText("[data-jjs-network]", "Unavailable");
             setText("[data-jjs-standard]", "Unavailable");
             setText("[data-jjs-decimals]", "Unavailable");
+
             setText(
                 "[data-jjs-contract-address]",
                 "Contract information is currently unavailable."
@@ -881,6 +917,14 @@
             if (explorerLink) {
                 explorerLink.removeAttribute("href");
                 explorerLink.setAttribute("aria-disabled", "true");
+            }
+
+            const xLink =
+                document.getElementById("josjisXLink");
+
+            if (xLink) {
+                xLink.hidden = true;
+                xLink.removeAttribute("href");
             }
 
             document.querySelectorAll("[data-copy-status]")

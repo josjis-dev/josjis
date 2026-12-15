@@ -15,41 +15,16 @@
 
     <meta name="robots" content="noindex, follow">
 
-    <link
-        rel="canonical"
-        href="https://josjis.dev/404.html"
-    >
+    <link rel="canonical" href="https://josjis.dev/404.html">
 
-    <link
-        rel="stylesheet"
-        href="https://josjis.dev/assets/css/style.css"
-    >
+    <link rel="stylesheet" href="assets/css/style.css">
 
-    <link
-        rel="stylesheet"
-        href="https://josjis.dev/assets/css/shared-layout.css"
-    >
-
-    <script
-        type="module"
-        src="https://josjis.dev/assets/js/header.js"
-    ></script>
-
-    <script
-        type="module"
-        src="https://josjis.dev/assets/js/footer.js"
-    ></script>
-
-    <script
-        type="module"
-        src="https://josjis.dev/assets/js/components.js"
-    ></script>
+    <!-- Shared Components -->
+    <script type="module" src="assets/js/header.js"></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
 
     <style>
-        /* =====================================
-           404 HERO
-        ===================================== */
-
         .error-hero {
             min-height: 65vh;
             display: flex;
@@ -101,10 +76,6 @@
             line-height: 1.8;
         }
 
-        /* =====================================
-           BUTTONS
-        ===================================== */
-
         .error-actions {
             display: flex;
             justify-content: center;
@@ -121,6 +92,8 @@
             font-weight: bold;
             font-size: 14px;
             transition: var(--transition);
+            cursor: pointer;
+            font-family: inherit;
         }
 
         .error-button-primary {
@@ -149,10 +122,6 @@
             outline-offset: 4px;
         }
 
-        /* =====================================
-           EXTRA INFORMATION
-        ===================================== */
-
         .error-info {
             max-width: 650px;
             margin: 0 auto 60px;
@@ -177,10 +146,6 @@
             line-height: 1.8;
         }
 
-        /* =====================================
-           MOBILE
-        ===================================== */
-
         @media (max-width: 600px) {
             .error-hero {
                 min-height: 60vh;
@@ -195,11 +160,17 @@
                 margin-left: 20px;
                 margin-right: 20px;
             }
-        }
 
-        /* =====================================
-           ACCESSIBILITY
-        ===================================== */
+            .error-actions {
+                flex-direction: column;
+            }
+
+            .error-button {
+                width: min(100%, 260px);
+                box-sizing: border-box;
+                text-align: center;
+            }
+        }
 
         @media (prefers-reduced-motion: reduce) {
             .error-button {
@@ -215,98 +186,98 @@
 
 <body>
 
-<div data-josjis-header></div>
+    <!-- Shared Header -->
+    <div data-josjis-header></div>
 
-<!-- =====================================
-     ERROR HERO
-===================================== -->
+    <!-- Error Hero -->
+    <section class="error-hero">
 
-<section class="error-hero">
+        <div class="error-content">
 
-    <div class="error-content">
+            <div class="error-tag">
+                JOSJIS WEBSITE
+            </div>
 
-        <div class="error-tag">
-            JOSJIS WEBSITE
+            <h1 class="error-code">
+                404
+            </h1>
+
+            <h2 class="error-title">
+                Page Not Found
+            </h2>
+
+            <p class="error-message">
+                Oops! The page you are looking for doesn't exist,
+                may have been moved, or the link may be incorrect.
+                Don't worry, you can return to the JosJis homepage
+                and continue exploring our ecosystem.
+            </p>
+
+            <div class="error-actions">
+
+                <a
+                    href="/"
+                    class="error-button error-button-primary"
+                >
+                    Back to Home
+                </a>
+
+                <a
+                    href="/contact.html"
+                    class="error-button error-button-secondary"
+                >
+                    Contact Us
+                </a>
+
+                <button
+                    type="button"
+                    id="backButton"
+                    class="error-button error-button-secondary"
+                >
+                    Go Back
+                </button>
+
+            </div>
+
         </div>
-
-        <h1 class="error-code">
-            404
-        </h1>
-
-        <h2 class="error-title">
-            Page Not Found
-        </h2>
-
-        <p class="error-message">
-            Oops! The page you are looking for doesn't exist,
-            may have been moved, or the link may be incorrect.
-            Don't worry, you can return to the JosJis homepage
-            and continue exploring our ecosystem.
-        </p>
-
-        <div class="error-actions">
-
-            <a
-                href="https://josjis.dev/"
-                class="error-button error-button-primary"
-            >
-                Back to Home
-            </a>
-
-            <a
-                href="https://josjis.dev/contact.html"
-                class="error-button error-button-secondary"
-            >
-                Contact Us
-            </a>
-
-            <button
-                type="button"
-                id="backButton"
-                class="error-button error-button-secondary"
-            >
-                Go Back
-            </button>
-
-        </div>
-
-    </div>
-
-</section>
-
-<!-- =====================================
-     EXTRA INFORMATION
-===================================== -->
-
-<main>
-
-    <section class="error-info">
-
-        <h2>Looking for something?</h2>
-
-        <p>
-            You can use the navigation menu above to explore
-            JosJis, learn about the JJS token, discover our
-            ecosystem, or find other useful information.
-        </p>
 
     </section>
 
-</main>
+    <!-- Extra Information -->
+    <main>
 
-<div data-josjis-footer></div>
+        <section class="error-info">
 
-<script type="module">
-    const backButton = document.getElementById("backButton");
+            <h2>Looking for something?</h2>
 
-    backButton.addEventListener("click", () => {
-        if (window.history.length > 1) {
-            window.history.back();
-        } else {
-            window.location.href = "https://josjis.dev/";
+            <p>
+                You can use the navigation menu above to explore
+                JosJis, learn about the JJS token, discover our
+                ecosystem, or find other useful information.
+            </p>
+
+        </section>
+
+    </main>
+
+    <!-- Shared Footer -->
+    <div data-josjis-footer></div>
+
+    <!-- Page Functionality -->
+    <script type="module">
+        const backButton = document.getElementById("backButton");
+
+        if (backButton) {
+            backButton.addEventListener("click", () => {
+                if (window.history.length > 1) {
+                    window.history.back();
+                    return;
+                }
+
+                window.location.assign("/");
+            });
         }
-    });
-</script>
+    </script>
 
 </body>
 </html>

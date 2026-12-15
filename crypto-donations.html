@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,11 +7,16 @@
     <meta name="theme-color" content="#0c0914">
 
     <title>Support JosJis | Crypto Donations</title>
-    <meta name="description" content="Support the JosJis ecosystem through voluntary cryptocurrency donations using JJS, POL or USDT on Polygon.">
 
+    <meta
+        name="description"
+        content="Support the JosJis ecosystem through voluntary cryptocurrency donations using JJS, POL, or USDT0 on Polygon."
+    >
+
+    <link rel="canonical" href="https://josjis.dev/crypto-donations.html">
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <script src="assets/js/header.js" defer></script>
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
@@ -29,10 +35,27 @@
             border-radius: 20px;
         }
 
-        .donation-icon { font-size: 65px; margin-bottom: 18px; }
-        .donation-hero h1 { font-size: clamp(30px,6vw,46px); margin-bottom: 15px; color: #fff; }
-        .donation-hero h1 span { color: #b58aff; }
-        .donation-hero p { max-width: 620px; margin: 0 auto 25px; color: #c5bfd2; line-height: 1.8; }
+        .donation-icon {
+            font-size: 65px;
+            margin-bottom: 18px;
+        }
+
+        .donation-hero h1 {
+            font-size: clamp(30px,6vw,46px);
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .donation-hero h1 span {
+            color: #b58aff;
+        }
+
+        .donation-hero p {
+            max-width: 620px;
+            margin: 0 auto 25px;
+            color: #c5bfd2;
+            line-height: 1.8;
+        }
 
         .donation-section {
             margin-top: 35px;
@@ -42,8 +65,15 @@
             border-radius: 16px;
         }
 
-        .donation-section h2 { color: #fff; margin-bottom: 15px; }
-        .donation-section p { color: #c5bfd2; line-height: 1.8; }
+        .donation-section h2 {
+            color: #fff;
+            margin-bottom: 15px;
+        }
+
+        .donation-section p {
+            color: #c5bfd2;
+            line-height: 1.8;
+        }
 
         .donation-card {
             margin-top: 22px;
@@ -53,8 +83,15 @@
             background: linear-gradient(145deg, rgba(139,92,246,.13), rgba(0,0,0,.15));
         }
 
-        .donation-card h3 { color: #fff; margin-bottom: 8px; }
-        .donation-card p { font-size: 14px; margin-bottom: 15px; }
+        .donation-card h3 {
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .donation-card p {
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
 
         .donation-selector {
             margin-top: 25px;
@@ -193,8 +230,14 @@
             overflow-wrap: anywhere;
         }
 
-        .wallet-label { color: #a69bb8; }
-        .wallet-value { color: #fff; font-weight: bold; }
+        .wallet-label {
+            color: #a69bb8;
+        }
+
+        .wallet-value {
+            color: #fff;
+            font-weight: bold;
+        }
 
         .manual-donation {
             margin-top: 22px;
@@ -311,8 +354,13 @@
             outline: none;
         }
 
-        .donation-input:focus { border-color: #a855f7; }
-        .donation-input::placeholder { color: #82758f; }
+        .donation-input:focus {
+            border-color: #a855f7;
+        }
+
+        .donation-input::placeholder {
+            color: #82758f;
+        }
 
         .donation-button {
             display: inline-flex;
@@ -333,8 +381,14 @@
             transition: .25s;
         }
 
-        .donation-button:hover { background: #9333ea; }
-        .donation-button:disabled { opacity: .5; cursor: not-allowed; }
+        .donation-button:hover {
+            background: #9333ea;
+        }
+
+        .donation-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
 
         .donation-note {
             margin-top: 15px;
@@ -382,7 +436,9 @@
             text-decoration: none;
         }
 
-        .donation-link:hover { text-decoration: underline; }
+        .donation-link:hover {
+            text-decoration: underline;
+        }
 
         .donation-thanks {
             text-align: center;
@@ -390,26 +446,59 @@
             padding: 25px;
         }
 
-        .donation-thanks h2 { color: #c4a1ff; margin-bottom: 10px; }
-        .donation-thanks p { color: #c5bfd2; line-height: 1.8; }
+        .donation-thanks h2 {
+            color: #c4a1ff;
+            margin-bottom: 10px;
+        }
+
+        .donation-thanks p {
+            color: #c5bfd2;
+            line-height: 1.8;
+        }
 
         @media (max-width: 600px) {
-            .donation-page { padding: 30px 15px 55px; }
-            .donation-hero { padding: 40px 18px; }
-            .donation-section { padding: 22px; }
-            .donation-selector { padding: 15px; }
-            .manual-donation { padding: 17px; }
+            .donation-page {
+                padding: 30px 15px 55px;
+            }
+
+            .donation-hero {
+                padding: 40px 18px;
+            }
+
+            .donation-section {
+                padding: 22px;
+            }
+
+            .donation-selector {
+                padding: 15px;
+            }
+
+            .manual-donation {
+                padding: 17px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .token-option,
+            .copy-address-button,
+            .donation-button {
+                transition: none;
+            }
         }
     </style>
 </head>
 
 <body>
 
+<div data-josjis-header></div>
+
 <main class="donation-page">
 
     <section class="donation-hero">
-        <div class="donation-icon">💜</div>
+        <div class="donation-icon" aria-hidden="true">💜</div>
+
         <h1>Support the <span>JosJis</span> Journey</h1>
+
         <p>
             Enjoying the JosJis journey?
             You can support our project through
@@ -417,6 +506,7 @@
             Every contribution helps us continue
             building, learning, and growing together.
         </p>
+
         <div class="donation-note">
             Your support is completely voluntary.
             Every contribution is appreciated.
@@ -426,10 +516,11 @@
     <section class="donation-section">
 
         <h2>Crypto Donations</h2>
+
         <p>
             Choose your preferred cryptocurrency
             and send your contribution using the
-            Polygon network.
+            <span data-network-name>Polygon</span> network.
         </p>
 
         <div class="donation-selector">
@@ -437,52 +528,74 @@
 
             <div class="token-options" role="group" aria-label="Select donation token">
 
-                <button type="button" class="token-option active" data-token="JJS" aria-pressed="true">
+                <button
+                    type="button"
+                    class="token-option active"
+                    data-token="JJS"
+                    aria-pressed="true"
+                >
                     <span class="asset-icon">
                         <img src="assets/images/josjis-logo-circle.png" alt="JosJis logo">
                         <span class="network-badge">
                             <img src="assets/images/pol-logo.png" alt="Polygon">
                         </span>
                     </span>
+
                     <span class="asset-info">
                         <strong>JosJis</strong>
                         <small>JJS · Polygon</small>
                     </span>
-                    <span class="asset-check">✓</span>
+
+                    <span class="asset-check" aria-hidden="true">✓</span>
                 </button>
 
-                <button type="button" class="token-option" data-token="POL" aria-pressed="false">
+                <button
+                    type="button"
+                    class="token-option"
+                    data-token="POL"
+                    aria-pressed="false"
+                >
                     <span class="asset-icon">
                         <img src="assets/images/pol-logo.png" alt="POL logo">
                         <span class="network-badge">
                             <img src="assets/images/pol-logo.png" alt="Polygon">
                         </span>
                     </span>
+
                     <span class="asset-info">
                         <strong>POL</strong>
-                        <small>Polygon Native Token</small>
+                        <small>Native Network Token</small>
                     </span>
-                    <span class="asset-check">✓</span>
+
+                    <span class="asset-check" aria-hidden="true">✓</span>
                 </button>
 
-                <button type="button" class="token-option" data-token="USDT" aria-pressed="false">
+                <button
+                    type="button"
+                    class="token-option"
+                    data-token="USDT"
+                    aria-pressed="false"
+                >
                     <span class="asset-icon">
-                        <img src="assets/images/usdt0-logo.png" alt="USDT logo">
+                        <img src="assets/images/usdt0-logo.png" alt="USDT0 logo">
                         <span class="network-badge">
                             <img src="assets/images/pol-logo.png" alt="Polygon">
                         </span>
                     </span>
+
                     <span class="asset-info">
-                        <strong>USDT</strong>
-                        <small>USDT · Polygon</small>
+                        <strong>USDT0</strong>
+                        <small>USDT0 · Polygon</small>
                     </span>
-                    <span class="asset-check">✓</span>
+
+                    <span class="asset-check" aria-hidden="true">✓</span>
                 </button>
 
             </div>
         </div>
 
         <div class="manual-donation">
+
             <h3>📥 Manual Donation</h3>
 
             <p>
@@ -500,21 +613,36 @@
                 <strong>Official Donation Wallet Address:</strong>
             </p>
 
-            <div class="manual-address" id="donationWalletAddress">
+            <div
+                class="manual-address"
+                id="donationWalletAddress"
+                aria-label="Donation wallet address"
+            >
                 Loading donation address...
             </div>
 
-            <button type="button" class="copy-address-button" id="copyDonationAddressButton" disabled>
+            <button
+                type="button"
+                class="copy-address-button"
+                id="copyDonationAddressButton"
+                disabled
+            >
                 📋 Copy Donation Address
             </button>
 
-            <div id="copyAddressStatus" class="copy-address-status" role="status" aria-live="polite"></div>
+            <div
+                id="copyAddressStatus"
+                class="copy-address-status"
+                role="status"
+                aria-live="polite"
+            ></div>
 
             <p class="manual-warning">
-                Important: Only send JJS, POL, or Polygon USDT
-                to this address using the Polygon network.
+                Important: Only send JJS, POL, or Polygon USDT0
+                to this address using the configured Polygon network.
                 Sending assets through another network may result in loss.
             </p>
+
         </div>
 
         <div class="donation-card">
@@ -526,26 +654,38 @@
             </p>
 
             <div class="wallet-info">
+
                 <p>
                     <span class="wallet-label">Wallet Status:</span>
                     <span class="wallet-value" id="walletStatus">Not Connected</span>
                 </p>
+
                 <p>
                     <span class="wallet-label">Wallet Address:</span>
                     <span class="wallet-value" id="walletAddress">Not Connected</span>
                 </p>
+
                 <p>
                     <span class="wallet-label">Your Balance:</span>
                     <span class="wallet-value" id="tokenBalance">--</span>
                 </p>
+
             </div>
 
-            <button type="button" class="donation-button" id="connectWalletButton">
+            <button
+                type="button"
+                class="donation-button"
+                id="connectWalletButton"
+            >
                 Connect Wallet
             </button>
 
             <div id="donationForm" style="display:none; margin-top:20px;">
-                <label for="donationAmount" style="color:#d7c4ff; font-size:14px;">
+
+                <label
+                    for="donationAmount"
+                    style="color:#d7c4ff; font-size:14px;"
+                >
                     Donation Amount
                 </label>
 
@@ -557,19 +697,30 @@
                     min="0"
                     step="any"
                     inputmode="decimal"
+                    autocomplete="off"
                 >
 
-                <button type="button" class="donation-button" id="donateButton">
+                <button
+                    type="button"
+                    class="donation-button"
+                    id="donateButton"
+                >
                     Donate JJS
                 </button>
 
                 <p class="donation-note">
                     Confirm the transaction in your wallet.
-                    Make sure you have enough POL for network gas fees.
+                    Make sure you have enough native POL for network gas fees.
                 </p>
+
             </div>
 
-            <div id="donationStatus" class="donation-status" role="status" aria-live="polite"></div>
+            <div
+                id="donationStatus"
+                class="donation-status"
+                role="status"
+                aria-live="polite"
+            ></div>
 
         </div>
 
@@ -579,54 +730,90 @@
             Always verify the network and token before confirming.
         </p>
 
-        <a id="donationWalletExplorerLink" href="#" class="donation-link" target="_blank" rel="noopener noreferrer">
+        <a
+            id="donationWalletExplorerLink"
+            href="#"
+            class="donation-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden
+        >
             View Donation Wallet on Blockchain Explorer ↗
         </a>
 
-        <a id="jjsContractLink" href="#" class="donation-link" target="_blank" rel="noopener noreferrer" style="display:block;">
+        <a
+            id="jjsContractLink"
+            href="#"
+            class="donation-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="display:block;"
+            hidden
+        >
             View JJS Contract on Blockchain Explorer ↗
         </a>
 
-        <a id="usdtContractLink" href="#" class="donation-link" target="_blank" rel="noopener noreferrer" style="display:block;">
-            View USDT Contract on Blockchain Explorer ↗
+        <a
+            id="usdtContractLink"
+            href="#"
+            class="donation-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="display:block;"
+            hidden
+        >
+            View USDT0 Contract on Blockchain Explorer ↗
         </a>
 
     </section>
 
     <section class="donation-section">
+
         <h2>Why Support JosJis?</h2>
+
         <p>
             JosJis is a community-driven project built through
             learning, experimentation, and continuous development.
         </p>
+
         <p>
             Your voluntary support can help contribute to
             website maintenance, development tools,
             infrastructure, and future ecosystem improvements.
         </p>
+
     </section>
 
     <section class="donation-section">
+
         <h2>Important Note</h2>
+
         <p>
             All contributions are voluntary and are considered
             community support for the JosJis project.
             Donations are not investments and do not guarantee
             financial returns, JJS tokens, or other rewards.
         </p>
+
         <p>
             Cryptocurrency transactions are generally
             irreversible. Always verify the wallet address
             and network before sending.
         </p>
+
     </section>
 
     <section class="donation-thanks">
+
         <h2>Thank You for Supporting JosJis 💜</h2>
+
         <p>One Community. One Journey. Many Possibilities.</p>
+
     </section>
 
 </main>
+
+<div data-josjis-footer></div>
 
 <script type="module">
     const elements = {
@@ -636,6 +823,7 @@
         status: document.getElementById("donationStatus"),
         manualNetwork: document.getElementById("manualNetworkName"),
         donationNetwork: document.getElementById("donationNetworkName"),
+        networkNames: document.querySelectorAll("[data-network-name]"),
         walletExplorer: document.getElementById("donationWalletExplorerLink"),
         jjsExplorer: document.getElementById("jjsContractLink"),
         usdtExplorer: document.getElementById("usdtContractLink"),
@@ -657,23 +845,23 @@
 
     const TOKEN_CONFIG = {
         JJS: {
-            title: "JosJis Donation",
-            description: "Support the JosJis ecosystem directly using JJS on Polygon.",
+            title: "JJS Donation",
+            description: "Support the JosJis ecosystem directly using JJS.",
             button: "Donate JJS",
             managerSymbol: "JJS",
             contractAddress: null
         },
         POL: {
             title: "POL Donation",
-            description: "Support JosJis using native POL on the Polygon network.",
+            description: "Support JosJis using native POL.",
             button: "Donate POL",
             managerSymbol: null,
             contractAddress: null
         },
         USDT: {
-            title: "USDT Donation",
-            description: "Support JosJis using USDT0 on the Polygon network.",
-            button: "Donate USDT",
+            title: "USDT0 Donation",
+            description: "Support JosJis using USDT0 on Polygon.",
+            button: "Donate USDT0",
             managerSymbol: "USDT0",
             contractAddress: null
         }
@@ -681,9 +869,10 @@
 
     let donationWallet = null;
     let networkName = "Polygon";
-    let chainId = 137;
+    let chainId = null;
     let nativeSymbol = "POL";
     let nativeDecimals = 18;
+
     let explorerConfig = null;
     let transactionExplorerUrl = null;
 
@@ -710,22 +899,43 @@
     }
 
     function shortAddress(address) {
-        if (!address) return "Not Connected";
+        if (!address) {
+            return "Not Connected";
+        }
+
         return address.slice(0, 6) + "..." + address.slice(-4);
     }
 
     function isValidAddress(address) {
         return Boolean(
             ethersModule &&
-            ethersModule.isAddress &&
+            typeof ethersModule.isAddress === "function" &&
             ethersModule.isAddress(address)
         );
     }
 
-    function setExplorerLink(element, baseUrl, address) {
-        if (!element || !baseUrl || !address) return;
+    function isValidExplorerUrl(url) {
+        try {
+            const parsed = new URL(url);
 
-        element.href = baseUrl + address;
+            return parsed.protocol === "https:";
+        } catch {
+            return false;
+        }
+    }
+
+    function setExplorerLink(element, url) {
+        if (!element || !isValidExplorerUrl(url)) {
+            if (element) {
+                element.hidden = true;
+                element.removeAttribute("href");
+            }
+
+            return;
+        }
+
+        element.href = url;
+        element.hidden = false;
     }
 
     function getCurrentAccount() {
@@ -759,10 +969,16 @@
             "Wallet donation features are temporarily unavailable. " + message,
             "error"
         );
+
+        elements.copyButton.disabled = !donationWallet;
+        elements.connectButton.disabled = true;
+        elements.donateButton.disabled = true;
     }
 
     async function copyDonationAddress() {
-        if (!donationWallet) return;
+        if (!donationWallet) {
+            return;
+        }
 
         elements.copyButton.disabled = true;
         elements.copyStatus.textContent = "";
@@ -816,38 +1032,28 @@
         const configuredAddress =
             APP_CONFIG.donations?.walletAddress;
 
-        if (!configuredAddress || !isAddress(configuredAddress)) {
-            throw new Error("Donation wallet address is invalid in central configuration.");
+        if (
+            !configuredAddress ||
+            !isAddress(configuredAddress)
+        ) {
+            throw new Error(
+                "Donation wallet address is invalid in central configuration."
+            );
         }
 
         donationWallet = configuredAddress;
 
-        networkName =
-            APP_CONFIG.network?.name || "Polygon";
-
         elements.donationWalletAddress.textContent =
             donationWallet;
 
-        elements.manualNetwork.textContent =
-            networkName + " Network";
-
-        elements.donationNetwork.textContent =
-            networkName;
-
         elements.copyButton.disabled = false;
-        elements.copyButton.addEventListener("click", copyDonationAddress);
-
-        explorerConfig =
-            APP_CONFIG.network?.explorer || null;
-
-        setExplorerLink(
-            elements.walletExplorer,
-            explorerConfig?.addressUrl,
-            donationWallet
+        elements.copyButton.addEventListener(
+            "click",
+            copyDonationAddress
         );
     }
 
-    function validateCoreConfiguration(APP_CONFIG, CONTRACTS) {
+    function validateCoreConfiguration(APP_CONFIG, CONTRACTS, NETWORK) {
         const supportedTokens =
             APP_CONFIG.donations?.supportedTokens;
 
@@ -857,11 +1063,26 @@
                 supportedTokens.includes(token)
             )
         ) {
-            throw new Error("Donation token configuration is incomplete.");
+            throw new Error(
+                "Donation token configuration is incomplete."
+            );
         }
 
-        if (!Number.isInteger(chainId) || chainId <= 0) {
-            throw new Error("Invalid network chain ID in central configuration.");
+        if (
+            !Number.isInteger(chainId) ||
+            chainId <= 0
+        ) {
+            throw new Error(
+                "Invalid network chain ID in central configuration."
+            );
+        }
+
+        if (
+            Number(NETWORK.CHAIN_ID) !== chainId
+        ) {
+            throw new Error(
+                "Central configuration and Core Registry network IDs do not match."
+            );
         }
 
         if (
@@ -872,12 +1093,22 @@
             throw new Error("Invalid native token decimals.");
         }
 
-        if (!CONTRACTS?.JJS?.address || !isValidAddress(CONTRACTS.JJS.address)) {
-            throw new Error("JJS contract address is unavailable in Core Contract Registry.");
+        if (
+            !CONTRACTS?.JJS?.address ||
+            !isValidAddress(CONTRACTS.JJS.address)
+        ) {
+            throw new Error(
+                "JJS contract address is unavailable in Core Contract Registry."
+            );
         }
 
-        if (!CONTRACTS?.USDT0?.address || !isValidAddress(CONTRACTS.USDT0.address)) {
-            throw new Error("USDT0 contract address is unavailable in Core Contract Registry.");
+        if (
+            !CONTRACTS?.USDT0?.address ||
+            !isValidAddress(CONTRACTS.USDT0.address)
+        ) {
+            throw new Error(
+                "USDT0 contract address is unavailable in Core Contract Registry."
+            );
         }
 
         if (
@@ -885,30 +1116,64 @@
             !explorerConfig?.tokenUrl ||
             !explorerConfig?.transactionUrl
         ) {
-            throw new Error("Blockchain explorer URLs are missing from central configuration.");
+            throw new Error(
+                "Blockchain explorer URLs are missing from central configuration."
+            );
+        }
+
+        if (
+            !isValidExplorerUrl(explorerConfig.addressUrl) ||
+            !isValidExplorerUrl(explorerConfig.tokenUrl) ||
+            !isValidExplorerUrl(explorerConfig.transactionUrl)
+        ) {
+            throw new Error(
+                "Blockchain explorer URLs must use HTTPS."
+            );
         }
 
         if (!transactionExplorerUrl) {
-            throw new Error("Transaction explorer URL is invalid.");
+            throw new Error(
+                "Transaction explorer URL is invalid."
+            );
         }
+    }
+
+    function initializeNetworkDisplay(NETWORK) {
+        networkName = NETWORK.NAME || "Polygon";
+
+        elements.manualNetwork.textContent =
+            networkName + " Network";
+
+        elements.donationNetwork.textContent =
+            networkName;
+
+        elements.networkNames.forEach(element => {
+            element.textContent = networkName;
+        });
     }
 
     function initializeContractLinks() {
         setExplorerLink(
+            elements.walletExplorer,
+            explorerConfig.addressUrl + donationWallet
+        );
+
+        setExplorerLink(
             elements.jjsExplorer,
-            explorerConfig.tokenUrl,
-            TOKEN_CONFIG.JJS.contractAddress
+            explorerConfig.tokenUrl + TOKEN_CONFIG.JJS.contractAddress
         );
 
         setExplorerLink(
             elements.usdtExplorer,
-            explorerConfig.tokenUrl,
-            TOKEN_CONFIG.USDT.contractAddress
+            explorerConfig.tokenUrl + TOKEN_CONFIG.USDT.contractAddress
         );
     }
 
     async function getWalletContext() {
-        if (!modal || typeof modal.getWalletProvider !== "function") {
+        if (
+            !modal ||
+            typeof modal.getWalletProvider !== "function"
+        ) {
             throw new Error("Wallet provider is unavailable.");
         }
 
@@ -916,7 +1181,9 @@
             await modal.getWalletProvider();
 
         if (!walletProvider) {
-            throw new Error("Wallet provider is unavailable. Please reconnect your wallet.");
+            throw new Error(
+                "Wallet provider is unavailable. Please reconnect your wallet."
+            );
         }
 
         const provider =
@@ -927,7 +1194,9 @@
 
         if (Number(network.chainId) !== chainId) {
             throw new Error(
-                "Please switch your wallet to " + networkName + " network."
+                "Please switch your wallet to " +
+                networkName +
+                " network."
             );
         }
 
@@ -944,7 +1213,9 @@
             !currentAddress ||
             signerAddress.toLowerCase() !== currentAddress.toLowerCase()
         ) {
-            throw new Error("Wallet account changed. Please reconnect your wallet.");
+            throw new Error(
+                "Wallet account changed. Please reconnect your wallet."
+            );
         }
 
         return {
@@ -964,7 +1235,12 @@
     }
 
     async function refreshBalance() {
-        if (!connectedAddress || !initializationComplete) return;
+        if (
+            !connectedAddress ||
+            !initializationComplete
+        ) {
+            return;
+        }
 
         const requestId = ++balanceRequestId;
         const address = connectedAddress;
@@ -983,17 +1259,28 @@
                     await walletContext.provider.getBalance(address);
 
                 formattedBalance =
-                    ethersModule.formatUnits(balance, nativeDecimals);
+                    ethersModule.formatUnits(
+                        balance,
+                        nativeDecimals
+                    );
 
             } else {
                 const tokenConfig =
                     TOKEN_CONFIG[selectedToken];
 
                 const result =
-                    await getTokenBalance(tokenConfig.managerSymbol, address);
+                    await getTokenBalance(
+                        tokenConfig.managerSymbol,
+                        address
+                    );
 
-                if (!result || result.formatted === undefined) {
-                    throw new Error("Unable to read token balance.");
+                if (
+                    !result ||
+                    result.formatted === undefined
+                ) {
+                    throw new Error(
+                        "Unable to read token balance."
+                    );
                 }
 
                 formattedBalance = result.formatted;
@@ -1007,21 +1294,26 @@
                 return;
             }
 
-            const numericBalance = Number(formattedBalance);
+            const numericBalance =
+                Number(formattedBalance);
 
             elements.tokenBalance.textContent =
-                (Number.isFinite(numericBalance)
-                    ? numericBalance.toLocaleString("en-US", {
-                        maximumFractionDigits: 6
-                    })
-                    : formattedBalance) +
-                " " + selectedToken;
+                (
+                    Number.isFinite(numericBalance)
+                        ? numericBalance.toLocaleString("en-US", {
+                            maximumFractionDigits: 6
+                        })
+                        : formattedBalance
+                ) +
+                " " +
+                (selectedToken === "USDT" ? "USDT0" : selectedToken);
 
         } catch (error) {
             console.error("Balance error:", error);
 
             if (requestId === balanceRequestId) {
-                elements.tokenBalance.textContent = "Unable to load";
+                elements.tokenBalance.textContent =
+                    "Unable to load";
             }
         }
     }
@@ -1032,18 +1324,24 @@
         if (!connectedAddress) {
             balanceRequestId++;
 
-            elements.walletStatus.textContent = "Not Connected";
-            elements.walletAddress.textContent = "Not Connected";
-            elements.tokenBalance.textContent = "--";
+            elements.walletStatus.textContent =
+                "Not Connected";
 
+            elements.walletAddress.textContent =
+                "Not Connected";
+
+            elements.tokenBalance.textContent = "--";
             elements.donationForm.style.display = "none";
             elements.connectButton.textContent = "Connect Wallet";
 
             return;
         }
 
-        elements.walletStatus.textContent = "Connected";
-        elements.walletAddress.textContent = shortAddress(connectedAddress);
+        elements.walletStatus.textContent =
+            "Connected";
+
+        elements.walletAddress.textContent =
+            shortAddress(connectedAddress);
 
         elements.donationForm.style.display = "block";
         elements.connectButton.textContent = "Wallet Connected";
@@ -1052,13 +1350,19 @@
     }
 
     function updateSelectedToken(selectedToken) {
-        if (isSending || !TOKEN_CONFIG[selectedToken]) return;
+        if (
+            isSending ||
+            !TOKEN_CONFIG[selectedToken]
+        ) {
+            return;
+        }
 
         elements.tokenOptions.forEach(option => {
             const isActive =
                 option.dataset.token === selectedToken;
 
             option.classList.toggle("active", isActive);
+
             option.setAttribute(
                 "aria-pressed",
                 isActive ? "true" : "false"
@@ -1068,11 +1372,17 @@
         const config =
             TOKEN_CONFIG[selectedToken];
 
-        elements.tokenTitle.textContent = config.title;
-        elements.tokenDescription.textContent = config.description;
-        elements.donateButton.textContent = config.button;
+        elements.tokenTitle.textContent =
+            config.title;
+
+        elements.tokenDescription.textContent =
+            config.description;
+
+        elements.donateButton.textContent =
+            config.button;
 
         elements.amount.value = "";
+
         clearStatus();
 
         if (connectedAddress) {
@@ -1082,13 +1392,30 @@
         }
     }
 
-    function validateAmount(value) {
-        if (!value || !/^\d+(\.\d+)?$/.test(value)) {
-            throw new Error("Please enter a valid donation amount.");
+    function validateAmount(value, decimals) {
+        if (
+            !value ||
+            !/^\d+(\.\d+)?$/.test(value)
+        ) {
+            throw new Error(
+                "Please enter a valid donation amount."
+            );
         }
 
         if (!/[1-9]/.test(value)) {
-            throw new Error("Donation amount must be greater than zero.");
+            throw new Error(
+                "Donation amount must be greater than zero."
+            );
+        }
+
+        const decimalPart = value.split(".")[1] || "";
+
+        if (decimalPart.length > decimals) {
+            throw new Error(
+                "The selected token supports a maximum of " +
+                decimals +
+                " decimal places."
+            );
         }
     }
 
@@ -1119,7 +1446,7 @@
         showStatus(
             "Thank you! Your " +
             token +
-            " donation was successful. Transaction: " +
+            " donation was confirmed. Transaction: " +
             hash,
             "success"
         );
@@ -1130,14 +1457,23 @@
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.className = "donation-link";
-        link.textContent = "View Transaction on Blockchain Explorer ↗";
+        link.textContent =
+            "View Transaction on Blockchain Explorer ↗";
 
-        elements.status.appendChild(document.createElement("br"));
+        elements.status.appendChild(
+            document.createElement("br")
+        );
+
         elements.status.appendChild(link);
     }
 
     async function handleDonation() {
-        if (isSending || !initializationComplete) return;
+        if (
+            isSending ||
+            !initializationComplete
+        ) {
+            return;
+        }
 
         const selectedToken =
             getSelectedToken();
@@ -1145,30 +1481,59 @@
         const config =
             TOKEN_CONFIG[selectedToken];
 
+        if (!config) {
+            return;
+        }
+
+        const amountText =
+            elements.amount.value.trim();
+
         try {
             clearStatus();
 
-            const amountText =
-                elements.amount.value.trim();
+            const decimals =
+                selectedToken === "POL"
+                    ? nativeDecimals
+                    : Number(
+                        (await getTokenDetails(config.managerSymbol))?.decimals
+                    );
 
-            validateAmount(amountText);
+            if (
+                !Number.isInteger(decimals) ||
+                decimals < 0 ||
+                decimals > 255
+            ) {
+                throw new Error(
+                    "Invalid token decimals."
+                );
+            }
+
+            validateAmount(amountText, decimals);
 
             if (!isValidAddress(donationWallet)) {
-                throw new Error("Donation wallet address is invalid.");
+                throw new Error(
+                    "Donation wallet address is invalid."
+                );
             }
 
             const currentAddress =
                 getCurrentAccount();
 
             if (!currentAddress) {
-                showStatus("Please connect your wallet first.", "error");
+                showStatus(
+                    "Please connect your wallet first.",
+                    "error"
+                );
+
                 await modal.open();
                 return;
             }
 
             isSending = true;
             elements.donateButton.disabled = true;
-            elements.donateButton.textContent = "Preparing Transaction...";
+
+            elements.donateButton.textContent =
+                "Preparing Transaction...";
 
             const {
                 provider,
@@ -1178,7 +1543,10 @@
 
             if (selectedToken === "POL") {
                 const donationAmount =
-                    ethersModule.parseUnits(amountText, nativeDecimals);
+                    ethersModule.parseUnits(
+                        amountText,
+                        nativeDecimals
+                    );
 
                 const balance =
                     await provider.getBalance(address);
@@ -1189,7 +1557,8 @@
                     );
                 }
 
-                elements.donateButton.textContent = "Waiting for Confirmation...";
+                elements.donateButton.textContent =
+                    "Waiting for Confirmation...";
 
                 showStatus(
                     "Please confirm the POL donation in your wallet.",
@@ -1202,7 +1571,8 @@
                         value: donationAmount
                     });
 
-                elements.donateButton.textContent = "Processing Transaction...";
+                elements.donateButton.textContent =
+                    "Processing Transaction...";
 
                 showStatus(
                     "POL transaction submitted. Waiting for blockchain confirmation...",
@@ -1212,11 +1582,19 @@
                 const receipt =
                     await transaction.wait();
 
-                if (!receipt || Number(receipt.status) !== 1) {
-                    throw new Error("POL transaction failed on the blockchain.");
+                if (
+                    !receipt ||
+                    Number(receipt.status) !== 1
+                ) {
+                    throw new Error(
+                        "POL transaction failed on the blockchain."
+                    );
                 }
 
-                showSuccess(transaction.hash, nativeSymbol);
+                showSuccess(
+                    transaction.hash,
+                    nativeSymbol
+                );
 
             } else {
                 const tokenDetails =
@@ -1226,35 +1604,58 @@
                     !tokenDetails ||
                     tokenDetails.decimals === undefined
                 ) {
-                    throw new Error("Unable to load token details.");
+                    throw new Error(
+                        "Unable to load token details."
+                    );
                 }
 
-                const decimals =
+                const tokenDecimals =
                     Number(tokenDetails.decimals);
 
                 if (
-                    !Number.isInteger(decimals) ||
-                    decimals < 0 ||
-                    decimals > 255
+                    !Number.isInteger(tokenDecimals) ||
+                    tokenDecimals < 0 ||
+                    tokenDecimals > 255
                 ) {
-                    throw new Error("Invalid token decimals.");
+                    throw new Error(
+                        "Invalid token decimals."
+                    );
                 }
 
+                validateAmount(
+                    amountText,
+                    tokenDecimals
+                );
+
                 const donationAmount =
-                    ethersModule.parseUnits(amountText, decimals);
+                    ethersModule.parseUnits(
+                        amountText,
+                        tokenDecimals
+                    );
 
                 const balanceResult =
-                    await getTokenBalance(config.managerSymbol, address);
+                    await getTokenBalance(
+                        config.managerSymbol,
+                        address
+                    );
 
                 if (
                     !balanceResult ||
                     balanceResult.raw === undefined
                 ) {
-                    throw new Error("Unable to verify your token balance.");
+                    throw new Error(
+                        "Unable to verify your token balance."
+                    );
                 }
 
-                if (BigInt(balanceResult.raw) < donationAmount) {
-                    throw new Error("Insufficient " + selectedToken + " balance.");
+                if (
+                    BigInt(balanceResult.raw) < donationAmount
+                ) {
+                    throw new Error(
+                        "Insufficient " +
+                        (selectedToken === "USDT" ? "USDT0" : selectedToken) +
+                        " balance."
+                    );
                 }
 
                 const contract =
@@ -1264,10 +1665,13 @@
                         signer
                     );
 
-                elements.donateButton.textContent = "Waiting for Confirmation...";
+                elements.donateButton.textContent =
+                    "Waiting for Confirmation...";
 
                 showStatus(
-                    "Please confirm the " + selectedToken + " donation in your wallet.",
+                    "Please confirm the " +
+                    (selectedToken === "USDT" ? "USDT0" : selectedToken) +
+                    " donation in your wallet.",
                     "info"
                 );
 
@@ -1277,10 +1681,11 @@
                         donationAmount
                     );
 
-                elements.donateButton.textContent = "Processing Transaction...";
+                elements.donateButton.textContent =
+                    "Processing Transaction...";
 
                 showStatus(
-                    selectedToken +
+                    (selectedToken === "USDT" ? "USDT0" : selectedToken) +
                     " transaction submitted. Waiting for blockchain confirmation...",
                     "info"
                 );
@@ -1288,13 +1693,19 @@
                 const receipt =
                     await transaction.wait();
 
-                if (!receipt || Number(receipt.status) !== 1) {
+                if (
+                    !receipt ||
+                    Number(receipt.status) !== 1
+                ) {
                     throw new Error(
-                        selectedToken + " transaction failed on the blockchain."
+                        "Token transaction failed on the blockchain."
                     );
                 }
 
-                showSuccess(transaction.hash, selectedToken);
+                showSuccess(
+                    transaction.hash,
+                    selectedToken === "USDT" ? "USDT0" : selectedToken
+                );
             }
 
             elements.amount.value = "";
@@ -1303,18 +1714,27 @@
 
             if (typeof window.showJJSAlert === "function") {
                 window.showJJSAlert(
-                    selectedToken + " donation completed successfully!",
+                    selectedToken +
+                    " donation completed successfully!",
                     "success"
                 );
             }
 
         } catch (error) {
-            console.error(selectedToken + " donation error:", error);
-            showStatus(getTransactionError(error), "error");
+            console.error(
+                selectedToken + " donation error:",
+                error
+            );
+
+            showStatus(
+                getTransactionError(error),
+                "error"
+            );
 
         } finally {
             isSending = false;
             elements.donateButton.disabled = false;
+
             elements.donateButton.textContent =
                 TOKEN_CONFIG[getSelectedToken()].button;
         }
@@ -1338,7 +1758,9 @@
             registryModule.NETWORK;
 
         if (!CONTRACTS || !NETWORK) {
-            throw new Error("Core Contract Registry is unavailable.");
+            throw new Error(
+                "Core Contract Registry is unavailable."
+            );
         }
 
         TOKEN_CONFIG.JJS.contractAddress =
@@ -1351,15 +1773,30 @@
             Number(APP_CONFIG.network?.chainId);
 
         nativeDecimals =
-            Number(APP_CONFIG.network?.nativeCurrency?.decimals ?? 18);
+            Number(
+                APP_CONFIG.network?.nativeCurrency?.decimals ??
+                NETWORK.DECIMALS ??
+                18
+            );
 
         nativeSymbol =
-            APP_CONFIG.network?.nativeCurrency?.symbol || "POL";
+            APP_CONFIG.network?.nativeCurrency?.symbol ||
+            NETWORK.SYMBOL ||
+            "POL";
+
+        explorerConfig =
+            APP_CONFIG.network?.explorer || null;
 
         transactionExplorerUrl =
-            APP_CONFIG.network?.explorer?.transactionUrl;
+            explorerConfig?.transactionUrl;
 
-        validateCoreConfiguration(APP_CONFIG, CONTRACTS);
+        validateCoreConfiguration(
+            APP_CONFIG,
+            CONTRACTS,
+            NETWORK
+        );
+
+        initializeNetworkDisplay(NETWORK);
         initializeContractLinks();
 
         modal =
@@ -1376,14 +1813,18 @@
             typeof modal.open !== "function" ||
             typeof modal.getWalletProvider !== "function"
         ) {
-            throw new Error("Wallet connection module is unavailable.");
+            throw new Error(
+                "Wallet connection module is unavailable."
+            );
         }
 
         if (
             typeof getTokenBalance !== "function" ||
             typeof getTokenDetails !== "function"
         ) {
-            throw new Error("Core Token Manager functions are unavailable.");
+            throw new Error(
+                "Core Token Manager functions are unavailable."
+            );
         }
 
         elements.tokenOptions.forEach(option => {
@@ -1397,7 +1838,10 @@
                 clearStatus();
                 await modal.open();
             } catch (error) {
-                console.error("Wallet connection error:", error);
+                console.error(
+                    "Wallet connection error:",
+                    error
+                );
 
                 showStatus(
                     "Unable to open wallet connection. Please try again.",
@@ -1406,7 +1850,10 @@
             }
         });
 
-        elements.donateButton.addEventListener("click", handleDonation);
+        elements.donateButton.addEventListener(
+            "click",
+            handleDonation
+        );
 
         if (typeof modal.subscribeAccount === "function") {
             modal.subscribeAccount(async account => {
@@ -1421,7 +1868,10 @@
                         await updateWallet(null);
                     }
                 } catch (error) {
-                    console.error("Wallet account update error:", error);
+                    console.error(
+                        "Wallet account update error:",
+                        error
+                    );
                 }
             });
         }
@@ -1438,12 +1888,22 @@
         }
 
         window.addEventListener("focus", async () => {
-            const address = getCurrentAccount();
+            const address =
+                getCurrentAccount();
 
-            if (address && address !== connectedAddress) {
+            if (
+                address &&
+                address.toLowerCase() !==
+                (connectedAddress || "").toLowerCase()
+            ) {
                 await updateWallet(address);
-            } else if (!address && connectedAddress) {
+
+            } else if (
+                !address &&
+                connectedAddress
+            ) {
                 await updateWallet(null);
+
             } else if (address) {
                 await refreshBalance();
             }
@@ -1461,14 +1921,18 @@
                 configModule.getConfig();
 
             if (!APP_CONFIG) {
-                throw new Error("Central application configuration is unavailable.");
+                throw new Error(
+                    "Central application configuration is unavailable."
+                );
             }
 
             const ethersSource =
                 APP_CONFIG.dependencies?.ethers?.source;
 
             if (!ethersSource) {
-                throw new Error("Ethers.js source is missing from central configuration.");
+                throw new Error(
+                    "Ethers.js source is missing from central configuration."
+                );
             }
 
             const loadedEthers =
@@ -1483,7 +1947,9 @@
                 !ethersModule.formatUnits ||
                 !ethersModule.isAddress
             ) {
-                throw new Error("Required Ethers.js functions are unavailable.");
+                throw new Error(
+                    "Required Ethers.js functions are unavailable."
+                );
             }
 
             initializeDonationAddress(

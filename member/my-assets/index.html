@@ -3,28 +3,106 @@
 <html lang="en">
 
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0c0914">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="theme-color"
+        content="#0c0914"
+    >
 
     <title>My Assets | JosJis</title>
 
     <meta
         name="description"
-        content="View your JosJis wallet assets on Polygon."
+        content="View your JosJis wallet information and cryptocurrency balances on Polygon Mainnet."
     >
 
-    <!-- Shared CSS -->
-    <link rel="stylesheet" href="../../assets/css/style.css">
-    <link rel="stylesheet" href="../../assets/css/my-assets.css">
+    <meta
+        name="robots"
+        content="index, follow"
+    >
 
-    <!-- Shared Header, Footer & Components -->
-    <script src="../../assets/js/header.js" defer></script>
-    <script type="module" src="../../assets/js/footer.js"></script>
-    <script type="module" src="../../assets/js/components.js"></script>
+    <link
+        rel="canonical"
+        href="https://josjis.dev/member/my-assets/"
+    >
+
+    <!-- Open Graph Metadata -->
+
+    <meta
+        property="og:type"
+        content="website"
+    >
+
+    <meta
+        property="og:title"
+        content="My Assets | JosJis"
+    >
+
+    <meta
+        property="og:description"
+        content="View your wallet information and cryptocurrency balances on Polygon Mainnet."
+    >
+
+    <meta
+        property="og:url"
+        content="https://josjis.dev/member/my-assets/"
+    >
+
+    <meta
+        property="og:site_name"
+        content="JosJis"
+    >
+
+    <!-- Shared Stylesheets -->
+
+    <link
+        rel="stylesheet"
+        href="../../assets/css/style.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="../../assets/css/my-assets.css"
+    >
+
+    <!-- Shared Header, Footer and Components -->
+
+    <script
+        type="module"
+        src="../../assets/js/header.js"
+    ></script>
+
+    <script
+        type="module"
+        src="../../assets/js/footer.js"
+    ></script>
+
+    <script
+        type="module"
+        src="../../assets/js/components.js"
+    ></script>
+
+    <!-- My Assets Application -->
+
+    <script
+        type="module"
+        src="../../assets/js/my-assets.js"
+    ></script>
+
 </head>
 
 <body>
+
+    <!-- Shared Header -->
+
+    <div data-josjis-header></div>
 
     <main class="assets-page">
 
@@ -36,19 +114,23 @@
                 JOSJIS WEB3 ECOSYSTEM
             </div>
 
-            <h1>My Assets</h1>
+            <h1>
+                My Assets
+            </h1>
 
             <p>
                 View your wallet information and cryptocurrency
                 balances on the Polygon network.
             </p>
 
-            <a href="../../member.html" class="assets-back-link">
+            <a
+                href="../../member.html"
+                class="assets-back-link"
+            >
                 ← Back to Member Area
             </a>
 
         </section>
-
 
         <!-- WALLET INFORMATION -->
 
@@ -57,16 +139,22 @@
             <div class="assets-card-heading">
 
                 <div>
+
                     <div class="assets-label">
                         WALLET INFORMATION
                     </div>
 
-                    <h2>Your Wallet</h2>
+                    <h2>
+                        Your Wallet
+                    </h2>
+
                 </div>
 
                 <span
                     id="walletStatus"
-                    class="assets-status">
+                    class="assets-status"
+                    aria-live="polite"
+                >
                     Checking...
                 </span>
 
@@ -74,7 +162,8 @@
 
             <div
                 id="walletAddress"
-                class="assets-address">
+                class="assets-address"
+            >
                 Not connected
             </div>
 
@@ -83,7 +172,8 @@
                 <button
                     id="connectBtn"
                     class="assets-button"
-                    type="button">
+                    type="button"
+                >
                     Connect Wallet
                 </button>
 
@@ -91,7 +181,8 @@
                     id="copyBtn"
                     class="assets-button secondary"
                     type="button"
-                    hidden>
+                    hidden
+                >
                     Copy Address
                 </button>
 
@@ -101,35 +192,45 @@
                     href="#"
                     target="_blank"
                     rel="noopener noreferrer"
-                    hidden>
-                    View on PolygonScan
+                    hidden
+                >
+                    View on Explorer
                 </a>
 
             </div>
 
             <p
                 id="assetsMessage"
-                class="assets-message">
+                class="assets-message"
+                aria-live="polite"
+            >
                 Restoring wallet session...
             </p>
 
         </section>
 
-
         <!-- NETWORK INFORMATION -->
 
-        <section class="assets-network">
+        <section
+            class="assets-network"
+            aria-label="Network information"
+        >
 
             <div>
+
                 <span class="network-dot"></span>
 
-                <strong>Polygon Mainnet</strong>
+                <strong id="networkName">
+                    Polygon Mainnet
+                </strong>
+
             </div>
 
-            <span>Chain ID: 137</span>
+            <span id="networkChainId">
+                Chain ID: 137
+            </span>
 
         </section>
-
 
         <!-- ASSET BALANCES -->
 
@@ -138,23 +239,27 @@
             <div class="assets-section-heading">
 
                 <div>
+
                     <div class="assets-label">
                         YOUR PORTFOLIO
                     </div>
 
-                    <h2>Asset Balances</h2>
+                    <h2>
+                        Asset Balances
+                    </h2>
+
                 </div>
 
                 <button
                     id="refreshBtn"
                     class="refresh-button"
                     type="button"
-                    disabled>
+                    disabled
+                >
                     ↻ Refresh
                 </button>
 
             </div>
-
 
             <!-- JJS TOKEN -->
 
@@ -165,37 +270,46 @@
                     <img
                         src="../../assets/images/josjis-logo-circle.png"
                         alt="JosJis JJS Logo"
+                        loading="lazy"
                     >
 
-                    <!-- POLYGON NETWORK BADGE -->
-
                     <span class="network-badge">
+
                         <img
                             src="../../assets/images/pol-logo.png"
                             alt="Polygon Network"
+                            loading="lazy"
                         >
+
                     </span>
 
                 </div>
 
                 <div class="asset-info">
 
-                    <h3>JosJis</h3>
+                    <h3>
+                        JosJis
+                    </h3>
 
-                    <p>JJS · Polygon</p>
+                    <p>
+                        JJS · Polygon
+                    </p>
 
                 </div>
 
                 <div class="asset-balance">
 
-                    <strong id="jjsBalance">--</strong>
+                    <strong id="jjsBalance">
+                        --
+                    </strong>
 
-                    <small>JJS</small>
+                    <small>
+                        JJS
+                    </small>
 
                 </div>
 
             </article>
-
 
             <!-- POL TOKEN -->
 
@@ -206,37 +320,46 @@
                     <img
                         src="../../assets/images/pol-logo.png"
                         alt="Polygon POL Logo"
+                        loading="lazy"
                     >
 
-                    <!-- POLYGON NETWORK BADGE -->
-
                     <span class="network-badge">
+
                         <img
                             src="../../assets/images/pol-logo.png"
                             alt="Polygon Network"
+                            loading="lazy"
                         >
+
                     </span>
 
                 </div>
 
                 <div class="asset-info">
 
-                    <h3>POL</h3>
+                    <h3>
+                        POL
+                    </h3>
 
-                    <p>Polygon Native Token</p>
+                    <p>
+                        Polygon Native Token
+                    </p>
 
                 </div>
 
                 <div class="asset-balance">
 
-                    <strong id="polBalance">--</strong>
+                    <strong id="polBalance">
+                        --
+                    </strong>
 
-                    <small>POL</small>
+                    <small>
+                        POL
+                    </small>
 
                 </div>
 
             </article>
-
 
             <!-- USDT0 TOKEN -->
 
@@ -247,32 +370,42 @@
                     <img
                         src="../../assets/images/usdt0-logo.png"
                         alt="USDT0 Logo"
+                        loading="lazy"
                     >
 
-                    <!-- POLYGON NETWORK BADGE -->
-
                     <span class="network-badge">
+
                         <img
                             src="../../assets/images/pol-logo.png"
                             alt="Polygon Network"
+                            loading="lazy"
                         >
+
                     </span>
 
                 </div>
 
                 <div class="asset-info">
 
-                    <h3>USDT0</h3>
+                    <h3>
+                        USDT0
+                    </h3>
 
-                    <p>USDT0 · Polygon</p>
+                    <p>
+                        USDT0 · Polygon
+                    </p>
 
                 </div>
 
                 <div class="asset-balance">
 
-                    <strong id="usdt0Balance">--</strong>
+                    <strong id="usdt0Balance">
+                        --
+                    </strong>
 
-                    <small>USDT0</small>
+                    <small>
+                        USDT0
+                    </small>
 
                 </div>
 
@@ -280,12 +413,13 @@
 
         </section>
 
-
         <!-- INFORMATION -->
 
         <section class="assets-note">
 
-            <h3>About My Assets</h3>
+            <h3>
+                About My Assets
+            </h3>
 
             <p>
                 Your asset balances are retrieved directly
@@ -299,7 +433,6 @@
 
         </section>
 
-
         <!-- FOOTER NOTE -->
 
         <div class="assets-footer">
@@ -310,13 +443,10 @@
 
     </main>
 
+    <!-- Shared Footer -->
 
-    <!-- MY ASSETS JAVASCRIPT -->
-
-    <script
-        type="module"
-        src="../../assets/js/my-assets.js">
-    </script>
+    <div data-josjis-footer></div>
 
 </body>
+
 </html>

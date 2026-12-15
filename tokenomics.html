@@ -13,9 +13,18 @@
         content="Explore the official JosJis tokenomics, fixed supply, token specifications, supply characteristics, and verified Polygon smart contract information."
     >
 
+    <meta property="og:title" content="Tokenomics | JosJis">
+    <meta
+        property="og:description"
+        content="Explore JosJis token specifications, fixed supply, and official Polygon smart contract information."
+    >
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://josjis.dev/tokenomics.html">
+
+    <link rel="canonical" href="https://josjis.dev/tokenomics.html">
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Project Modules -->
+    <!-- Shared Components -->
     <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
@@ -277,7 +286,6 @@
     <div data-josjis-header></div>
 
     <!-- Hero Section -->
-
     <section class="tokenomics-hero">
 
         <div class="tokenomics-tag">
@@ -299,7 +307,6 @@
     <main class="tokenomics-main">
 
         <!-- Token Overview -->
-
         <section class="tokenomics-section">
 
             <h2>Token Overview</h2>
@@ -358,9 +365,7 @@
 
                 <div class="tokenomics-card">
                     <h3>Supply Model</h3>
-                    <div class="tokenomics-value">
-                        Fixed
-                    </div>
+                    <div class="tokenomics-value">Fixed</div>
                     <div class="tokenomics-description">
                         No additional public mint function
                     </div>
@@ -371,7 +376,6 @@
         </section>
 
         <!-- Total Supply -->
-
         <section class="tokenomics-section">
 
             <h2>Total Supply</h2>
@@ -406,7 +410,6 @@
         </section>
 
         <!-- Supply Characteristics -->
-
         <section class="tokenomics-section">
 
             <h2>Supply Characteristics</h2>
@@ -443,7 +446,6 @@
         </section>
 
         <!-- Official Contract -->
-
         <section class="tokenomics-section">
 
             <h2>Official Contract</h2>
@@ -500,7 +502,6 @@
         </section>
 
         <!-- Token Utility -->
-
         <section class="tokenomics-section">
 
             <h2>Token Utility</h2>
@@ -529,7 +530,6 @@
         </section>
 
         <!-- Important Information -->
-
         <section class="tokenomics-section">
 
             <h2>Important Information</h2>
@@ -555,7 +555,6 @@
     <div data-josjis-footer></div>
 
     <!-- Tokenomics Configuration -->
-
     <script type="module">
         import {
             CONTRACTS,
@@ -570,7 +569,7 @@
         }
 
         function initializeTokenomics() {
-            const token = CONTRACTS.JJS;
+            const token = CONTRACTS?.JJS;
 
             if (!token) {
                 throw new Error("JJS token is not registered.");
@@ -585,19 +584,23 @@
 
             if (
                 typeof token.name !== "string" ||
-                typeof token.symbol !== "string"
+                typeof token.symbol !== "string" ||
+                typeof token.type !== "string"
             ) {
                 throw new Error("Invalid token metadata.");
             }
 
+            const decimals = Number(token.decimals);
+
             if (
-                !Number.isInteger(Number(token.decimals)) ||
-                Number(token.decimals) < 0
+                !Number.isInteger(decimals) ||
+                decimals < 0 ||
+                decimals > 255
             ) {
                 throw new Error("Invalid token decimals.");
             }
 
-            if (!NETWORK || !NETWORK.NAME) {
+            if (!NETWORK?.NAME) {
                 throw new Error("Network configuration is unavailable.");
             }
 
@@ -611,10 +614,7 @@
                 throw new Error("Invalid token explorer URL.");
             }
 
-            if (
-                parsedExplorerUrl.protocol !== "https:" &&
-                parsedExplorerUrl.protocol !== "http:"
-            ) {
+            if (parsedExplorerUrl.protocol !== "https:") {
                 throw new Error("Unsupported explorer URL protocol.");
             }
 
@@ -635,7 +635,7 @@
             setText("[data-jjs-symbol]", token.symbol);
             setText("[data-jjs-network]", NETWORK.NAME);
             setText("[data-jjs-standard]", token.type);
-            setText("[data-jjs-decimals]", token.decimals);
+            setText("[data-jjs-decimals]", decimals);
 
             contractAddressElement.textContent = token.address;
 

@@ -4,30 +4,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>JosJis ($JJS) Tokenomics</title>
-
-    <meta name="description" content="Explore JosJis tokenomics, fixed supply, token specifications, and official Polygon smart contract information.">
-
     <meta name="theme-color" content="#0c0914">
 
-    <!-- Shared CSS -->
+    <title>Tokenomics | JosJis</title>
+
+    <meta
+        name="description"
+        content="Explore the official JosJis tokenomics, fixed supply, token specifications, supply characteristics, and verified Polygon smart contract information."
+    >
+
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer and Components -->
-    <script src="assets/js/header.js" defer></script>
+    <!-- Shared Project Modules -->
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
     <style>
+        .tokenomics-hero,
+        .tokenomics-main {
+            box-sizing: border-box;
+        }
+
         .tokenomics-hero {
             text-align: center;
             padding: 85px 20px 65px;
-            background: radial-gradient(
-                circle at top,
-                #352052 0%,
-                #0c0914 65%
-            );
+            background:
+                radial-gradient(
+                    circle at top,
+                    #352052 0%,
+                    #0c0914 65%
+                );
         }
 
         .tokenomics-tag {
@@ -50,10 +57,18 @@
             color: var(--muted);
             max-width: 700px;
             margin: auto;
+            line-height: 1.8;
+        }
+
+        .tokenomics-main {
+            width: min(1100px, calc(100% - 36px));
+            margin: 0 auto;
+            padding: 45px 0 20px;
         }
 
         .tokenomics-section {
             margin-bottom: 55px;
+            scroll-margin-top: 90px;
         }
 
         .tokenomics-section h2 {
@@ -65,6 +80,7 @@
         .tokenomics-section p {
             color: var(--muted);
             margin-bottom: 14px;
+            line-height: 1.75;
         }
 
         .tokenomics-grid {
@@ -78,10 +94,12 @@
         }
 
         .tokenomics-card {
+            min-width: 0;
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 15px;
             padding: 24px;
+            overflow-wrap: anywhere;
             transition: var(--transition);
         }
 
@@ -111,6 +129,7 @@
             color: var(--muted);
             font-size: 13px;
             margin-top: 5px;
+            line-height: 1.6;
         }
 
         .tokenomics-supply-box {
@@ -130,6 +149,8 @@
             font-weight: bold;
             color: var(--purple-light);
             overflow-wrap: anywhere;
+            word-break: break-word;
+            margin: 12px 0;
         }
 
         .tokenomics-contract-box {
@@ -143,7 +164,9 @@
             color: var(--purple-light);
             font-size: 14px;
             overflow-wrap: anywhere;
+            word-break: break-word;
             margin: 12px 0;
+            user-select: text;
         }
 
         .tokenomics-copy-btn {
@@ -163,23 +186,86 @@
             background: var(--purple);
         }
 
+        .tokenomics-copy-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .tokenomics-copy-message {
+            min-height: 20px;
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--purple-light);
+        }
+
         .tokenomics-notice {
             border-left: 3px solid var(--purple);
-            padding: 15px 20px;
+            padding: 18px 20px;
             background: var(--card);
             color: var(--muted);
             border-radius: 5px;
             font-size: 14px;
+            line-height: 1.8;
         }
 
         .tokenomics-explorer {
             color: var(--purple-light);
             font-weight: bold;
+            text-decoration: none;
+        }
+
+        .tokenomics-explorer:hover {
+            text-decoration: underline;
+        }
+
+        .tokenomics-status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            color: #83e3ad;
+            background: rgba(35, 145, 91, 0.13);
+            border: 1px solid rgba(91, 210, 145, 0.2);
+        }
+
+        .tokenomics-error {
+            color: #ff9b9b;
         }
 
         @media (max-width: 600px) {
             .tokenomics-hero {
                 padding-top: 65px;
+            }
+
+            .tokenomics-main {
+                width: calc(100% - 30px);
+                padding-top: 30px;
+            }
+
+            .tokenomics-grid {
+                grid-template-columns: 1fr;
+                gap: 13px;
+            }
+
+            .tokenomics-card {
+                padding: 21px;
+            }
+
+            .tokenomics-contract-box {
+                padding: 20px;
+            }
+
+            .tokenomics-supply-box {
+                padding: 23px 16px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .tokenomics-card,
+            .tokenomics-copy-btn {
+                transition: none;
             }
         }
     </style>
@@ -187,24 +273,33 @@
 
 <body>
 
-    <!-- SHARED HEADER LOADED FROM header.js -->
+    <!-- Shared Header -->
+    <div data-josjis-header></div>
 
-    <div class="tokenomics-hero">
+    <!-- Hero Section -->
 
-        <div class="tokenomics-tag">JOSJIS TOKEN ECONOMICS</div>
+    <section class="tokenomics-hero">
 
-        <h1>JJS <span>Tokenomics</span></h1>
+        <div class="tokenomics-tag">
+            TOKEN ECONOMICS
+        </div>
+
+        <h1>
+            <span data-jjs-symbol>JJS</span>
+            <span>Tokenomics</span>
+        </h1>
 
         <p>
             Transparent token information, fixed supply,
             and verifiable smart contract details.
         </p>
 
-    </div>
+    </section>
 
-    <main>
+    <main class="tokenomics-main">
 
-        <!-- TOKEN OVERVIEW -->
+        <!-- Token Overview -->
+
         <section class="tokenomics-section">
 
             <h2>Token Overview</h2>
@@ -213,45 +308,70 @@
 
                 <div class="tokenomics-card">
                     <h3>Token Name</h3>
-                    <div class="tokenomics-value">JosJis</div>
-                    <div class="tokenomics-description">Official token name</div>
+                    <div class="tokenomics-value" data-jjs-name>
+                        Loading...
+                    </div>
+                    <div class="tokenomics-description">
+                        Official token name
+                    </div>
                 </div>
 
                 <div class="tokenomics-card">
                     <h3>Token Symbol</h3>
-                    <div class="tokenomics-value">JJS</div>
-                    <div class="tokenomics-description">Official ticker symbol</div>
+                    <div class="tokenomics-value" data-jjs-symbol>
+                        Loading...
+                    </div>
+                    <div class="tokenomics-description">
+                        Official ticker symbol
+                    </div>
                 </div>
 
                 <div class="tokenomics-card">
                     <h3>Blockchain</h3>
-                    <div class="tokenomics-value">Polygon</div>
-                    <div class="tokenomics-description">Polygon PoS Network</div>
+                    <div class="tokenomics-value" data-jjs-network>
+                        Loading...
+                    </div>
+                    <div class="tokenomics-description">
+                        Configured blockchain network
+                    </div>
                 </div>
 
                 <div class="tokenomics-card">
                     <h3>Token Standard</h3>
-                    <div class="tokenomics-value">ERC-20</div>
-                    <div class="tokenomics-description">Fungible token standard</div>
+                    <div class="tokenomics-value" data-jjs-standard>
+                        Loading...
+                    </div>
+                    <div class="tokenomics-description">
+                        Token implementation standard
+                    </div>
                 </div>
 
                 <div class="tokenomics-card">
                     <h3>Decimals</h3>
-                    <div class="tokenomics-value">18</div>
-                    <div class="tokenomics-description">Token decimal precision</div>
+                    <div class="tokenomics-value" data-jjs-decimals>
+                        Loading...
+                    </div>
+                    <div class="tokenomics-description">
+                        Token decimal precision
+                    </div>
                 </div>
 
                 <div class="tokenomics-card">
                     <h3>Supply Model</h3>
-                    <div class="tokenomics-value">Fixed</div>
-                    <div class="tokenomics-description">No additional minting function</div>
+                    <div class="tokenomics-value">
+                        Fixed
+                    </div>
+                    <div class="tokenomics-description">
+                        No additional public mint function
+                    </div>
                 </div>
 
             </div>
 
         </section>
 
-        <!-- TOTAL SUPPLY -->
+        <!-- Total Supply -->
+
         <section class="tokenomics-section">
 
             <h2>Total Supply</h2>
@@ -270,18 +390,23 @@
                     10²⁵ JJS · 10 Septillion JJS
                 </p>
 
+                <span class="tokenomics-status">
+                    FIXED INITIAL SUPPLY
+                </span>
+
             </div>
 
             <p style="margin-top:20px;">
-                The official JosJis token contract creates its
-                initial supply during deployment. The contract
-                does not include a public mint function for
-                creating additional JJS tokens.
+                The official token contract creates its initial
+                supply during deployment. The contract does not
+                include a public mint function for creating
+                additional tokens.
             </p>
 
         </section>
 
-        <!-- SUPPLY CHARACTERISTICS -->
+        <!-- Supply Characteristics -->
+
         <section class="tokenomics-section">
 
             <h2>Supply Characteristics</h2>
@@ -291,21 +416,22 @@
                 <div class="tokenomics-card">
                     <h3>Fixed Initial Supply</h3>
                     <p>
-                        The official Polygon JJS contract has
-                        an initial supply of 10²⁵ JJS.
+                        The official Polygon token contract has
+                        an initial supply of 10²⁵ tokens.
                     </p>
                 </div>
 
                 <div class="tokenomics-card">
                     <h3>No Additional Minting</h3>
                     <p>
-                        The official contract has no function
-                        that allows additional JJS to be minted.
+                        The official contract has no public
+                        function that allows additional tokens
+                        to be minted.
                     </p>
                 </div>
 
                 <div class="tokenomics-card">
-                    <h3>No Burn Function</h3>
+                    <h3>No Dedicated Burn Function</h3>
                     <p>
                         The official contract does not include
                         a dedicated token-burning function.
@@ -316,7 +442,8 @@
 
         </section>
 
-        <!-- OFFICIAL CONTRACT -->
+        <!-- Official Contract -->
+
         <section class="tokenomics-section">
 
             <h2>Official Contract</h2>
@@ -325,12 +452,17 @@
 
                 <p>
                     Always verify the token contract address
-                    before interacting with JJS.
+                    before interacting with the token.
                 </p>
+
+                <div class="tokenomics-description">
+                    OFFICIAL TOKEN CONTRACT ADDRESS
+                </div>
 
                 <div
                     class="tokenomics-contract-address"
                     id="contractAddress"
+                    aria-live="polite"
                 >
                     Loading contract address...
                 </div>
@@ -339,9 +471,16 @@
                     class="tokenomics-copy-btn"
                     id="copyContractButton"
                     type="button"
+                    disabled
                 >
                     Copy Contract Address
                 </button>
+
+                <p
+                    class="tokenomics-copy-message"
+                    id="copyMessage"
+                    aria-live="polite"
+                ></p>
 
                 <p style="margin-top:20px;">
                     <a
@@ -350,8 +489,9 @@
                         href="#"
                         target="_blank"
                         rel="noopener noreferrer"
+                        aria-disabled="true"
                     >
-                        View JJS on PolygonScan ↗
+                        View Token on Blockchain Explorer ↗
                     </a>
                 </p>
 
@@ -359,22 +499,23 @@
 
         </section>
 
-        <!-- TOKEN UTILITY -->
+        <!-- Token Utility -->
+
         <section class="tokenomics-section">
 
             <h2>Token Utility</h2>
 
             <p>
-                JJS is intended to support the development
+                The token is intended to support the development
                 of the JosJis ecosystem and its future
                 blockchain-based applications.
             </p>
 
             <p>
-                Potential utility areas include digital
-                services, community participation,
-                ecosystem access, and other practical
-                applications as they are developed.
+                Potential utility areas include digital services,
+                community participation, ecosystem access,
+                and other practical applications as they are
+                developed.
             </p>
 
             <p>
@@ -387,14 +528,16 @@
 
         </section>
 
-        <!-- IMPORTANT INFORMATION -->
+        <!-- Important Information -->
+
         <section class="tokenomics-section">
 
             <h2>Important Information</h2>
 
             <div class="tokenomics-notice">
                 Token supply information refers to the official
-                Polygon JJS contract listed on this page.
+                Polygon token contract listed on this page.
+
                 Any future wrapped tokens deployed on other
                 networks are separate contracts and must be
                 evaluated independently.
@@ -408,55 +551,199 @@
 
     </main>
 
-    <!-- SHARED FOOTER LOADED FROM footer.js -->
+    <!-- Shared Footer -->
+    <div data-josjis-footer></div>
+
+    <!-- Tokenomics Configuration -->
 
     <script type="module">
-        import { CONTRACT_ADDRESSES } from "./assets/js/config/app-config.js";
+        import {
+            CONTRACTS,
+            NETWORK,
+            getExplorerToken
+        } from "./assets/js/core/contract-registry.js";
 
-        // Initialize the official JJS contract information.
-        const jjsContract = CONTRACT_ADDRESSES.JJS_TOKEN;
+        function setText(selector, value) {
+            document.querySelectorAll(selector).forEach((element) => {
+                element.textContent = String(value);
+            });
+        }
 
-        const contractAddressElement =
-            document.getElementById("contractAddress");
+        function initializeTokenomics() {
+            const token = CONTRACTS.JJS;
 
-        const polygonScanLink =
-            document.getElementById("polygonScanLink");
-
-        const copyContractButton =
-            document.getElementById("copyContractButton");
-
-        contractAddressElement.textContent = jjsContract;
-
-        polygonScanLink.href =
-            `https://polygonscan.com/token/${jjsContract}`;
-
-        // Copy the official JJS contract address.
-        copyContractButton.addEventListener("click", async () => {
-            try {
-                await navigator.clipboard.writeText(jjsContract);
-
-                if (typeof window.showJJSAlert === "function") {
-                    window.showJJSAlert(
-                        "JJS Contract Address copied successfully!",
-                        "success"
-                    );
-                } else {
-                    alert("JJS Contract Address copied successfully!");
-                }
-
-            } catch (error) {
-                console.error("Copy contract error:", error);
-
-                if (typeof window.showJJSAlert === "function") {
-                    window.showJJSAlert(
-                        "Copy failed. Please copy the address manually.",
-                        "error"
-                    );
-                } else {
-                    alert("Copy failed. Please copy the address manually.");
-                }
+            if (!token) {
+                throw new Error("JJS token is not registered.");
             }
-        });
+
+            if (
+                typeof token.address !== "string" ||
+                !/^0x[a-fA-F0-9]{40}$/.test(token.address)
+            ) {
+                throw new Error("Invalid JJS contract address.");
+            }
+
+            if (
+                typeof token.name !== "string" ||
+                typeof token.symbol !== "string"
+            ) {
+                throw new Error("Invalid token metadata.");
+            }
+
+            if (
+                !Number.isInteger(Number(token.decimals)) ||
+                Number(token.decimals) < 0
+            ) {
+                throw new Error("Invalid token decimals.");
+            }
+
+            if (!NETWORK || !NETWORK.NAME) {
+                throw new Error("Network configuration is unavailable.");
+            }
+
+            const explorerUrl = getExplorerToken("JJS");
+
+            let parsedExplorerUrl;
+
+            try {
+                parsedExplorerUrl = new URL(explorerUrl);
+            } catch {
+                throw new Error("Invalid token explorer URL.");
+            }
+
+            if (
+                parsedExplorerUrl.protocol !== "https:" &&
+                parsedExplorerUrl.protocol !== "http:"
+            ) {
+                throw new Error("Unsupported explorer URL protocol.");
+            }
+
+            const contractAddressElement =
+                document.getElementById("contractAddress");
+
+            const explorerLink =
+                document.getElementById("polygonScanLink");
+
+            const copyButton =
+                document.getElementById("copyContractButton");
+
+            if (!contractAddressElement || !explorerLink || !copyButton) {
+                throw new Error("Tokenomics interface elements are missing.");
+            }
+
+            setText("[data-jjs-name]", token.name);
+            setText("[data-jjs-symbol]", token.symbol);
+            setText("[data-jjs-network]", NETWORK.NAME);
+            setText("[data-jjs-standard]", token.type);
+            setText("[data-jjs-decimals]", token.decimals);
+
+            contractAddressElement.textContent = token.address;
+
+            explorerLink.href = explorerUrl;
+            explorerLink.removeAttribute("aria-disabled");
+
+            copyButton.disabled = false;
+
+            copyButton.addEventListener("click", async () => {
+                const messageElement =
+                    document.getElementById("copyMessage");
+
+                try {
+                    if (
+                        !navigator.clipboard ||
+                        typeof navigator.clipboard.writeText !== "function"
+                    ) {
+                        throw new Error("Clipboard API is unavailable.");
+                    }
+
+                    await navigator.clipboard.writeText(token.address);
+
+                    if (messageElement) {
+                        messageElement.textContent =
+                            "Contract address copied successfully!";
+                    }
+
+                    if (typeof window.showJJSAlert === "function") {
+                        window.showJJSAlert(
+                            "Contract address copied successfully!",
+                            "success"
+                        );
+                    }
+
+                } catch (error) {
+                    console.error("Copy contract error:", error);
+
+                    if (messageElement) {
+                        messageElement.textContent =
+                            "Copy failed. Please copy the address manually.";
+                    }
+
+                    if (typeof window.showJJSAlert === "function") {
+                        window.showJJSAlert(
+                            "Copy failed. Please copy the address manually.",
+                            "error"
+                        );
+                    }
+                }
+            });
+
+            document.dispatchEvent(
+                new CustomEvent("josjis:tokenomics-ready", {
+                    detail: {
+                        tokenAddress: token.address,
+                        chainId: NETWORK.CHAIN_ID
+                    }
+                })
+            );
+        }
+
+        function showInitializationError(error) {
+            console.error("Tokenomics initialization failed:", error);
+
+            const contractElement =
+                document.getElementById("contractAddress");
+
+            const explorerLink =
+                document.getElementById("polygonScanLink");
+
+            const copyButton =
+                document.getElementById("copyContractButton");
+
+            const messageElement =
+                document.getElementById("copyMessage");
+
+            if (contractElement) {
+                contractElement.textContent =
+                    "Contract information is currently unavailable.";
+                contractElement.classList.add("tokenomics-error");
+            }
+
+            if (explorerLink) {
+                explorerLink.removeAttribute("href");
+                explorerLink.setAttribute("aria-disabled", "true");
+            }
+
+            if (copyButton) {
+                copyButton.disabled = true;
+            }
+
+            if (messageElement) {
+                messageElement.textContent =
+                    "Unable to load token configuration.";
+            }
+
+            setText("[data-jjs-name]", "Unavailable");
+            setText("[data-jjs-symbol]", "Unavailable");
+            setText("[data-jjs-network]", "Unavailable");
+            setText("[data-jjs-standard]", "Unavailable");
+            setText("[data-jjs-decimals]", "Unavailable");
+        }
+
+        try {
+            initializeTokenomics();
+        } catch (error) {
+            showInitializationError(error);
+        }
     </script>
 
 </body>

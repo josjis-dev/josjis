@@ -11,6 +11,8 @@
 
     <meta name="theme-color" content="#0c0914">
 
+    <link rel="canonical" href="https://josjis.dev/ecosystem.html">
+
     <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
@@ -421,17 +423,29 @@
 
             <div class="ecosystem-core-symbol">💜</div>
 
-            <h3>JosJis <span>($JJS)</span></h3>
+            <h3>
+                <span data-jjs-name>JosJis</span>
+                (<span data-jjs-symbol>JJS</span>)
+            </h3>
 
             <p>
                 The core digital token of the JosJis ecosystem.
             </p>
 
             <div class="ecosystem-core-details">
-                <span class="ecosystem-detail-pill">Polygon Network</span>
+                <span class="ecosystem-detail-pill" data-network-name>
+                    Polygon Network
+                </span>
+
                 <span class="ecosystem-detail-pill">ERC-20</span>
-                <span class="ecosystem-detail-pill">18 Decimals</span>
-                <span class="ecosystem-detail-pill">Fixed Supply: 10²⁵ JJS</span>
+
+                <span class="ecosystem-detail-pill" data-token-decimals>
+                    18 Decimals
+                </span>
+
+                <span class="ecosystem-detail-pill">
+                    Fixed Supply: 10²⁵ JJS
+                </span>
             </div>
 
             <span class="ecosystem-status ecosystem-status-live">
@@ -477,13 +491,15 @@
                 <h3>Utility Staking</h3>
 
                 <p>
-                    A flexible staking system that allows
-                    JJS holders to stake their tokens and
-                    access selected ecosystem membership
-                    benefits.
+                    A staking system with a deployed smart
+                    contract that allows JJS holders to stake
+                    their tokens. Additional membership
+                    integrations can be developed over time.
                 </p>
 
-                <span class="ecosystem-status">Planned</span>
+                <span class="ecosystem-status ecosystem-status-live">
+                    Contract Deployed
+                </span>
 
             </div>
 
@@ -674,10 +690,12 @@
             <div class="ecosystem-roadmap-item">
                 <h3>02. Utility Ecosystem</h3>
                 <p>
-                    Develop flexible staking and
-                    membership NFT utilities.
+                    Develop staking utilities and
+                    membership NFT integrations.
                 </p>
-                <span class="ecosystem-status">Planned</span>
+                <span class="ecosystem-status">
+                    In Development
+                </span>
             </div>
 
             <div class="ecosystem-roadmap-item">
@@ -745,10 +763,12 @@
 
             <br><br>
 
-            JJS is deployed on the Polygon network.
+            The JJS token and staking smart contract
+            have been deployed on the Polygon network.
+
             Other products, utilities, networks, and
-            infrastructure described on this page are
-            planned, under research, or represent
+            infrastructure described on this page may
+            still be planned, under research, or represent
             long-term development goals.
 
             Their inclusion does not mean they are
@@ -763,19 +783,67 @@
 <!-- Shared footer is loaded from footer.js -->
 
 <script type="module">
-    import { CONTRACT_ADDRESSES } from "./assets/js/config/app-config.js";
+    import {
+        CONTRACTS,
+        NETWORK,
+        getExplorerAddress
+    } from "./assets/js/core/contract-registry.js";
 
-    // Load the JJS contract address from the central configuration.
-    const jjsContract = CONTRACT_ADDRESSES.JJS_TOKEN;
+    function setText(selector, value) {
+        const element = document.querySelector(selector);
 
-    const contractLink = document.getElementById("jjsContractLink");
+        if (element && value !== undefined && value !== null) {
+            element.textContent = String(value);
+        }
+    }
 
-    if (contractLink && /^0x[a-fA-F0-9]{40}$/.test(jjsContract || "")) {
-        contractLink.textContent = jjsContract;
-        contractLink.href = `https://polygonscan.com/address/${jjsContract}`;
-    } else if (contractLink) {
-        contractLink.textContent = "Contract address unavailable";
-        contractLink.removeAttribute("href");
+    function initializeEcosystemPage() {
+        const token = CONTRACTS?.JJS;
+        const contractAddress = token?.address;
+        const contractLink = document.getElementById("jjsContractLink");
+
+        if (!token || !NETWORK) {
+            throw new Error("Central token configuration is unavailable.");
+        }
+
+        setText("[data-jjs-name]", token.name);
+        setText("[data-jjs-symbol]", token.symbol);
+        setText("[data-network-name]", `${NETWORK.NAME} Network`);
+        setText(
+            "[data-token-decimals]",
+            `${token.decimals} Decimals`
+        );
+
+        if (
+            contractLink &&
+            /^0x[a-fA-F0-9]{40}$/.test(contractAddress || "")
+        ) {
+            const explorerUrl = getExplorerAddress(contractAddress);
+
+            contractLink.textContent = contractAddress;
+
+            if (explorerUrl) {
+                contractLink.href = explorerUrl;
+            } else {
+                contractLink.removeAttribute("href");
+            }
+        } else if (contractLink) {
+            contractLink.textContent = "Contract address unavailable";
+            contractLink.removeAttribute("href");
+        }
+    }
+
+    try {
+        initializeEcosystemPage();
+    } catch (error) {
+        console.error("Ecosystem page initialization failed:", error);
+
+        const contractLink = document.getElementById("jjsContractLink");
+
+        if (contractLink) {
+            contractLink.textContent = "Unable to load contract information";
+            contractLink.removeAttribute("href");
+        }
     }
 </script>
 

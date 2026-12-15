@@ -1,21 +1,30 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Contact JosJis | Official Community & Links</title>
 
-    <meta name="description" content="Connect with the official JosJis community through X, Telegram, TikTok, GitHub, and PolygonScan.">
+    <meta name="description" content="Connect with the official JosJis community through X, Telegram, TikTok, GitHub, and the Polygon block explorer.">
 
     <meta name="theme-color" content="#0c0914">
+
+    <link rel="canonical" href="https://josjis.dev/contact.html">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Contact JosJis | Official Community & Links">
+    <meta property="og:description" content="Connect with the official JosJis community and explore its official communication channels.">
+    <meta property="og:url" content="https://josjis.dev/contact.html">
+    <meta property="og:site_name" content="JosJis">
 
     <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer & Components -->
-    <script src="assets/js/header.js" defer></script>
+    <!-- Shared Modules -->
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
@@ -48,7 +57,10 @@
 
         .contact-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(220px, 1fr)
+            );
             gap: 18px;
         }
 
@@ -92,7 +104,11 @@
         }
 
         .contact-contract-box {
-            background: linear-gradient(135deg, #39205a, #171222);
+            background: linear-gradient(
+                135deg,
+                #39205a,
+                #171222
+            );
             border: 1px solid var(--purple-dark);
             border-radius: 16px;
             padding: 28px;
@@ -122,7 +138,6 @@
             flex-wrap: wrap;
         }
 
-        /* Contact Buttons */
         .contact-button-row .btn {
             appearance: none;
             -webkit-appearance: none;
@@ -159,6 +174,12 @@
             color: #ffffff;
         }
 
+        .contact-button-row .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
         .contact-notice {
             background: var(--card);
             border-left: 3px solid var(--purple);
@@ -172,310 +193,493 @@
             .contact-grid {
                 grid-template-columns: 1fr;
             }
+
+            .contact-button-row {
+                flex-direction: column;
+            }
+
+            .contact-button-row .btn {
+                width: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .contact-card,
+            .contact-button-row .btn {
+                transition: none;
+            }
+
+            .contact-card:hover,
+            .contact-button-row .btn:hover {
+                transform: none;
+            }
         }
     </style>
 </head>
 
 <body>
 
-<!-- SHARED HEADER LOADED FROM header.js -->
+    <!-- Shared Header -->
+    <div data-josjis-header></div>
 
-<!-- HERO -->
-<div class="hero">
+    <!-- HERO -->
+    <div class="hero">
 
-    <div class="hero-tag">CONNECT WITH JOSJIS</div>
-
-    <h1>
-        Get in <span>Touch</span>
-    </h1>
-
-    <p>
-        Join the JosJis community, follow project
-        updates, explore our development, and connect
-        with our official communication channels.
-    </p>
-
-</div>
-
-<main>
-
-    <!-- SOCIAL CHANNELS -->
-    <section>
-
-        <div class="contact-section-tag">01 · OFFICIAL CHANNELS</div>
-
-        <h2>Connect With JosJis</h2>
-
-        <p class="contact-intro">
-            Follow JosJis through its official social
-            media and community platforms.
-        </p>
-
-        <div class="contact-grid">
-
-            <a class="contact-card"
-               href="https://x.com/JosJisToken"
-               target="_blank"
-               rel="noopener noreferrer">
-
-                <div class="contact-icon">𝕏</div>
-
-                <h3>X (Twitter)</h3>
-
-                <p>
-                    Follow announcements, project updates,
-                    and community discussions.
-                </p>
-
-                <span class="contact-visit">Visit Official X →</span>
-
-            </a>
-
-            <a class="contact-card"
-               href="https://t.me/josjis_token"
-               target="_blank"
-               rel="noopener noreferrer">
-
-                <div class="contact-icon">✈️</div>
-
-                <h3>Telegram</h3>
-
-                <p>
-                    Join the JosJis community and
-                    participate in discussions.
-                </p>
-
-                <span class="contact-visit">Join Telegram →</span>
-
-            </a>
-
-            <a class="contact-card"
-               href="https://www.tiktok.com/@josjistoken"
-               target="_blank"
-               rel="noopener noreferrer">
-
-                <div class="contact-icon">🎵</div>
-
-                <h3>TikTok</h3>
-
-                <p>
-                    Watch JosJis tutorials, educational
-                    content, and project videos.
-                </p>
-
-                <span class="contact-visit">Visit TikTok →</span>
-
-            </a>
-
-            <a class="contact-card"
-               href="https://github.com/josjis-dev/josjis"
-               target="_blank"
-               rel="noopener noreferrer">
-
-                <div class="contact-icon">💻</div>
-
-                <h3>GitHub</h3>
-
-                <p>
-                    Explore the JosJis website repository
-                    and public development resources.
-                </p>
-
-                <span class="contact-visit">Visit GitHub →</span>
-
-            </a>
-
+        <div class="hero-tag">
+            CONNECT WITH JOSJIS
         </div>
 
-    </section>
+        <h1>
+            Get in <span>Touch</span>
+        </h1>
 
-    <!-- CONTRACT INFORMATION -->
-    <section>
-
-        <div class="contact-section-tag">02 · TOKEN VERIFICATION</div>
-
-        <h2>Official JJS Contract</h2>
-
-        <p class="contact-intro">
-            Always verify the contract address before
-            buying, transferring, or interacting with
-            JosJis ($JJS).
+        <p>
+            Join the JosJis community, follow project
+            updates, explore our development, and connect
+            with our official communication channels.
         </p>
 
-        <div class="contact-contract-box">
+    </div>
 
-            <div class="contact-label">
-                JosJis ($JJS) · Polygon Network
+    <main class="container">
+
+        <!-- SOCIAL CHANNELS -->
+        <section>
+
+            <div class="contact-section-tag">
+                01 · OFFICIAL CHANNELS
             </div>
 
-            <div class="contact-address" id="contractAddress">
-                Loading official contract address...
-            </div>
+            <h2>Connect With JosJis</h2>
 
-            <div class="contact-button-row">
+            <p class="contact-intro">
+                Follow JosJis through its official social
+                media and community platforms.
+            </p>
 
-                <button
-                    type="button"
-                    class="btn"
-                    onclick="copyAddress()">
+            <div class="contact-grid">
 
-                    Copy Contract Address
+                <a
+                    class="contact-card"
+                    href="https://x.com/JosJisToken"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <div class="contact-icon">𝕏</div>
+                    <h3>X (Twitter)</h3>
+                    <p>
+                        Follow announcements, project updates,
+                        and community discussions.
+                    </p>
+                    <span class="contact-visit">
+                        Visit Official X →
+                    </span>
+                </a>
 
-                </button>
+                <a
+                    class="contact-card"
+                    href="https://t.me/josjis_token"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <div class="contact-icon">✈️</div>
+                    <h3>Telegram</h3>
+                    <p>
+                        Join the JosJis community and
+                        participate in discussions.
+                    </p>
+                    <span class="contact-visit">
+                        Join Telegram →
+                    </span>
+                </a>
 
-                <a class="btn btn-outline"
-                   id="contractExplorerLink"
-                   href="https://polygonscan.com/"
-                   target="_blank"
-                   rel="noopener noreferrer">
+                <a
+                    class="contact-card"
+                    href="https://www.tiktok.com/@josjistoken"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <div class="contact-icon">🎵</div>
+                    <h3>TikTok</h3>
+                    <p>
+                        Watch JosJis tutorials, educational
+                        content, and project videos.
+                    </p>
+                    <span class="contact-visit">
+                        Visit TikTok →
+                    </span>
+                </a>
 
-                    View on PolygonScan
-
+                <a
+                    class="contact-card"
+                    href="https://github.com/josjis-dev/josjis"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <div class="contact-icon">💻</div>
+                    <h3>GitHub</h3>
+                    <p>
+                        Explore the JosJis website repository
+                        and public development resources.
+                    </p>
+                    <span class="contact-visit">
+                        Visit GitHub →
+                    </span>
                 </a>
 
             </div>
 
-        </div>
+        </section>
 
-    </section>
+        <!-- CONTRACT INFORMATION -->
+        <section>
 
-    <!-- WEBSITE -->
-    <section>
+            <div class="contact-section-tag">
+                02 · TOKEN VERIFICATION
+            </div>
 
-        <div class="contact-section-tag">03 · OFFICIAL WEBSITE</div>
+            <h2>Official JJS Contract</h2>
 
-        <h2>Explore JosJis</h2>
+            <p class="contact-intro">
+                Always verify the contract address before
+                buying, transferring, or interacting with
+                JosJis ($JJS).
+            </p>
 
-        <p class="contact-intro">
-            Learn more about the project, its token
-            fundamentals, utility plans, and ecosystem
-            development.
-        </p>
+            <div class="contact-contract-box">
 
-        <div class="contact-grid">
+                <div class="contact-label">
+                    <span data-jjs-name>JosJis</span>
+                    (<span data-jjs-symbol>JJS</span>) ·
+                    <span data-jjs-network>Loading network...</span>
+                </div>
 
-            <a href="about.html" class="contact-card">
-                <div class="contact-icon">💜</div>
-                <h3>About JosJis</h3>
-                <p>Discover the vision and mission behind JosJis.</p>
-                <span class="contact-visit">Learn More →</span>
-            </a>
+                <div
+                    class="contact-address"
+                    id="contractAddress"
+                    aria-label="Official JJS contract address"
+                >
+                    Loading official contract address...
+                </div>
 
-            <a href="tokenomics.html" class="contact-card">
-                <div class="contact-icon">🪙</div>
-                <h3>Tokenomics</h3>
-                <p>Explore JJS token information and supply.</p>
-                <span class="contact-visit">Explore Tokenomics →</span>
-            </a>
+                <div class="contact-button-row">
 
-            <a href="ecosystem.html" class="contact-card">
-                <div class="contact-icon">🌐</div>
-                <h3>Ecosystem</h3>
-                <p>Explore the wider JosJis ecosystem vision.</p>
-                <span class="contact-visit">Explore Ecosystem →</span>
-            </a>
+                    <button
+                        type="button"
+                        class="btn"
+                        id="copyContractButton"
+                        disabled
+                    >
+                        Copy Contract Address
+                    </button>
 
-        </div>
+                    <a
+                        class="btn btn-outline"
+                        id="contractExplorerLink"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-disabled="true"
+                    >
+                        View on Block Explorer
+                    </a>
 
-    </section>
+                </div>
 
-    <!-- SECURITY -->
-    <section>
+                <p
+                    id="contactConfigStatus"
+                    class="contact-intro"
+                    role="status"
+                    aria-live="polite"
+                    style="margin-top:15px; margin-bottom:0;"
+                ></p>
 
-        <div class="contact-section-tag">04 · SECURITY & AWARENESS</div>
+            </div>
 
-        <h2>Stay Safe</h2>
+        </section>
 
-        <div class="contact-notice">
+        <!-- WEBSITE -->
+        <section>
 
-            <strong>Important Security Notice</strong>
+            <div class="contact-section-tag">
+                03 · OFFICIAL WEBSITE
+            </div>
 
-            <br><br>
+            <h2>Explore JosJis</h2>
 
-            - Only trust links published through official
-            JosJis channels.
+            <p class="contact-intro">
+                Learn more about the project, its token
+                fundamentals, utility plans, and ecosystem
+                development.
+            </p>
 
-            <br>
+            <div class="contact-grid">
 
-            - Always verify the JJS contract address
-            before making a transaction.
+                <a href="about.html" class="contact-card">
+                    <div class="contact-icon">💜</div>
+                    <h3>About JosJis</h3>
+                    <p>
+                        Discover the vision and mission behind JosJis.
+                    </p>
+                    <span class="contact-visit">
+                        Learn More →
+                    </span>
+                </a>
 
-            <br>
+                <a href="tokenomics.html" class="contact-card">
+                    <div class="contact-icon">🪙</div>
+                    <h3>Tokenomics</h3>
+                    <p>
+                        Explore JJS token information and supply.
+                    </p>
+                    <span class="contact-visit">
+                        Explore Tokenomics →
+                    </span>
+                </a>
 
-            - Never share your wallet recovery phrase,
-            private key, or password.
+                <a href="ecosystem.html" class="contact-card">
+                    <div class="contact-icon">🌐</div>
+                    <h3>Ecosystem</h3>
+                    <p>
+                        Explore the wider JosJis ecosystem vision.
+                    </p>
+                    <span class="contact-visit">
+                        Explore Ecosystem →
+                    </span>
+                </a>
 
-            <br>
+            </div>
 
-            - Be cautious of impersonators, fake giveaways,
-            and unofficial investment offers.
+        </section>
 
-            <br>
+        <!-- SECURITY -->
+        <section>
 
-            - JosJis does not guarantee profits or
-            investment returns.
+            <div class="contact-section-tag">
+                04 · SECURITY & AWARENESS
+            </div>
 
-        </div>
+            <h2>Stay Safe</h2>
 
-    </section>
+            <div class="contact-notice">
 
-</main>
+                <strong>Important Security Notice</strong>
 
-<!-- SHARED FOOTER LOADED FROM footer.js -->
+                <br><br>
 
-<script type="module">
-    /**
-     * Contact Page Configuration
-     * Loads the official JJS contract address from the central app config.
-     */
-    import { CONTRACT_ADDRESSES } from "./assets/js/config/app-config.js";
+                - Only trust links published through official
+                JosJis channels.
 
-    const JJS_CONTRACT_ADDRESS = CONTRACT_ADDRESSES.JJS_TOKEN;
-    const JJS_EXPLORER_URL =
-        `https://polygonscan.com/token/${JJS_CONTRACT_ADDRESS}`;
+                <br>
 
-    const contractAddressElement =
-        document.getElementById("contractAddress");
+                - Always verify the JJS contract address
+                before making a transaction.
 
-    const contractExplorerLink =
-        document.getElementById("contractExplorerLink");
+                <br>
 
-    if (contractAddressElement) {
-        contractAddressElement.textContent = JJS_CONTRACT_ADDRESS;
-    }
+                - Never share your wallet recovery phrase,
+                private key, or password.
 
-    if (contractExplorerLink) {
-        contractExplorerLink.href = JJS_EXPLORER_URL;
-    }
+                <br>
 
-    /**
-     * Copies the official JJS contract address to the clipboard.
-     */
-    window.copyAddress = async function () {
-        const address = JJS_CONTRACT_ADDRESS;
+                - Be cautious of impersonators, fake giveaways,
+                and unofficial investment offers.
 
-        try {
-            await navigator.clipboard.writeText(address);
+                <br>
 
-            if (typeof window.showJJSAlert === "function") {
-                window.showJJSAlert(
-                    "JJS Contract Address copied successfully!",
-                    "success"
-                );
-            }
+                - JosJis does not guarantee profits or
+                investment returns.
 
-        } catch (error) {
-            console.error("Copy contract error:", error);
+            </div>
 
-            if (typeof window.showJJSAlert === "function") {
-                window.showJJSAlert(
-                    "Copy failed. Please copy the address manually.",
-                    "error"
-                );
+        </section>
+
+    </main>
+
+    <!-- Shared Footer -->
+    <div data-josjis-footer></div>
+
+    <!-- Centralized Token Configuration -->
+    <script type="module">
+        import {
+            CONTRACTS,
+            NETWORK,
+            getExplorerToken
+        } from "./assets/js/core/contract-registry.js";
+
+        const contractAddressElement =
+            document.getElementById("contractAddress");
+
+        const contractExplorerLink =
+            document.getElementById("contractExplorerLink");
+
+        const copyButton =
+            document.getElementById("copyContractButton");
+
+        const statusElement =
+            document.getElementById("contactConfigStatus");
+
+        let officialContractAddress = "";
+
+        function isValidAddress(address) {
+            return (
+                typeof address === "string" &&
+                /^0x[a-fA-F0-9]{40}$/.test(address)
+            );
+        }
+
+        function isValidUrl(value) {
+            try {
+                const url = new URL(value);
+                return url.protocol === "https:";
+            } catch {
+                return false;
             }
         }
-    };
-</script>
+
+        function setText(selector, value) {
+            document.querySelectorAll(selector).forEach((element) => {
+                element.textContent = String(value);
+            });
+        }
+
+        function initializeContactPage() {
+            const token = CONTRACTS?.JJS;
+
+            if (!token) {
+                throw new Error("JJS token configuration is unavailable.");
+            }
+
+            if (!isValidAddress(token.address)) {
+                throw new Error("Invalid JJS contract address.");
+            }
+
+            if (
+                !token.name ||
+                !token.symbol ||
+                !Number.isInteger(token.decimals) ||
+                token.decimals < 0 ||
+                token.decimals > 255
+            ) {
+                throw new Error("Invalid JJS token metadata.");
+            }
+
+            if (!NETWORK?.NAME) {
+                throw new Error("Network configuration is unavailable.");
+            }
+
+            const explorerUrl = getExplorerToken("JJS");
+
+            if (!isValidUrl(explorerUrl)) {
+                throw new Error("Invalid token explorer URL.");
+            }
+
+            officialContractAddress = token.address;
+
+            setText("[data-jjs-name]", token.name);
+            setText("[data-jjs-symbol]", token.symbol);
+            setText("[data-jjs-network]", NETWORK.NAME);
+
+            if (contractAddressElement) {
+                contractAddressElement.textContent =
+                    officialContractAddress;
+            }
+
+            if (contractExplorerLink) {
+                contractExplorerLink.href = explorerUrl;
+                contractExplorerLink.removeAttribute("aria-disabled");
+            }
+
+            if (copyButton) {
+                copyButton.disabled = false;
+            }
+
+            if (statusElement) {
+                statusElement.textContent =
+                    "Official token information loaded successfully.";
+            }
+
+            document.dispatchEvent(
+                new CustomEvent("josjis:contact-ready", {
+                    detail: {
+                        address: officialContractAddress,
+                        chainId: NETWORK.CHAIN_ID
+                    }
+                })
+            );
+        }
+
+        async function copyAddress() {
+            if (!officialContractAddress) {
+                return;
+            }
+
+            try {
+                if (!navigator.clipboard?.writeText) {
+                    throw new Error("Clipboard API is unavailable.");
+                }
+
+                await navigator.clipboard.writeText(
+                    officialContractAddress
+                );
+
+                if (typeof window.showJJSAlert === "function") {
+                    window.showJJSAlert(
+                        "JJS Contract Address copied successfully!",
+                        "success"
+                    );
+                } else if (statusElement) {
+                    statusElement.textContent =
+                        "Contract address copied successfully.";
+                }
+
+            } catch (error) {
+                console.error("Copy contract error:", error);
+
+                if (typeof window.showJJSAlert === "function") {
+                    window.showJJSAlert(
+                        "Copy failed. Please copy the address manually.",
+                        "error"
+                    );
+                } else if (statusElement) {
+                    statusElement.textContent =
+                        "Copy failed. Please copy the address manually.";
+                }
+            }
+        }
+
+        if (copyButton) {
+            copyButton.addEventListener("click", copyAddress);
+        }
+
+        try {
+            initializeContactPage();
+        } catch (error) {
+            console.error("Contact page configuration error:", error);
+
+            if (contractAddressElement) {
+                contractAddressElement.textContent =
+                    "Contract information unavailable";
+            }
+
+            if (contractExplorerLink) {
+                contractExplorerLink.removeAttribute("href");
+                contractExplorerLink.setAttribute(
+                    "aria-disabled",
+                    "true"
+                );
+            }
+
+            if (copyButton) {
+                copyButton.disabled = true;
+            }
+
+            if (statusElement) {
+                statusElement.textContent =
+                    "Unable to load official token information. Please try again later.";
+            }
+        }
+    </script>
 
 </body>
 </html>

@@ -20,7 +20,7 @@
 
     <meta
         name="description"
-        content="Explore the JosJis JJS/USDT0 liquidity pool on Uniswap V4 Polygon. View pool statistics and learn about providing liquidity."
+        content="Explore the JosJis JJS/USDT0 liquidity pool on Uniswap V4 Polygon. View on-chain pool statistics, reserve diagnostics, and liquidity information."
     >
 
     <meta
@@ -76,17 +76,17 @@
 
     <script
         type="module"
-        src="https://josjis.dev/assets/js/header.js"
+        src="../assets/js/header.js"
     ></script>
 
     <script
         type="module"
-        src="https://josjis.dev/assets/js/footer.js"
+        src="../assets/js/footer.js"
     ></script>
 
     <script
         type="module"
-        src="https://josjis.dev/assets/js/components.js"
+        src="../assets/js/components.js"
     ></script>
 
     <!-- Liquidity Center Application -->
@@ -133,7 +133,6 @@
         </a>
 
     </section>
-
 
     <!-- POOL INFORMATION -->
 
@@ -186,14 +185,13 @@
                         JJS / USDT0
                     </h3>
 
-                    <span>
-                        Polygon · Uniswap V4
+                    <span id="poolNetwork">
+                        Loading network...
                     </span>
 
                 </div>
 
             </div>
-
 
             <!-- POOL DETAILS -->
 
@@ -203,7 +201,9 @@
 
                     <span>Network</span>
 
-                    <strong>Polygon</strong>
+                    <strong id="networkName">
+                        Loading...
+                    </strong>
 
                 </div>
 
@@ -211,7 +211,9 @@
 
                     <span>DEX</span>
 
-                    <strong>Uniswap V4</strong>
+                    <strong>
+                        Uniswap V4
+                    </strong>
 
                 </div>
 
@@ -219,7 +221,9 @@
 
                     <span>Fee Tier</span>
 
-                    <strong>0.25%</strong>
+                    <strong id="feeTier">
+                        Loading...
+                    </strong>
 
                 </div>
 
@@ -235,8 +239,7 @@
 
             </div>
 
-
-            <!-- CENTRALIZED POOL ID -->
+            <!-- POOL ID -->
 
             <div class="pool-id">
 
@@ -252,12 +255,12 @@
                 <button
                     id="copyPoolId"
                     type="button"
+                    disabled
                 >
                     Copy Pool ID
                 </button>
 
             </div>
-
 
             <!-- UNISWAP LINK -->
 
@@ -273,7 +276,6 @@
         </div>
 
     </section>
-
 
     <!-- LIVE POOL STATISTICS -->
 
@@ -293,8 +295,8 @@
             </h2>
 
             <p>
-                Live on-chain statistics for the JosJis
-                JJS / USDT0 liquidity pool on Polygon.
+                On-chain reserve statistics for the JosJis
+                JJS / USDT0 liquidity pool.
             </p>
 
         </div>
@@ -320,7 +322,7 @@
                 </span>
 
                 <strong id="volume24h">
-                    —
+                    Not available
                 </strong>
 
             </div>
@@ -351,7 +353,6 @@
 
         </div>
 
-
         <!-- LIVE UPDATE STATUS -->
 
         <p
@@ -364,6 +365,51 @@
 
     </section>
 
+    <!-- RESERVE AUDIT -->
+
+    <section
+        class="section"
+        id="reserve-audit"
+    >
+
+        <div class="section-heading">
+
+            <span class="eyebrow">
+                ON-CHAIN VERIFICATION
+            </span>
+
+            <h2>
+                Reserve Audit
+            </h2>
+
+            <p>
+                Detailed reserve diagnostics retrieved
+                directly from the configured Reserve Lens.
+            </p>
+
+        </div>
+
+        <div
+            id="josjisReserveAudit"
+            class="benefit-card"
+        >
+
+            <h3>
+                JOSJIS RESERVE AUDIT
+            </h3>
+
+            <p>
+                Read-only pool diagnostics.
+            </p>
+
+            <pre
+                id="josjisAuditContent"
+                style="white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;"
+            >Waiting for blockchain data...</pre>
+
+        </div>
+
+    </section>
 
     <!-- WHY PROVIDE LIQUIDITY -->
 
@@ -427,7 +473,6 @@
 
     </section>
 
-
     <!-- HOW TO PROVIDE LIQUIDITY -->
 
     <section
@@ -478,7 +523,7 @@
 
                 <p>
                     Verify the correct token pair,
-                    network, and 0.25% fee tier.
+                    network, and fee tier.
                 </p>
 
             </div>
@@ -527,7 +572,6 @@
 
     </section>
 
-
     <!-- RISKS -->
 
     <section
@@ -554,6 +598,13 @@
             Trading fees are variable and not guaranteed.
             A position outside its selected price range
             may stop earning trading fees.
+        </p>
+
+        <p>
+            Liquidity values displayed on this page are
+            on-chain estimates based on the configured
+            Reserve Lens data. They are not guaranteed
+            withdrawal values or investment valuations.
         </p>
 
         <p>

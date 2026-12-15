@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,31 +7,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0c0914">
 
-    <title>How to Buy JosJis ($JJS) | Official Guide</title>
+    <title>How to Buy JosJis | Official Guide</title>
 
-    <meta name="description"
-        content="Learn how to buy JosJis (JJS) on Polygon using MetaMask mobile. Follow our official step-by-step buying guide.">
+    <meta
+        name="description"
+        content="Learn how to acquire JosJis (JJS) on Polygon using MetaMask. Follow the official step-by-step guide and verify the token contract."
+    >
 
-    <link rel="canonical" href="https://josjis-dev.github.io/josjis/buy.html">
+    <link rel="canonical" href="https://josjis.dev/buy.html">
 
-    <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer & Components -->
+    <!-- Shared Header, Footer and Components -->
     <script src="assets/js/header.js" defer></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
     <style>
-
-        /* =====================================
-           BUY HERO
-        ===================================== */
-
         .buy-hero {
             text-align: center;
             padding: 65px 20px 45px;
-
             background: radial-gradient(
                 circle at top,
                 #352052 0%,
@@ -52,11 +48,8 @@
             margin: 15px auto;
             color: var(--muted);
             font-size: 15px;
+            line-height: 1.8;
         }
-
-        /* =====================================
-           BUY CONTAINER
-        ===================================== */
 
         .buy-container {
             max-width: 850px;
@@ -68,16 +61,11 @@
             margin: 35px 0 18px;
         }
 
-        /* =====================================
-           BUYING STEPS
-        ===================================== */
-
         .buy-step {
             display: flex;
             gap: 18px;
             padding: 22px;
             margin-bottom: 18px;
-
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: var(--radius);
@@ -87,11 +75,9 @@
             flex-shrink: 0;
             width: 38px;
             height: 38px;
-
             display: flex;
             align-items: center;
             justify-content: center;
-
             background: var(--purple-dark);
             color: white;
             border-radius: 12px;
@@ -111,15 +97,12 @@
         .step-content li {
             color: var(--muted);
             font-size: 14px;
+            line-height: 1.7;
         }
 
         .step-content ul {
             padding-left: 20px;
         }
-
-        /* =====================================
-           CONTRACT INFORMATION
-        ===================================== */
 
         .contract-box {
             background: #100d19;
@@ -133,8 +116,10 @@
             display: block;
             color: var(--purple-light);
             font-size: 13px;
-            word-break: break-all;
+            overflow-wrap: anywhere;
+            word-break: break-word;
             margin: 12px 0;
+            user-select: text;
         }
 
         .copy-btn {
@@ -151,14 +136,20 @@
             background: var(--purple);
         }
 
-        /* =====================================
-           SAFETY WARNING
-        ===================================== */
+        .copy-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .copy-status {
+            min-height: 18px;
+            margin-top: 10px;
+            font-size: 12px;
+        }
 
         .buy-warning {
             padding: 20px;
             margin-top: 25px;
-
             background: #211633;
             border: 1px solid var(--purple-dark);
             border-radius: 12px;
@@ -173,17 +164,13 @@
         .buy-warning li {
             color: var(--muted);
             font-size: 13px;
+            line-height: 1.7;
         }
-
-        /* =====================================
-           FINAL CALL TO ACTION
-        ===================================== */
 
         .buy-cta {
             text-align: center;
             padding: 30px 20px;
             margin-top: 30px;
-
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 15px;
@@ -196,22 +183,22 @@
         .buy-cta p {
             color: var(--muted);
             font-size: 14px;
+            line-height: 1.7;
         }
 
         .buy-link {
             display: inline-block;
             margin-top: 12px;
             padding: 12px 24px;
-
             background: linear-gradient(
                 135deg,
                 var(--purple),
                 var(--purple-dark)
             );
-
             color: white;
             border-radius: 9px;
             font-weight: bold;
+            text-decoration: none;
         }
 
         .buy-link:hover {
@@ -220,12 +207,11 @@
             transform: translateY(-2px);
         }
 
-        /* =====================================
-           MOBILE
-        ===================================== */
+        .buy-error {
+            color: #ff7777;
+        }
 
         @media (max-width: 600px) {
-
             .buy-step {
                 gap: 12px;
                 padding: 17px;
@@ -239,17 +225,19 @@
             .contract-address {
                 font-size: 11px;
             }
-
         }
 
+        @media (prefers-reduced-motion: reduce) {
+            .buy-link {
+                transition: none;
+            }
+        }
     </style>
 </head>
 
 <body>
 
-    <!-- =====================================
-         BUY HERO
-    ===================================== -->
+    <!-- Buy Hero -->
 
     <section class="buy-hero">
 
@@ -258,12 +246,17 @@
         </div>
 
         <h1>
-            HOW TO BUY <span>JOSJIS ($JJS)</span>
+            HOW TO BUY
+            <span>
+                <span data-jjs-name>JosJis</span>
+                (<span data-jjs-symbol>JJS</span>)
+            </span>
         </h1>
 
         <p>
-            Welcome to JosJis! Follow this simple guide to learn
-            how to buy JosJis tokens using MetaMask on the Polygon network.
+            Follow this guide to learn how to swap for
+            <span data-jjs-symbol>JJS</span> using MetaMask
+            on the <span data-jjs-network>Polygon</span> network.
         </p>
 
     </section>
@@ -272,30 +265,27 @@
 
         <div class="buy-container">
 
-            <!-- =====================================
-                 INTRODUCTION
-            ===================================== -->
+            <!-- Introduction -->
 
             <section class="info-section">
 
                 <h2>Before You Start</h2>
 
                 <p>
-                    Before purchasing JosJis, make sure you have:
+                    Before swapping for JosJis, make sure you have:
                 </p>
 
                 <ul>
-                    <li>A MetaMask mobile wallet.</li>
-                    <li>Access to the Polygon network.</li>
-                    <li>POL tokens to swap and cover network gas fees.</li>
+                    <li>A MetaMask mobile wallet or another compatible wallet.</li>
+                    <li>Access to the configured Polygon network.</li>
+                    <li>POL tokens to cover network gas fees.</li>
+                    <li>A supported token and an available swap route.</li>
                     <li>A working internet connection.</li>
                 </ul>
 
             </section>
 
-            <!-- =====================================
-                 TOKEN INFORMATION
-            ===================================== -->
+            <!-- Token Information -->
 
             <section class="info-section">
 
@@ -303,15 +293,35 @@
 
                 <div class="card">
 
-                    <p><strong>Token Name:</strong> JosJis</p>
+                    <p>
+                        <strong>Token Name:</strong>
+                        <span data-jjs-name>Loading...</span>
+                    </p>
 
-                    <p><strong>Symbol:</strong> JJS</p>
+                    <p>
+                        <strong>Symbol:</strong>
+                        <span data-jjs-symbol>Loading...</span>
+                    </p>
 
-                    <p><strong>Network:</strong> Polygon</p>
+                    <p>
+                        <strong>Network:</strong>
+                        <span data-jjs-network>Loading...</span>
+                    </p>
 
-                    <p><strong>Decimals:</strong> 18</p>
+                    <p>
+                        <strong>Token Standard:</strong>
+                        <span data-jjs-standard>Loading...</span>
+                    </p>
 
-                    <p><strong>Supply:</strong> 10²⁵ JJS (Fixed Supply)</p>
+                    <p>
+                        <strong>Decimals:</strong>
+                        <span data-jjs-decimals>Loading...</span>
+                    </p>
+
+                    <p>
+                        <strong>Supply:</strong>
+                        10²⁵ JJS (Fixed Initial Supply)
+                    </p>
 
                     <div class="contract-box">
 
@@ -319,35 +329,51 @@
 
                         <span
                             class="contract-address"
-                            id="jjsContract"
-                            data-jjs-contract-address>
+                            data-jjs-contract-address
+                            aria-live="polite"
+                        >
                             Loading contract address...
                         </span>
 
                         <button
                             class="copy-btn"
                             type="button"
-                            onclick="copyJJSAddress()">
+                            data-copy-jjs
+                            disabled
+                        >
                             Copy Contract Address
                         </button>
 
-                        <p id="copyStatus" aria-live="polite"></p>
+                        <p
+                            class="copy-status"
+                            data-copy-status
+                            aria-live="polite"
+                        ></p>
 
                     </div>
+
+                    <p>
+                        <a
+                            class="buy-link"
+                            id="tokenExplorerLink"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-disabled="true"
+                        >
+                            Verify Token Contract
+                        </a>
+                    </p>
 
                 </div>
 
             </section>
 
-            <!-- =====================================
-                 BUYING GUIDE
-            ===================================== -->
+            <!-- Buying Guide -->
 
             <section class="info-section">
 
                 <h2>Step-by-Step Buying Guide</h2>
-
-                <!-- STEP 1 -->
 
                 <div class="buy-step">
 
@@ -377,30 +403,27 @@
 
                 </div>
 
-                <!-- STEP 2 -->
-
                 <div class="buy-step">
 
                     <div class="step-number">2</div>
 
                     <div class="step-content">
 
-                        <h3>Select Polygon Network</h3>
+                        <h3>Select the Polygon Network</h3>
 
                         <p>
-                            Open MetaMask and select the Polygon network.
+                            Open MetaMask and select
+                            <span data-jjs-network>Polygon</span>.
                         </p>
 
                         <p>
                             Make sure your wallet has enough POL
-                            for the swap and network transaction fees.
+                            to cover network transaction fees.
                         </p>
 
                     </div>
 
                 </div>
-
-                <!-- STEP 3 -->
 
                 <div class="buy-step">
 
@@ -412,24 +435,27 @@
 
                         <p>
                             Open the Swap feature in your MetaMask
-                            mobile wallet.
+                            mobile wallet, if available.
                         </p>
 
                         <p>
-                            Select POL as the token you want to swap
-                            from, or another supported token available
-                            in your wallet.
+                            Select POL or another supported token
+                            as the asset you want to swap from.
                         </p>
 
                         <p>
                             Select JJS as the token you want to receive.
                         </p>
 
+                        <p>
+                            Available tokens and swap routes depend
+                            on the wallet's supported providers and
+                            current market liquidity.
+                        </p>
+
                     </div>
 
                 </div>
-
-                <!-- STEP 4 -->
 
                 <div class="buy-step">
 
@@ -449,16 +475,25 @@
 
                             <span
                                 class="contract-address"
-                                data-jjs-contract-address>
+                                data-jjs-contract-address
+                            >
                                 Loading contract address...
                             </span>
 
                             <button
                                 class="copy-btn"
                                 type="button"
-                                onclick="copyJJSAddress()">
+                                data-copy-jjs
+                                disabled
+                            >
                                 Copy JJS Address
                             </button>
+
+                            <p
+                                class="copy-status"
+                                data-copy-status
+                                aria-live="polite"
+                            ></p>
 
                         </div>
 
@@ -468,15 +503,13 @@
                         </p>
 
                         <p>
-                            You do not need to import the token into
-                            your wallet just to select it for a swap.
+                            You may need to import the token manually
+                            into your wallet to display its balance.
                         </p>
 
                     </div>
 
                 </div>
-
-                <!-- STEP 5 -->
 
                 <div class="buy-step">
 
@@ -488,24 +521,23 @@
 
                         <p>
                             Enter the amount of POL or another
-                            supported token you want to swap for JJS.
+                            supported token you want to swap.
                         </p>
 
                         <p>
-                            Review the estimated amount of JJS you
-                            will receive.
+                            Review the estimated amount of JJS
+                            you may receive.
                         </p>
 
                         <p>
                             Check the exchange rate, price impact,
-                            network fee, and any displayed swap fees.
+                            network fee, liquidity, and any displayed
+                            swap fees.
                         </p>
 
                     </div>
 
                 </div>
-
-                <!-- STEP 6 -->
 
                 <div class="buy-step">
 
@@ -521,8 +553,8 @@
                         </p>
 
                         <ul>
-                            <li>Confirm the correct JJS token.</li>
-                            <li>Check the amount you will receive.</li>
+                            <li>Confirm the correct JJS token contract.</li>
+                            <li>Check the amount you may receive.</li>
                             <li>Review the estimated transaction fees.</li>
                             <li>Check the minimum received amount if displayed.</li>
                         </ul>
@@ -535,8 +567,6 @@
                     </div>
 
                 </div>
-
-                <!-- STEP 7 -->
 
                 <div class="buy-step">
 
@@ -552,14 +582,14 @@
                         </p>
 
                         <p>
-                            Your JJS tokens should appear in your
-                            wallet after the successful swap.
+                            After a successful swap, your JJS tokens
+                            should be available at your wallet address.
                         </p>
 
                         <p>
                             If the balance is not displayed, you may
-                            manually add the official JJS token to
-                            MetaMask using its contract address.
+                            manually import the official JJS token
+                            using its contract address.
                         </p>
 
                     </div>
@@ -568,9 +598,7 @@
 
             </section>
 
-            <!-- =====================================
-                 IMPORTANT SAFETY INFORMATION
-            ===================================== -->
+            <!-- Safety Information -->
 
             <section class="buy-warning">
 
@@ -594,7 +622,7 @@
                     </li>
 
                     <li>
-                        Cryptocurrency transactions are generally
+                        Blockchain transactions are generally
                         irreversible once confirmed.
                     </li>
 
@@ -618,9 +646,7 @@
 
             </section>
 
-            <!-- =====================================
-                 FINAL CALL TO ACTION
-            ===================================== -->
+            <!-- Community Call to Action -->
 
             <section class="buy-cta">
 
@@ -633,9 +659,12 @@
 
                 <a
                     class="buy-link"
-                    href="https://x.com/JosJisToken"
+                    id="josjisXLink"
+                    href="#"
                     target="_blank"
-                    rel="noopener noreferrer">
+                    rel="noopener noreferrer"
+                    hidden
+                >
                     Follow JosJis on X
                 </a>
 
@@ -645,112 +674,229 @@
 
     </main>
 
-    <!-- =====================================
-         CENTRALIZED TOKEN CONFIGURATION
-    ===================================== -->
+    <!-- Centralized Token Configuration -->
 
     <script type="module">
-
-        /**
-         * Loads the official JJS contract address
-         * from the centralized Core Contract Registry.
-         */
         import {
-            CONTRACTS
+            CONTRACTS,
+            NETWORK,
+            getExplorerToken
         } from "./assets/js/core/contract-registry.js";
 
-        const jjsContractAddress = CONTRACTS.JJS?.address;
+        import {
+            getConfig
+        } from "./config/config-loader.js";
 
-        /**
-         * Validates the configured JJS contract address.
-         */
-        if (
-            !jjsContractAddress ||
-            !/^0x[a-fA-F0-9]{40}$/.test(jjsContractAddress)
-        ) {
-            throw new Error(
-                "JJS contract address is missing or invalid in the Core Contract Registry."
+        function setText(selector, value) {
+            document.querySelectorAll(selector).forEach((element) => {
+                element.textContent = String(value);
+            });
+        }
+
+        function validateAddress(address) {
+            return (
+                typeof address === "string" &&
+                /^0x[a-fA-F0-9]{40}$/.test(address)
             );
         }
 
-        /**
-         * Updates every JJS contract address element.
-         */
-        document
-            .querySelectorAll("[data-jjs-contract-address]")
-            .forEach((element) => {
-                element.textContent = jjsContractAddress;
-            });
-
-        /**
-         * Copies the centralized JJS contract address.
-         * Uses the Clipboard API with a legacy fallback.
-         */
-        window.copyJJSAddress = async function () {
-
-            const address = jjsContractAddress;
-
-            const status =
-                document.getElementById("copyStatus");
-
+        function validateHttpUrl(value) {
             try {
+                const url = new URL(value);
 
+                return (
+                    url.protocol === "https:" ||
+                    url.protocol === "http:"
+                );
+            } catch {
+                return false;
+            }
+        }
+
+        async function copyAddress(address) {
+            if (
+                navigator.clipboard &&
+                typeof navigator.clipboard.writeText === "function"
+            ) {
                 await navigator.clipboard.writeText(address);
-
-                if (status) {
-                    status.textContent =
-                        "Contract address copied successfully!";
-
-                    status.style.color = "#65d99a";
-                }
-
-            } catch (error) {
-
-                const textarea =
-                    document.createElement("textarea");
-
-                textarea.value = address;
-
-                textarea.style.position = "fixed";
-                textarea.style.opacity = "0";
-
-                document.body.appendChild(textarea);
-
-                textarea.select();
-
-                try {
-
-                    const copied =
-                        document.execCommand("copy");
-
-                    if (!copied) {
-                        throw new Error("Clipboard copy failed.");
-                    }
-
-                    if (status) {
-                        status.textContent =
-                            "Contract address copied!";
-
-                        status.style.color = "#65d99a";
-                    }
-
-                } catch (copyError) {
-
-                    if (status) {
-                        status.textContent =
-                            "Please copy the address manually.";
-
-                        status.style.color = "#ff7777";
-                    }
-
-                }
-
-                textarea.remove();
-
+                return;
             }
 
-        };
+            const textarea = document.createElement("textarea");
 
+            textarea.value = address;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            const copied = document.execCommand("copy");
+
+            textarea.remove();
+
+            if (!copied) {
+                throw new Error("Clipboard copy failed.");
+            }
+        }
+
+        function initializeCopyButtons(address) {
+            const buttons = document.querySelectorAll("[data-copy-jjs]");
+            const statuses = document.querySelectorAll("[data-copy-status]");
+
+            buttons.forEach((button) => {
+                button.disabled = false;
+
+                button.addEventListener("click", async () => {
+                    try {
+                        await copyAddress(address);
+
+                        statuses.forEach((status) => {
+                            status.textContent =
+                                "Contract address copied successfully!";
+
+                            status.classList.remove("buy-error");
+                        });
+
+                        if (typeof window.showJJSAlert === "function") {
+                            window.showJJSAlert(
+                                "Contract address copied successfully!",
+                                "success"
+                            );
+                        }
+
+                    } catch (error) {
+                        console.error("Copy contract error:", error);
+
+                        statuses.forEach((status) => {
+                            status.textContent =
+                                "Copy failed. Please copy the address manually.";
+
+                            status.classList.add("buy-error");
+                        });
+
+                        if (typeof window.showJJSAlert === "function") {
+                            window.showJJSAlert(
+                                "Copy failed. Please copy the address manually.",
+                                "error"
+                            );
+                        }
+                    }
+                });
+            });
+        }
+
+        function initializeBuyPage() {
+            const token = CONTRACTS.JJS;
+
+            if (!token) {
+                throw new Error("JJS token is not registered.");
+            }
+
+            if (!validateAddress(token.address)) {
+                throw new Error("Invalid JJS contract address.");
+            }
+
+            if (!NETWORK || !NETWORK.NAME) {
+                throw new Error("Network configuration is unavailable.");
+            }
+
+            if (!Number.isInteger(Number(token.decimals))) {
+                throw new Error("Invalid token decimals.");
+            }
+
+            const explorerUrl = getExplorerToken("JJS");
+
+            if (!validateHttpUrl(explorerUrl)) {
+                throw new Error("Invalid token explorer URL.");
+            }
+
+            const config = getConfig();
+
+            if (!config) {
+                throw new Error("Central configuration is unavailable.");
+            }
+
+            setText("[data-jjs-name]", token.name);
+            setText("[data-jjs-symbol]", token.symbol);
+            setText("[data-jjs-network]", NETWORK.NAME);
+            setText("[data-jjs-standard]", token.type);
+            setText("[data-jjs-decimals]", token.decimals);
+            setText("[data-jjs-contract-address]", token.address);
+
+            const explorerLink =
+                document.getElementById("tokenExplorerLink");
+
+            explorerLink.href = explorerUrl;
+            explorerLink.removeAttribute("aria-disabled");
+
+            initializeCopyButtons(token.address);
+
+            const xLink =
+                document.getElementById("josjisXLink");
+
+            const xUrl = config.social?.x;
+
+            if (xLink && validateHttpUrl(xUrl)) {
+                xLink.href = xUrl;
+                xLink.hidden = false;
+            }
+
+            document.dispatchEvent(
+                new CustomEvent("josjis:buy-page-ready", {
+                    detail: {
+                        tokenAddress: token.address,
+                        chainId: NETWORK.CHAIN_ID
+                    }
+                })
+            );
+        }
+
+        function showInitializationError(error) {
+            console.error("Buy page initialization failed:", error);
+
+            setText("[data-jjs-name]", "Unavailable");
+            setText("[data-jjs-symbol]", "Unavailable");
+            setText("[data-jjs-network]", "Unavailable");
+            setText("[data-jjs-standard]", "Unavailable");
+            setText("[data-jjs-decimals]", "Unavailable");
+            setText(
+                "[data-jjs-contract-address]",
+                "Contract information is currently unavailable."
+            );
+
+            document.querySelectorAll("[data-jjs-contract-address]")
+                .forEach((element) => {
+                    element.classList.add("buy-error");
+                });
+
+            document.querySelectorAll("[data-copy-jjs]")
+                .forEach((button) => {
+                    button.disabled = true;
+                });
+
+            const explorerLink =
+                document.getElementById("tokenExplorerLink");
+
+            if (explorerLink) {
+                explorerLink.removeAttribute("href");
+                explorerLink.setAttribute("aria-disabled", "true");
+            }
+
+            document.querySelectorAll("[data-copy-status]")
+                .forEach((status) => {
+                    status.textContent =
+                        "Token configuration could not be loaded.";
+
+                    status.classList.add("buy-error");
+                });
+        }
+
+        try {
+            initializeBuyPage();
+        } catch (error) {
+            showInitializationError(error);
+        }
     </script>
 
 </body>

@@ -1,928 +1,1408 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0c0914">
-
-<title>JosJis TxCard | Transaction Verification</title>
-
-<meta name="description" content="Verify JosJis transactions on Polygon and create shareable transaction cards.">
-
-<link rel="stylesheet" href="assets/css/style.css">
-
-<script src="assets/js/header.js" defer></script>
-<script type="module" src="assets/js/footer.js"></script>
-<script type="module" src="assets/js/components.js"></script>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-
-<style>
-html {
-    scroll-behavior: smooth;
-}
-
-* {
-    box-sizing: border-box;
-}
-
-.hero .tag {
-    color: var(--purple-light);
-    letter-spacing: 3px;
-    font-size: 12px;
-    font-weight: bold;
-}
-
-.hero h1 {
-    line-height: 1.2;
-}
-
-.hero h1 span {
-    color: var(--purple-light);
-}
-
-.tx-container {
-    width: 100%;
-    max-width: 900px;
-    margin: auto;
-    padding: 30px 20px 60px;
-}
-
-.tx-section {
-    margin-bottom: 30px;
-}
-
-.tx-panel {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    padding: 25px;
-}
-
-.tx-panel h2 {
-    color: var(--purple-light);
-    font-size: 22px;
-    margin: 0 0 10px;
-}
-
-.tx-description {
-    color: var(--muted);
-    font-size: 14px;
-    line-height: 1.7;
-    margin-bottom: 22px;
-}
-
-.tx-label {
-    display: block;
-    margin-bottom: 9px;
-    color: var(--muted);
-    font-size: 13px;
-}
-
-.tx-input {
-    width: 100%;
-    padding: 15px;
-    background: var(--bg);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    outline: none;
-    font-size: 13px;
-}
-
-.tx-input:focus {
-    border-color: var(--purple);
-}
-
-.tx-input::placeholder {
-    color: var(--muted);
-}
-
-.tx-button {
-    border: 0;
-    border-radius: 10px;
-    padding: 14px 18px;
-    font-weight: bold;
-    cursor: pointer;
-    font-size: 14px;
-    transition: .2s ease;
-}
-
-.tx-button:disabled {
-    opacity: .5;
-    cursor: not-allowed;
-}
-
-.tx-primary {
-    color: #fff;
-    background: var(--purple);
-}
-
-.tx-primary:hover {
-    filter: brightness(1.12);
-}
-
-.tx-secondary {
-    color: var(--text);
-    background: var(--bg);
-    border: 1px solid var(--border);
-}
-
-.tx-secondary:hover {
-    border-color: var(--purple);
-}
-
-.verify-button {
-    width: 100%;
-    margin-top: 13px;
-}
-
-.message {
-    margin-top: 15px;
-    font-size: 13px;
-    line-height: 1.6;
-    color: var(--muted);
-    overflow-wrap: anywhere;
-}
-
-.card-wrap {
-    display: none;
-    margin-top: 30px;
-}
-
-.card-heading {
-    color: var(--purple-light);
-    font-size: 22px;
-    margin-bottom: 18px;
-}
-
-.tx-card {
-    width: 100%;
-    aspect-ratio: 1.6 / 1;
-    position: relative;
-    overflow: hidden;
-    padding: 4.5%;
-    border-radius: 18px;
-    background:
-        radial-gradient(circle at 85% 10%, #49336c 0, transparent 36%),
-        linear-gradient(135deg, #171225, #211936 55%, #100d1c);
-    border: 1px solid #725b9b;
-    box-shadow: 0 20px 50px #0007;
-}
-
-.tx-card::before {
-    content: "";
-    position: absolute;
-    width: 45%;
-    height: 150%;
-    right: -15%;
-    top: -25%;
-    transform: rotate(30deg);
-    border: 1px solid #ffffff0d;
-    border-radius: 50%;
-}
-
-.card-content {
-    position: relative;
-    z-index: 1;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-}
-
-.card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.brand img {
-    width: clamp(32px, 6vw, 58px);
-    height: clamp(32px, 6vw, 58px);
-    object-fit: contain;
-    border-radius: 50%;
-    background: #fff;
-}
-
-.brand-name {
-    font-weight: 800;
-    font-size: clamp(13px, 2.4vw, 23px);
-    letter-spacing: 1px;
-    color: #fff;
-}
-
-.brand-sub {
-    color: #a9a1bd;
-    font-size: clamp(8px, 1.2vw, 11px);
-    margin-top: 4px;
-}
-
-.status {
-    border: 1px solid #55d69a66;
-    background: #55d69a18;
-    color: #55d69a;
-    border-radius: 30px;
-    padding: 7px 12px;
-    font-size: clamp(8px, 1.2vw, 12px);
-    font-weight: bold;
-    white-space: nowrap;
-}
-
-.card-title {
-    margin-top: auto;
-    color: #f5c96a;
-    font-size: clamp(9px, 1.5vw, 14px);
-    letter-spacing: 2px;
-    font-weight: bold;
-}
-
-.amount {
-    color: #fff;
-    font-size: clamp(23px, 5vw, 48px);
-    font-weight: 800;
-    margin: 5px 0 12px;
-    overflow-wrap: anywhere;
-}
-
-.amount small {
-    color: #f5c96a;
-    font-size: .45em;
-}
-
-.card-bottom {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 12px;
-}
-
-.detail-label {
-    color: #a9a1bd;
-    font-size: clamp(7px, 1vw, 10px);
-    letter-spacing: 1px;
-    margin-bottom: 5px;
-}
-
-.detail-value {
-    color: #fff;
-    font-size: clamp(8px, 1.2vw, 12px);
-    font-weight: bold;
-    overflow-wrap: anywhere;
-}
-
-.qr-box {
-    width: clamp(130px, 26vw, 180px);
-    height: clamp(130px, 26vw, 180px);
-    background: white;
-    padding: 7px;
-    border-radius: 10px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.qr-box img,
-.qr-box canvas {
-    width: 100% !important;
-    height: 100% !important;
-    display: block;
-}
-
-.tx-hash {
-    margin-top: 12px;
-    padding-top: 9px;
-    border-top: 1px solid #ffffff20;
-    color: #b9afd0;
-    font-size: clamp(7px, 1vw, 10px);
-    overflow-wrap: anywhere;
-}
-
-.transfers {
-    margin-top: 18px;
-    display: grid;
-    gap: 10px;
-}
-
-.transfer-row {
-    padding: 15px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--card);
-}
-
-.transfer-row strong {
-    display: block;
-    color: var(--purple-light);
-    margin-bottom: 8px;
-    font-size: 13px;
-}
-
-.transfer-row div {
-    font-size: 12px;
-    color: var(--muted);
-    overflow-wrap: anywhere;
-    line-height: 1.7;
-}
-
-.actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 18px;
-}
-
-.actions button {
-    flex: 1;
-}
-
-.tx-notice {
-    margin-top: 28px;
-    padding: 18px;
-    border-left: 4px solid var(--purple);
-    background: var(--card);
-    border-radius: 10px;
-}
-
-.tx-notice p {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.7;
-    margin: 0;
-}
-
-@media (max-width: 600px) {
-    .tx-container {
-        padding: 20px 15px 45px;
-    }
-
-    .tx-panel {
-        padding: 20px;
-    }
-
-    .card-heading {
-        font-size: 20px;
-    }
-}
-
-@media (max-width: 420px) {
-    .tx-container {
-        padding-left: 10px;
-        padding-right: 10px;
-    }
-
-    .tx-panel {
-        padding: 15px;
-    }
-
-    .tx-card {
-        border-radius: 10px;
-        aspect-ratio: 1.35 / 1;
-    }
-
-    .card-bottom {
-        gap: 6px;
-    }
-
-    .qr-box {
-        width: clamp(105px, 28vw, 130px);
-        height: clamp(105px, 28vw, 130px);
-    }
-
-    .amount {
-        margin-bottom: 8px;
-    }
-
-    .tx-hash {
-        margin-top: 8px;
-    }
-}
-
-@media (max-width: 340px) {
-    .brand {
-        gap: 6px;
-    }
-
-    .status {
-        padding: 5px 7px;
-    }
-
-    .actions {
-        flex-direction: column;
-    }
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0c0914">
+
+    <title>JosJis TxCard | Transaction Verification</title>
+
+    <meta
+        name="description"
+        content="Verify JosJis JJS transactions on Polygon and create shareable transaction cards."
+    >
+
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://josjis.dev/txcard.html">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="JosJis TxCard | Transaction Verification">
+    <meta
+        property="og:description"
+        content="Verify JosJis JJS transactions and create shareable transaction cards."
+    >
+    <meta property="og:url" content="https://josjis.dev/txcard.html">
+    <meta property="og:site_name" content="JosJis">
+
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <script type="module" src="assets/js/header.js"></script>
+    <script type="module" src="assets/js/footer.js"></script>
+    <script type="module" src="assets/js/components.js"></script>
+
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"
+        defer
+    ></script>
+
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+        defer
+    ></script>
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        /* HERO */
+
+        .hero .tag {
+            color: var(--purple-light);
+            letter-spacing: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .hero h1 {
+            line-height: 1.2;
+        }
+
+        .hero h1 span {
+            color: var(--purple-light);
+        }
+
+        /* MAIN CONTAINER */
+
+        .tx-container {
+            width: 100%;
+            max-width: 900px;
+            margin: auto;
+            padding: 30px 20px 60px;
+        }
+
+        .tx-section {
+            margin-bottom: 30px;
+        }
+
+        .tx-panel {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .tx-panel h2 {
+            color: var(--purple-light);
+            font-size: 22px;
+            margin: 0 0 10px;
+        }
+
+        .tx-description {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+            margin-bottom: 22px;
+        }
+
+        /* FORM */
+
+        .tx-label {
+            display: block;
+            margin-bottom: 9px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .tx-input {
+            width: 100%;
+            padding: 15px;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            outline: none;
+            font-size: 13px;
+        }
+
+        .tx-input:focus {
+            border-color: var(--purple);
+        }
+
+        .tx-input::placeholder {
+            color: var(--muted);
+        }
+
+        /* BUTTONS */
+
+        .tx-button {
+            border: 0;
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            transition: .2s ease;
+        }
+
+        .tx-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .tx-primary {
+            color: #fff;
+            background: var(--purple);
+        }
+
+        .tx-primary:hover:not(:disabled) {
+            filter: brightness(1.12);
+        }
+
+        .tx-secondary {
+            color: var(--text);
+            background: var(--bg);
+            border: 1px solid var(--border);
+        }
+
+        .tx-secondary:hover:not(:disabled) {
+            border-color: var(--purple);
+        }
+
+        .tx-button:focus-visible {
+            outline: 2px solid var(--purple-light);
+            outline-offset: 3px;
+        }
+
+        .verify-button {
+            width: 100%;
+            margin-top: 13px;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+        }
+
+        /* TRANSACTION CARD */
+
+        .card-wrap {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .card-heading {
+            color: var(--purple-light);
+            font-size: 22px;
+            margin-bottom: 18px;
+        }
+
+        .tx-card {
+            width: 100%;
+            aspect-ratio: 1.6 / 1;
+            position: relative;
+            overflow: hidden;
+            padding: 4.5%;
+            border-radius: 18px;
+            background:
+                radial-gradient(
+                    circle at 85% 10%,
+                    #49336c 0,
+                    transparent 36%
+                ),
+                linear-gradient(
+                    135deg,
+                    #171225,
+                    #211936 55%,
+                    #100d1c
+                );
+            border: 1px solid #725b9b;
+            box-shadow: 0 20px 50px #0007;
+        }
+
+        .tx-card::before {
+            content: "";
+            position: absolute;
+            width: 45%;
+            height: 150%;
+            right: -15%;
+            top: -25%;
+            transform: rotate(30deg);
+            border: 1px solid #ffffff0d;
+            border-radius: 50%;
+        }
+
+        .card-content {
+            position: relative;
+            z-index: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand img {
+            width: clamp(32px, 6vw, 58px);
+            height: clamp(32px, 6vw, 58px);
+            object-fit: contain;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .brand-name {
+            font-weight: 800;
+            font-size: clamp(13px, 2.4vw, 23px);
+            letter-spacing: 1px;
+            color: #fff;
+        }
+
+        .brand-sub {
+            color: #a9a1bd;
+            font-size: clamp(8px, 1.2vw, 11px);
+            margin-top: 4px;
+        }
+
+        .status {
+            border: 1px solid #55d69a66;
+            background: #55d69a18;
+            color: #55d69a;
+            border-radius: 30px;
+            padding: 7px 12px;
+            font-size: clamp(8px, 1.2vw, 12px);
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .card-title {
+            margin-top: auto;
+            color: #f5c96a;
+            font-size: clamp(9px, 1.5vw, 14px);
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+
+        .amount {
+            color: #fff;
+            font-size: clamp(23px, 5vw, 48px);
+            font-weight: 800;
+            margin: 5px 0 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .amount small {
+            color: #f5c96a;
+            font-size: .45em;
+        }
+
+        .card-bottom {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+            align-items: end;
+            gap: 12px;
+        }
+
+        .detail-label {
+            color: #a9a1bd;
+            font-size: clamp(7px, 1vw, 10px);
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            color: #fff;
+            font-size: clamp(8px, 1.2vw, 12px);
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        /* QR CODE */
+
+        .qr-box {
+            width: clamp(130px, 26vw, 180px);
+            height: clamp(130px, 26vw, 180px);
+            background: white;
+            padding: 7px;
+            border-radius: 10px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-box img,
+        .qr-box canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+        }
+
+        .tx-hash {
+            margin-top: 12px;
+            padding-top: 9px;
+            border-top: 1px solid #ffffff20;
+            color: #b9afd0;
+            font-size: clamp(7px, 1vw, 10px);
+            overflow-wrap: anywhere;
+        }
+
+        /* TRANSFER DETAILS */
+
+        .transfers {
+            margin-top: 18px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .transfer-row {
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--card);
+        }
+
+        .transfer-row strong {
+            display: block;
+            color: var(--purple-light);
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .transfer-row div {
+            font-size: 12px;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+            line-height: 1.7;
+        }
+
+        /* ACTIONS */
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .actions button {
+            flex: 1;
+        }
+
+        /* NOTICE */
+
+        .tx-notice {
+            margin-top: 28px;
+            padding: 18px;
+            border-left: 4px solid var(--purple);
+            background: var(--card);
+            border-radius: 10px;
+        }
+
+        .tx-notice p {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        /* MOBILE */
+
+        @media (max-width: 600px) {
+            .tx-container {
+                padding: 20px 15px 45px;
+            }
+
+            .tx-panel {
+                padding: 20px;
+            }
+
+            .card-heading {
+                font-size: 20px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .tx-container {
+                padding-left: 10px;
+                padding-right: 10px;
+            }
+
+            .tx-panel {
+                padding: 15px;
+            }
+
+            .tx-card {
+                border-radius: 10px;
+                aspect-ratio: 1.35 / 1;
+            }
+
+            .card-bottom {
+                gap: 6px;
+            }
+
+            .qr-box {
+                width: clamp(105px, 28vw, 130px);
+                height: clamp(105px, 28vw, 130px);
+            }
+
+            .amount {
+                margin-bottom: 8px;
+            }
+
+            .tx-hash {
+                margin-top: 8px;
+            }
+        }
+
+        @media (max-width: 340px) {
+            .brand {
+                gap: 6px;
+            }
+
+            .status {
+                padding: 5px 7px;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+        }
+
+        /* REDUCED MOTION */
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            .tx-button {
+                transition: none;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-<div class="hero">
-    <div class="tag">JOSJIS BLOCKCHAIN TOOLS</div>
+    <!-- SHARED HEADER -->
 
-    <h1>
-        JosJis <span>TxCard</span>
-    </h1>
+    <div data-josjis-header></div>
 
-    <p>
-        Verify your JosJis transactions on Polygon
-        and create a shareable transaction card.
-    </p>
-</div>
+    <!-- HERO -->
 
-<main class="tx-container">
+    <div class="hero">
+        <div class="tag">JOSJIS BLOCKCHAIN TOOLS</div>
 
-    <section class="tx-section">
-        <div class="tx-panel">
+        <h1>
+            JosJis <span>TxCard</span>
+        </h1>
 
-            <h2>Transaction Verification</h2>
+        <p>
+            Verify your JosJis transactions on Polygon
+            and create a shareable transaction card.
+        </p>
+    </div>
 
-            <p class="tx-description">
-                Enter your JJS transaction hash to verify
-                the transfer directly through the Polygon network.
-            </p>
+    <main class="tx-container">
 
-            <label class="tx-label" for="txHash">
-                Polygon Transaction Hash
-            </label>
+        <!-- TRANSACTION VERIFICATION -->
 
-            <input
-                class="tx-input"
-                id="txHash"
-                type="text"
-                placeholder="0x..."
-                autocomplete="off"
-                spellcheck="false"
-            >
+        <section class="tx-section">
+            <div class="tx-panel">
 
-            <button
-                class="tx-button tx-primary verify-button"
-                id="verifyBtn"
-                type="button"
-            >
-                Verify Transaction
-            </button>
+                <h2>Transaction Verification</h2>
 
-            <div class="message" id="message">
-                Enter your JJS transaction hash to create
-                a transaction card.
+                <p class="tx-description">
+                    Enter your JJS transaction hash to verify
+                    the transfer directly through the blockchain network.
+                </p>
+
+                <label class="tx-label" for="txHash">
+                    Transaction Hash
+                </label>
+
+                <input
+                    class="tx-input"
+                    id="txHash"
+                    type="text"
+                    placeholder="0x..."
+                    autocomplete="off"
+                    spellcheck="false"
+                    maxlength="66"
+                    inputmode="text"
+                    aria-describedby="message"
+                >
+
+                <button
+                    class="tx-button tx-primary verify-button"
+                    id="verifyBtn"
+                    type="button"
+                    disabled
+                >
+                    Verify Transaction
+                </button>
+
+                <div
+                    class="message"
+                    id="message"
+                    role="status"
+                    aria-live="polite"
+                >
+                    Initializing transaction verification...
+                </div>
+
             </div>
+        </section>
 
-        </div>
-    </section>
+        <!-- VERIFIED TRANSACTION CARD -->
 
-    <section class="card-wrap" id="cardWrap">
+        <section class="card-wrap" id="cardWrap">
 
-        <h2 class="card-heading">
-            Verified Transaction Card
-        </h2>
+            <h2 class="card-heading">
+                Verified Transaction Card
+            </h2>
 
-        <div class="tx-card" id="txCard">
+            <div class="tx-card" id="txCard">
 
-            <div class="card-content">
+                <div class="card-content">
 
-                <div class="card-top">
+                    <div class="card-top">
 
-                    <div class="brand">
-                        <img
-                            src="assets/images/josjis-logo-circle.png"
-                            alt="JosJis Logo"
-                            crossorigin="anonymous"
-                        >
+                        <div class="brand">
+                            <img
+                                src="assets/images/josjis-logo-circle.png"
+                                alt="JosJis Logo"
+                                crossorigin="anonymous"
+                            >
 
-                        <div>
-                            <div class="brand-name">JOSJIS</div>
-                            <div class="brand-sub">
-                                OFFICIAL TRANSACTION CARD
+                            <div>
+                                <div class="brand-name">JOSJIS</div>
+
+                                <div class="brand-sub">
+                                    OFFICIAL TRANSACTION CARD
+                                </div>
                             </div>
                         </div>
+
+                        <div class="status">✓ VERIFIED</div>
+
                     </div>
 
-                    <div class="status">✓ VERIFIED</div>
-
-                </div>
-
-                <div class="card-title">
-                    JOSJIS TRANSFER
-                </div>
-
-                <div class="amount" id="cardAmount">
-                    0 <small>JJS</small>
-                </div>
-
-                <div class="card-bottom">
-
-                    <div>
-                        <div class="detail-label">FROM</div>
-                        <div class="detail-value" id="cardFrom">-</div>
+                    <div class="card-title">
+                        JOSJIS TRANSFER
                     </div>
 
-                    <div>
-                        <div class="detail-label">DATE</div>
-                        <div class="detail-value" id="cardDate">-</div>
+                    <div class="amount" id="cardAmount">
+                        0 <small>JJS</small>
                     </div>
 
-                    <div class="qr-box" id="qrCode"></div>
+                    <div class="card-bottom">
+
+                        <div>
+                            <div class="detail-label">FROM</div>
+                            <div class="detail-value" id="cardFrom">-</div>
+                        </div>
+
+                        <div>
+                            <div class="detail-label">DATE</div>
+                            <div class="detail-value" id="cardDate">-</div>
+                        </div>
+
+                        <div class="qr-box" id="qrCode"></div>
+
+                    </div>
+
+                    <div class="tx-hash" id="cardHash">
+                        TX: -
+                    </div>
 
                 </div>
+            </div>
 
-                <div class="tx-hash" id="cardHash">
-                    TX: -
-                </div>
+            <div class="transfers" id="transferList"></div>
+
+            <div class="actions">
+
+                <button
+                    class="tx-button tx-primary"
+                    id="downloadBtn"
+                    type="button"
+                    disabled
+                >
+                    Download PNG
+                </button>
+
+                <button
+                    class="tx-button tx-secondary"
+                    id="shareBtn"
+                    type="button"
+                    disabled
+                >
+                    Share
+                </button>
 
             </div>
-        </div>
 
-        <div class="transfers" id="transferList"></div>
+        </section>
 
-        <div class="actions">
+        <!-- NOTICE -->
 
-            <button
-                class="tx-button tx-primary"
-                id="downloadBtn"
-                type="button"
-            >
-                Download PNG
-            </button>
+        <section class="tx-notice">
+            <p>
+                JosJis TxCard verifies JJS Transfer events
+                emitted by the official token contract.
+                Always verify transaction details using
+                the configured blockchain explorer.
 
-            <button
-                class="tx-button tx-secondary"
-                id="shareBtn"
-                type="button"
-            >
-                Share
-            </button>
+                <br><br>
 
-        </div>
+                This card is a transaction receipt,
+                not proof of token ownership.
+            </p>
+        </section>
 
-    </section>
+    </main>
 
-    <section class="tx-notice">
-        <p>
-            JosJis TxCard verifies JJS Transfer events
-            on Polygon. Always verify transaction details
-            on PolygonScan.
+    <!-- SHARED FOOTER -->
 
-            <br><br>
+    <div data-josjis-footer></div>
 
-            This card is a transaction receipt,
-            not proof of token ownership.
-        </p>
-    </section>
+    <script type="module">
+        "use strict";
 
-</main>
+        import {
+            configReady,
+            getConfig
+        } from "./config/config-loader.js";
 
-<script type="module">
-"use strict";
+        import {
+            NETWORK,
+            CONTRACTS
+        } from "./assets/js/core/contract-registry.js";
 
-import { CONTRACT_ADDRESSES } from "./assets/js/config/app-config.js";
-import { rpcRequest } from "./assets/js/core/rpc-manager.js";
+        import {
+            rpcRequest
+        } from "./assets/js/core/rpc-manager.js";
 
-const JJS_CONTRACT = CONTRACT_ADDRESSES.JJS_TOKEN.toLowerCase();
+        const $ = id => document.getElementById(id);
 
-const TRANSFER_TOPIC =
-    "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+        const TRANSFER_TOPIC =
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
-const POLYGON_CHAIN_ID = 137;
-const POLYGONSCAN = "https://polygonscan.com/tx/";
+        let JJS_CONTRACT = "";
+        let JJS_DECIMALS = 18;
+        let JJS_SYMBOL = "JJS";
+        let CHAIN_ID = 0;
+        let NETWORK_NAME = "";
+        let TRANSACTION_EXPLORER_URL = "";
 
-const $ = id => document.getElementById(id);
+        let currentTransactionUrl = "";
+        let currentCardData = null;
 
-let currentTransactionUrl = "";
-let currentCardData = null;
+        let isVerifying = false;
+        let isExporting = false;
+        let isInitialized = false;
 
-$("verifyBtn").addEventListener("click", verifyTransaction);
-$("downloadBtn").addEventListener("click", downloadCard);
-$("shareBtn").addEventListener("click", shareCard);
+        const verifyButton = $("verifyBtn");
+        const downloadButton = $("downloadBtn");
+        const shareButton = $("shareBtn");
 
-function shortAddress(address) {
-    return address.slice(0, 8) + "..." + address.slice(-6);
-}
+        verifyButton.addEventListener("click", verifyTransaction);
+        downloadButton.addEventListener("click", downloadCard);
+        shareButton.addEventListener("click", shareCard);
 
-function shortHash(hash) {
-    return hash.slice(0, 12) + "..." + hash.slice(-8);
-}
-
-function formatJJS(value) {
-    const amount = Number(value) / 1e18;
-
-    return amount.toLocaleString("en-US", {
-        maximumFractionDigits: 8
-    });
-}
-
-function decodeAddress(topic) {
-    return "0x" + topic.slice(-40);
-}
-
-function setMessage(message, color) {
-    $("message").textContent = message;
-    $("message").style.color = color || "#a9a1bd";
-}
-
-/**
- * Executes a read-only blockchain operation through Core RPC Manager.
- * Every request verifies the Polygon network before continuing.
- */
-async function readBlockchain(callback) {
-    return rpcRequest(async provider => {
-        const network = await provider.getNetwork();
-
-        if (Number(network.chainId) !== POLYGON_CHAIN_ID) {
-            throw new Error("Incorrect blockchain network.");
-        }
-
-        return callback(provider);
-    });
-}
-
-/**
- * Verifies a transaction and extracts JJS Transfer events.
- */
-async function verifyTransaction() {
-    const hash = $("txHash").value.trim();
-
-    $("cardWrap").style.display = "none";
-    currentCardData = null;
-    currentTransactionUrl = "";
-
-    $("verifyBtn").disabled = true;
-
-    try {
-        if (!/^0x[a-fA-F0-9]{64}$/.test(hash)) {
-            throw new Error("Invalid transaction hash.");
-        }
-
-        setMessage("Connecting to Polygon network...");
-
-        await readBlockchain(async provider => {
-            return provider.getBlockNumber();
+        $("txHash").addEventListener("keydown", event => {
+            if (event.key === "Enter") {
+                verifyTransaction();
+            }
         });
 
-        setMessage("Checking transaction receipt...");
-
-        const transactionData = await readBlockchain(async provider => {
-            const [transaction, receipt] = await Promise.all([
-                provider.getTransaction(hash),
-                provider.getTransactionReceipt(hash)
-            ]);
-
-            return { transaction, receipt };
-        });
-
-        const { transaction, receipt } = transactionData;
-
-        if (!transaction || !receipt) {
-            throw new Error("Transaction not found on Polygon.");
+        /**
+         * Updates the verification status message.
+         */
+        function setMessage(message, color) {
+            $("message").textContent = message;
+            $("message").style.color = color || "";
         }
 
-        if (receipt.status !== 1) {
-            throw new Error("Transaction failed on Polygon.");
-        }
+        /**
+         * Validates and normalizes the transaction explorer URL.
+         */
+        function initializeExplorer(config) {
+            const configuredUrl = config?.network?.explorer?.transactionUrl;
 
-        setMessage("Validating JosJis transfer events...");
+            let explorerUrl = "";
 
-        const transfers = receipt.logs
-            .filter(log => {
-                return (
-                    log.address.toLowerCase() === JJS_CONTRACT &&
-                    log.topics &&
-                    log.topics.length === 3 &&
-                    log.topics[0].toLowerCase() === TRANSFER_TOPIC
+            if (
+                typeof configuredUrl === "string" &&
+                configuredUrl.trim()
+            ) {
+                explorerUrl = configuredUrl.trim();
+            } else if (
+                typeof NETWORK.EXPLORER === "string" &&
+                NETWORK.EXPLORER.trim()
+            ) {
+                explorerUrl =
+                    NETWORK.EXPLORER.replace(/\/+$/, "") + "/tx/";
+            } else {
+                throw new Error(
+                    "Transaction explorer is not configured."
                 );
-            })
-            .map(log => ({
-                from: decodeAddress(log.topics[1]),
-                to: decodeAddress(log.topics[2]),
-                value: BigInt(log.data)
-            }));
+            }
 
-        if (transfers.length === 0) {
-            throw new Error(
-                "No valid JJS Transfer event found in this transaction."
+            const parsedUrl = new URL(explorerUrl);
+
+            if (parsedUrl.protocol !== "https:") {
+                throw new Error(
+                    "Transaction explorer must use HTTPS."
+                );
+            }
+
+            TRANSACTION_EXPLORER_URL =
+                explorerUrl.replace(/\/+$/, "") + "/";
+        }
+
+        /**
+         * Initializes the page using the central configuration.
+         */
+        async function initializePage() {
+            try {
+                await configReady;
+
+                const appConfig = getConfig();
+
+                if (!appConfig) {
+                    throw new Error(
+                        "Central configuration is unavailable."
+                    );
+                }
+
+                if (
+                    !NETWORK ||
+                    !CONTRACTS ||
+                    !CONTRACTS.JJS
+                ) {
+                    throw new Error(
+                        "JosJis contract registry is unavailable."
+                    );
+                }
+
+                const tokenAddress = CONTRACTS.JJS.address;
+
+                if (
+                    typeof tokenAddress !== "string" ||
+                    !/^0x[a-fA-F0-9]{40}$/.test(tokenAddress)
+                ) {
+                    throw new Error(
+                        "Invalid JJS contract address."
+                    );
+                }
+
+                JJS_CONTRACT = tokenAddress.toLowerCase();
+
+                JJS_DECIMALS = Number(CONTRACTS.JJS.decimals);
+                JJS_SYMBOL = CONTRACTS.JJS.symbol;
+
+                CHAIN_ID = Number(NETWORK.CHAIN_ID);
+                NETWORK_NAME = NETWORK.NAME || "configured network";
+
+                if (
+                    !Number.isInteger(JJS_DECIMALS) ||
+                    JJS_DECIMALS < 0 ||
+                    JJS_DECIMALS > 255
+                ) {
+                    throw new Error(
+                        "Invalid JJS token decimals."
+                    );
+                }
+
+                if (
+                    typeof JJS_SYMBOL !== "string" ||
+                    !JJS_SYMBOL.trim()
+                ) {
+                    throw new Error(
+                        "JJS token symbol is not configured."
+                    );
+                }
+
+                if (
+                    !Number.isInteger(CHAIN_ID) ||
+                    CHAIN_ID <= 0
+                ) {
+                    throw new Error(
+                        "Invalid blockchain network configuration."
+                    );
+                }
+
+                const configuredChainId =
+                    Number(appConfig.network?.chainId);
+
+                if (
+                    Number.isInteger(configuredChainId) &&
+                    configuredChainId !== CHAIN_ID
+                ) {
+                    throw new Error(
+                        "Central configuration and contract registry network settings do not match."
+                    );
+                }
+
+                initializeExplorer(appConfig);
+
+                isInitialized = true;
+                verifyButton.disabled = false;
+
+                setMessage(
+                    "Ready. Enter a JJS transaction hash to begin verification.",
+                    "#55d69a"
+                );
+
+            } catch (error) {
+                console.error("[JosJis TxCard]", error);
+
+                isInitialized = false;
+                verifyButton.disabled = true;
+
+                setMessage(
+                    error.message || "Unable to initialize TxCard.",
+                    "#ff7272"
+                );
+            }
+        }
+
+        /**
+         * Shortens a blockchain address for card display.
+         */
+        function shortAddress(address) {
+            return address.slice(0, 8) + "..." + address.slice(-6);
+        }
+
+        /**
+         * Shortens a transaction hash for card display.
+         */
+        function shortHash(hash) {
+            return hash.slice(0, 12) + "..." + hash.slice(-8);
+        }
+
+        /**
+         * Formats a token amount without losing integer precision.
+         */
+        function formatTokenAmount(value) {
+            const amount = BigInt(value);
+            const divisor = 10n ** BigInt(JJS_DECIMALS);
+
+            const integerPart = amount / divisor;
+            const fractionalPart = amount % divisor;
+
+            const formattedInteger = new Intl.NumberFormat("en-US").format(
+                integerPart
             );
+
+            if (fractionalPart === 0n) {
+                return formattedInteger;
+            }
+
+            const fractionalText = fractionalPart
+                .toString()
+                .padStart(JJS_DECIMALS, "0")
+                .replace(/0+$/, "");
+
+            return formattedInteger + "." + fractionalText;
         }
 
-        const total = transfers.reduce(
-            (sum, transfer) => sum + transfer.value,
-            0n
-        );
+        /**
+         * Decodes an indexed address from an ERC-20 event topic.
+         */
+        function decodeAddress(topic) {
+            if (!/^0x[a-fA-F0-9]{64}$/.test(topic)) {
+                throw new Error(
+                    "Invalid transfer event address."
+                );
+            }
 
-        const block = await readBlockchain(async provider => {
-            return provider.getBlock(receipt.blockNumber);
-        });
-
-        if (!block || !block.timestamp) {
-            throw new Error("Unable to retrieve block timestamp.");
+            return "0x" + topic.slice(-40);
         }
 
-        const date = new Date(block.timestamp * 1000);
+        /**
+         * Reads blockchain data through the central RPC manager.
+         */
+        async function readTransaction(hash) {
+            return rpcRequest(async provider => {
+                const network = await provider.getNetwork();
 
-        if (isNaN(date.getTime())) {
-            throw new Error("Invalid transaction date.");
-        }
+                if (Number(network.chainId) !== CHAIN_ID) {
+                    throw new Error(
+                        "RPC provider is connected to the wrong network."
+                    );
+                }
 
-        displayCard({
-            hash,
-            transfers,
-            total,
-            date
-        });
+                const [transaction, receipt] = await Promise.all([
+                    provider.getTransaction(hash),
+                    provider.getTransactionReceipt(hash)
+                ]);
 
-        setMessage(
-            "Transaction successfully verified on Polygon.",
-            "#55d69a"
-        );
+                if (!transaction || !receipt) {
+                    throw new Error(
+                        "Transaction not found on the configured network."
+                    );
+                }
 
-    } catch (error) {
-        console.error("[JosJis TxCard]", error);
+                if (receipt.status !== 1) {
+                    throw new Error(
+                        "Transaction failed on the configured network."
+                    );
+                }
 
-        setMessage(
-            error.message || "Verification failed.",
-            "#ff7272"
-        );
+                const block = await provider.getBlock(
+                    receipt.blockNumber
+                );
 
-    } finally {
-        $("verifyBtn").disabled = false;
-    }
-}
+                if (!block || !block.timestamp) {
+                    throw new Error(
+                        "Unable to retrieve transaction block information."
+                    );
+                }
 
-/**
- * Displays verified transaction information and generates its QR code.
- */
-function displayCard(data) {
-    currentCardData = data;
-    currentTransactionUrl = POLYGONSCAN + data.hash;
-
-    $("cardAmount").innerHTML =
-        formatJJS(data.total) + " <small>JJS</small>";
-
-    $("cardFrom").textContent =
-        shortAddress(data.transfers[0].from);
-
-    $("cardDate").textContent =
-        data.date.toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric"
-        });
-
-    $("cardHash").textContent =
-        "TX: " + shortHash(data.hash);
-
-    const list = $("transferList");
-    list.innerHTML = "";
-
-    data.transfers.forEach((transfer, index) => {
-        const row = document.createElement("div");
-        row.className = "transfer-row";
-
-        const title = document.createElement("strong");
-
-        title.textContent =
-            "Transfer " + (index + 1) + " — " +
-            formatJJS(transfer.value) + " JJS";
-
-        const from = document.createElement("div");
-        from.textContent = "From: " + transfer.from;
-
-        const to = document.createElement("div");
-        to.textContent = "To: " + transfer.to;
-
-        row.append(title, from, to);
-        list.appendChild(row);
-    });
-
-    $("qrCode").innerHTML = "";
-
-    if (typeof QRCode === "undefined") {
-        throw new Error("QR Code library unavailable. Reload the page.");
-    }
-
-    new QRCode($("qrCode"), {
-        text: currentTransactionUrl,
-        width: 360,
-        height: 360,
-        colorDark: "#100d1c",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.H
-    });
-
-    $("cardWrap").style.display = "block";
-
-    $("cardWrap").scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-    });
-}
-
-/**
- * Converts the transaction card into a PNG canvas.
- */
-async function createCardCanvas() {
-    if (typeof html2canvas === "undefined") {
-        throw new Error("Image library unavailable. Reload the page.");
-    }
-
-    return html2canvas($("txCard"), {
-        scale: 3,
-        backgroundColor: "#171225",
-        useCORS: true
-    });
-}
-
-/**
- * Downloads the generated transaction card as a PNG image.
- */
-async function downloadCard() {
-    if (!currentCardData) return;
-
-    try {
-        setMessage("Preparing PNG image...");
-
-        const canvas = await createCardCanvas();
-        const link = document.createElement("a");
-
-        link.download =
-            "JosJis-TxCard-" +
-            currentCardData.hash.slice(2, 10) +
-            ".png";
-
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-
-        setMessage(
-            "TxCard PNG created successfully.",
-            "#55d69a"
-        );
-
-    } catch (error) {
-        console.error("[JosJis TxCard]", error);
-
-        setMessage(
-            error.message || "Unable to create PNG image.",
-            "#ff7272"
-        );
-    }
-}
-
-/**
- * Shares the generated transaction card when file sharing is supported.
- * Falls back to downloading the PNG image.
- */
-async function shareCard() {
-    if (!currentCardData) return;
-
-    try {
-        const canvas = await createCardCanvas();
-
-        const blob = await new Promise(resolve => {
-            canvas.toBlob(resolve, "image/png");
-        });
-
-        if (!blob) {
-            throw new Error("Unable to create image.");
-        }
-
-        const file = new File(
-            [blob],
-            "JosJis-TxCard.png",
-            { type: "image/png" }
-        );
-
-        if (
-            navigator.share &&
-            navigator.canShare &&
-            navigator.canShare({ files: [file] })
-        ) {
-            await navigator.share({
-                title: "JosJis Transaction Card",
-                text: "Verified JosJis transaction on Polygon.",
-                files: [file]
+                return {
+                    transaction,
+                    receipt,
+                    block
+                };
             });
-        } else {
-            await downloadCard();
         }
 
-    } catch (error) {
-        if (error.name !== "AbortError") {
-            console.error("[JosJis TxCard]", error);
+        /**
+         * Extracts valid JJS Transfer events from a transaction receipt.
+         */
+        function extractTransfers(receipt) {
+            return receipt.logs
+                .filter(log => {
+                    return (
+                        typeof log.address === "string" &&
+                        log.address.toLowerCase() === JJS_CONTRACT &&
+                        Array.isArray(log.topics) &&
+                        log.topics.length === 3 &&
+                        typeof log.topics[0] === "string" &&
+                        log.topics[0].toLowerCase() === TRANSFER_TOPIC
+                    );
+                })
+                .map(log => {
+                    if (!/^0x[a-fA-F0-9]{64}$/.test(log.data)) {
+                        throw new Error(
+                            "Invalid JJS transfer amount."
+                        );
+                    }
 
-            setMessage(
-                "Sharing unavailable. Try Download PNG.",
-                "#ff7272"
+                    const value = BigInt(log.data);
+
+                    if (value <= 0n) {
+                        throw new Error(
+                            "Invalid JJS transfer amount."
+                        );
+                    }
+
+                    return {
+                        from: decodeAddress(log.topics[1]),
+                        to: decodeAddress(log.topics[2]),
+                        value
+                    };
+                });
+        }
+
+        /**
+         * Verifies a transaction and prepares its card data.
+         */
+        async function verifyTransaction() {
+            if (isVerifying || !isInitialized) {
+                return;
+            }
+
+            const hash = $("txHash").value.trim();
+
+            $("cardWrap").style.display = "none";
+
+            currentCardData = null;
+            currentTransactionUrl = "";
+
+            downloadButton.disabled = true;
+            shareButton.disabled = true;
+
+            if (!/^0x[a-fA-F0-9]{64}$/.test(hash)) {
+                setMessage(
+                    "Invalid transaction hash.",
+                    "#ff7272"
+                );
+                return;
+            }
+
+            isVerifying = true;
+            verifyButton.disabled = true;
+
+            try {
+                setMessage(
+                    "Connecting to " + NETWORK_NAME + " network..."
+                );
+
+                const result = await readTransaction(hash);
+
+                setMessage(
+                    "Validating JJS transfer events..."
+                );
+
+                const transfers = extractTransfers(result.receipt);
+
+                if (transfers.length === 0) {
+                    throw new Error(
+                        "No valid JJS Transfer event found in this transaction."
+                    );
+                }
+
+                const total = transfers.reduce(
+                    (sum, transfer) => sum + transfer.value,
+                    0n
+                );
+
+                const date = new Date(
+                    result.block.timestamp * 1000
+                );
+
+                if (Number.isNaN(date.getTime())) {
+                    throw new Error(
+                        "Invalid transaction date."
+                    );
+                }
+
+                displayCard({
+                    hash,
+                    transfers,
+                    total,
+                    date,
+                    blockNumber: result.receipt.blockNumber
+                });
+
+                setMessage(
+                    "Transaction successfully verified on " +
+                    NETWORK_NAME + ".",
+                    "#55d69a"
+                );
+
+            } catch (error) {
+                console.error("[JosJis TxCard]", error);
+
+                setMessage(
+                    error.message || "Transaction verification failed.",
+                    "#ff7272"
+                );
+
+            } finally {
+                isVerifying = false;
+                verifyButton.disabled = !isInitialized;
+            }
+        }
+
+        /**
+         * Generates the transaction QR code.
+         */
+        function generateQRCode(transactionUrl) {
+            if (
+                typeof QRCode === "undefined" ||
+                !QRCode.CorrectLevel
+            ) {
+                throw new Error(
+                    "QR Code library unavailable. Please reload the page."
+                );
+            }
+
+            const qrElement = $("qrCode");
+
+            qrElement.replaceChildren();
+
+            new QRCode(qrElement, {
+                text: transactionUrl,
+                width: 360,
+                height: 360,
+                colorDark: "#100d1c",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            if (!qrElement.childNodes.length) {
+                throw new Error(
+                    "Unable to generate transaction QR code."
+                );
+            }
+        }
+
+        /**
+         * Displays verified transaction information.
+         */
+        function displayCard(data) {
+            const transactionUrl =
+                TRANSACTION_EXPLORER_URL + data.hash;
+
+            generateQRCode(transactionUrl);
+
+            currentCardData = data;
+            currentTransactionUrl = transactionUrl;
+
+            const amountElement = $("cardAmount");
+            amountElement.replaceChildren();
+
+            amountElement.appendChild(
+                document.createTextNode(
+                    formatTokenAmount(data.total) + " "
+                )
             );
+
+            const symbol = document.createElement("small");
+            symbol.textContent = JJS_SYMBOL;
+
+            amountElement.appendChild(symbol);
+
+            $("cardFrom").textContent =
+                shortAddress(data.transfers[0].from);
+
+            $("cardDate").textContent =
+                data.date.toLocaleDateString("en-GB", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric"
+                });
+
+            $("cardHash").textContent =
+                "TX: " + shortHash(data.hash);
+
+            const transferList = $("transferList");
+            transferList.replaceChildren();
+
+            data.transfers.forEach((transfer, index) => {
+                const row = document.createElement("div");
+                row.className = "transfer-row";
+
+                const title = document.createElement("strong");
+
+                title.textContent =
+                    "Transfer " +
+                    (index + 1) +
+                    " — " +
+                    formatTokenAmount(transfer.value) +
+                    " " +
+                    JJS_SYMBOL;
+
+                const from = document.createElement("div");
+                from.textContent = "From: " + transfer.from;
+
+                const to = document.createElement("div");
+                to.textContent = "To: " + transfer.to;
+
+                row.append(title, from, to);
+                transferList.appendChild(row);
+            });
+
+            downloadButton.disabled = false;
+            shareButton.disabled = false;
+
+            $("cardWrap").style.display = "block";
+
+            $("cardWrap").scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
         }
-    }
-}
-</script>
+
+        /**
+         * Converts the transaction card into a PNG canvas.
+         */
+        async function createCardCanvas() {
+            if (!currentCardData) {
+                throw new Error(
+                    "No verified transaction card available."
+                );
+            }
+
+            if (typeof html2canvas === "undefined") {
+                throw new Error(
+                    "Image library unavailable. Please reload the page."
+                );
+            }
+
+            const logo = $("txCard").querySelector("img");
+
+            if (logo && !logo.complete) {
+                await new Promise(resolve => {
+                    logo.addEventListener(
+                        "load",
+                        resolve,
+                        { once: true }
+                    );
+
+                    logo.addEventListener(
+                        "error",
+                        resolve,
+                        { once: true }
+                    );
+                });
+            }
+
+            return html2canvas($("txCard"), {
+                scale: 3,
+                backgroundColor: "#171225",
+                useCORS: true,
+                logging: false
+            });
+        }
+
+        /**
+         * Downloads a canvas as a PNG file.
+         */
+        function downloadCanvas(canvas, filename) {
+            const link = document.createElement("a");
+
+            link.download = filename;
+            link.href = canvas.toDataURL("image/png");
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+
+        /**
+         * Downloads the transaction card as a PNG image.
+         */
+        async function downloadCard() {
+            if (isExporting || !currentCardData) {
+                return;
+            }
+
+            isExporting = true;
+            downloadButton.disabled = true;
+            shareButton.disabled = true;
+
+            try {
+                setMessage("Preparing PNG image...");
+
+                const canvas = await createCardCanvas();
+
+                downloadCanvas(
+                    canvas,
+                    "JosJis-TxCard-" +
+                    currentCardData.hash.slice(2, 10) +
+                    ".png"
+                );
+
+                setMessage(
+                    "TxCard PNG created successfully.",
+                    "#55d69a"
+                );
+
+            } catch (error) {
+                console.error("[JosJis TxCard]", error);
+
+                setMessage(
+                    error.message || "Unable to create PNG image.",
+                    "#ff7272"
+                );
+
+            } finally {
+                isExporting = false;
+                downloadButton.disabled = !currentCardData;
+                shareButton.disabled = !currentCardData;
+            }
+        }
+
+        /**
+         * Shares the transaction card when file sharing is supported.
+         */
+        async function shareCard() {
+            if (isExporting || !currentCardData) {
+                return;
+            }
+
+            isExporting = true;
+            downloadButton.disabled = true;
+            shareButton.disabled = true;
+
+            try {
+                setMessage(
+                    "Preparing transaction card for sharing..."
+                );
+
+                const canvas = await createCardCanvas();
+
+                const blob = await new Promise(resolve => {
+                    canvas.toBlob(resolve, "image/png");
+                });
+
+                if (!blob) {
+                    throw new Error(
+                        "Unable to create transaction card image."
+                    );
+                }
+
+                const file = new File(
+                    [blob],
+                    "JosJis-TxCard.png",
+                    { type: "image/png" }
+                );
+
+                if (
+                    navigator.share &&
+                    navigator.canShare &&
+                    navigator.canShare({ files: [file] })
+                ) {
+                    await navigator.share({
+                        title: "JosJis Transaction Card",
+                        text: "Verified JosJis transaction on " +
+                            NETWORK_NAME + ".",
+                        files: [file]
+                    });
+
+                    setMessage(
+                        "Transaction card shared successfully.",
+                        "#55d69a"
+                    );
+
+                } else {
+                    downloadCanvas(
+                        canvas,
+                        "JosJis-TxCard.png"
+                    );
+
+                    setMessage(
+                        "File sharing is unavailable. PNG image downloaded instead.",
+                        "#55d69a"
+                    );
+                }
+
+            } catch (error) {
+                if (error.name === "AbortError") {
+                    setMessage("Sharing cancelled.");
+                } else {
+                    console.error("[JosJis TxCard]", error);
+
+                    setMessage(
+                        error.message || "Unable to share transaction card.",
+                        "#ff7272"
+                    );
+                }
+
+            } finally {
+                isExporting = false;
+                downloadButton.disabled = !currentCardData;
+                shareButton.disabled = !currentCardData;
+            }
+        }
+
+        initializePage();
+    </script>
 
 </body>
 </html>

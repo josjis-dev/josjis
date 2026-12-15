@@ -6,13 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0c0914">
 
-<title>JosJis ($JJS) | Official Website</title>
+<title>JosJis | Official Website</title>
 
-<meta name="description" content="Welcome to JosJis ($JJS), a community-driven Polygon token project. Explore its tokenomics, utilities, ecosystem, liquidity and development roadmap.">
+<meta name="description" content="Welcome to JosJis, a community-driven blockchain project on Polygon. Explore its tokenomics, utilities, ecosystem, liquidity and development roadmap.">
 
 <link rel="stylesheet" href="assets/css/style.css">
 
-<!-- Shared Project Modules -->
 <script type="module" src="assets/js/header.js"></script>
 <script type="module" src="assets/js/footer.js"></script>
 <script type="module" src="assets/js/components.js"></script>
@@ -23,8 +22,6 @@
     --home-glass: rgba(23, 18, 34, 0.82);
     --home-border: rgba(189, 145, 255, 0.18);
 }
-
-/* Homepage Layout */
 
 .home-hero,
 .home-hero *,
@@ -185,8 +182,6 @@
     letter-spacing: 1px;
 }
 
-/* Section Layout */
-
 .home-section {
     margin: 0 auto;
     padding: 48px 0;
@@ -218,8 +213,6 @@
     margin: 13px auto 0;
     background: linear-gradient(90deg, #7138c7, #bd91ff);
 }
-
-/* Card Components */
 
 .home-grid {
     display: grid;
@@ -300,8 +293,6 @@
     border-color: rgba(91, 210, 145, 0.2);
 }
 
-/* About Section */
-
 .home-about-card {
     max-width: 850px;
     margin: 0 auto;
@@ -313,8 +304,6 @@
     margin-left: auto;
     margin-right: auto;
 }
-
-/* Contract Section */
 
 .home-address {
     background: #0b0811;
@@ -344,8 +333,6 @@
     min-height: 18px;
     margin-top: 12px;
 }
-
-/* Staking Feature */
 
 .home-staking-card {
     max-width: 850px;
@@ -379,8 +366,6 @@
     margin-top: 15px;
 }
 
-/* Notice Section */
-
 .home-notice {
     border-left: 4px solid var(--purple);
     background:
@@ -400,7 +385,9 @@
     padding: 15px 20px 30px;
 }
 
-/* Mobile Responsiveness */
+.home-social-link[hidden] {
+    display: none;
+}
 
 @media (max-width: 600px) {
     .home-hero {
@@ -457,8 +444,6 @@
     }
 }
 
-/* Accessibility */
-
 @media (prefers-reduced-motion: reduce) {
     .home-card,
     .home-btn {
@@ -470,7 +455,6 @@
 
 <body>
 
-<!-- Shared Header -->
 <div data-josjis-header></div>
 
 <!-- Hero Section -->
@@ -481,7 +465,7 @@
         <div class="home-logo-wrap">
             <img
                 src="assets/images/josjis-logo.jpg"
-                alt="Official JosJis Logo"
+                alt="Official project logo"
             >
         </div>
 
@@ -493,8 +477,8 @@
             Welcome to <span>JosJis</span>
         </h1>
 
-        <div class="home-token-value">
-            $JJS TOKEN
+        <div class="home-token-value" data-jjs-symbol>
+            Loading token...
         </div>
 
         <p>
@@ -526,8 +510,8 @@
 
         </div>
 
-        <div class="home-hero-note">
-            BUILT ON POLYGON · COMMUNITY DRIVEN
+        <div class="home-hero-note" data-jjs-network>
+            BUILT ON BLOCKCHAIN · COMMUNITY DRIVEN
         </div>
 
     </div>
@@ -535,7 +519,7 @@
 
 <main class="container">
 
-    <!-- About JosJis -->
+    <!-- About -->
 
     <section class="home-section">
 
@@ -580,32 +564,32 @@
 
             <div class="home-card">
                 <h3>Token Name</h3>
-                <div class="home-value">JosJis</div>
+                <div class="home-value" data-jjs-name>Loading...</div>
             </div>
 
             <div class="home-card">
                 <h3>Symbol</h3>
-                <div class="home-value">$JJS</div>
+                <div class="home-value" data-jjs-symbol>Loading...</div>
             </div>
 
             <div class="home-card">
                 <h3>Network</h3>
-                <div class="home-value">Polygon</div>
+                <div class="home-value" data-jjs-network-name>Loading...</div>
             </div>
 
             <div class="home-card">
                 <h3>Standard</h3>
-                <div class="home-value">ERC-20</div>
+                <div class="home-value" data-jjs-standard>Loading...</div>
             </div>
 
             <div class="home-card">
                 <h3>Decimals</h3>
-                <div class="home-value">18</div>
+                <div class="home-value" data-jjs-decimals>Loading...</div>
             </div>
 
             <div class="home-card">
-                <h3>Fixed Supply</h3>
-                <div class="home-value">10²⁵ JJS</div>
+                <h3>Supply</h3>
+                <div class="home-value">Fixed Supply</div>
                 <p>No additional mint function.</p>
             </div>
 
@@ -625,13 +609,13 @@
 
         <div class="home-heading">
             <h2>Official Contract</h2>
-            <p>Always verify the JJS contract before interacting</p>
+            <p>Always verify the token contract before interacting</p>
             <div class="home-heading-line"></div>
         </div>
 
         <div class="home-card home-center">
 
-            <h3>JosJis ($JJS) · Polygon</h3>
+            <h3 data-jjs-contract-title>Official Token · Polygon</h3>
 
             <div
                 class="home-address"
@@ -646,7 +630,7 @@
                 <button
                     type="button"
                     class="primary-btn"
-                    onclick="window.copyContract()"
+                    id="copy-contract-button"
                 >
                     Copy Address
                 </button>
@@ -658,7 +642,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                 >
-                    Verify on PolygonScan ↗
+                    Verify on Explorer ↗
                 </a>
 
             </div>
@@ -669,13 +653,13 @@
 
     </section>
 
-    <!-- JosJis Utility -->
+    <!-- Utility -->
 
     <section class="home-section">
 
         <div class="home-heading">
             <h2>JosJis Utility</h2>
-            <p>Exploring practical uses for JJS</p>
+            <p>Exploring practical uses for the ecosystem</p>
             <div class="home-heading-line"></div>
         </div>
 
@@ -712,13 +696,13 @@
 
     </section>
 
-    <!-- JJS Staking -->
+    <!-- Staking -->
 
     <section class="home-section" id="jjs-staking">
 
         <div class="home-heading">
             <h2>JJS Staking</h2>
-            <p>Stake JJS and manage your staking positions</p>
+            <p>Stake tokens and manage your staking positions</p>
             <div class="home-heading-line"></div>
         </div>
 
@@ -733,28 +717,24 @@
             </span>
 
             <p>
-                Access the JosJis staking platform to stake
-                your JJS tokens, manage staking positions
-                and track your rewards.
+                Access the staking platform to stake your tokens,
+                manage staking positions and track rewards.
             </p>
 
-            <a
-                href="member/staking/"
-                class="home-btn"
-            >
-                Open JJS Staking →
+            <a href="member/staking/" class="home-btn">
+                Open Staking →
             </a>
 
             <span class="home-staking-note">
-                Requires a compatible wallet connected to Polygon Mainnet.
-                Always review transaction details before confirming.
+                Requires a compatible wallet connected to the configured
+                network. Always review transaction details before confirming.
             </span>
 
         </div>
 
     </section>
 
-    <!-- JosJis Ecosystem -->
+    <!-- Ecosystem -->
 
     <section class="home-section">
 
@@ -770,7 +750,7 @@
                 <div class="home-card-icon">🪙</div>
                 <h3>Token Foundation</h3>
                 <p>
-                    JJS as the core digital token on Polygon.
+                    The core digital token deployed on Polygon.
                 </p>
                 <span class="home-status home-status-live">Deployed</span>
             </div>
@@ -779,8 +759,7 @@
                 <div class="home-card-icon">💧</div>
                 <h3>Liquidity Center</h3>
                 <p>
-                    Explore JJS liquidity pool information
-                    and on-chain pool data.
+                    Explore liquidity pool information and on-chain data.
                 </p>
                 <span class="home-status home-status-live">Available</span>
                 <p>
@@ -795,7 +774,7 @@
                 <h3>Community LP</h3>
                 <p>
                     Learn how community members can participate
-                    in providing liquidity for JJS.
+                    in providing liquidity.
                 </p>
                 <span class="home-status home-status-live">Available</span>
                 <p>
@@ -809,7 +788,7 @@
                 <div class="home-card-icon">🌐</div>
                 <h3>Multi-Chain Expansion</h3>
                 <p>
-                    Exploring cross-chain connectivity for JJS.
+                    Exploring cross-chain connectivity.
                 </p>
                 <span class="home-status">Planned</span>
             </div>
@@ -819,7 +798,7 @@
                 <h3>JGPS</h3>
                 <p>
                     A planned global reference system
-                    for JJS market data.
+                    for market data.
                 </p>
                 <span class="home-status">Research</span>
             </div>
@@ -829,7 +808,7 @@
                 <h3>Future Infrastructure</h3>
                 <p>
                     Exploring additional decentralized services
-                    and future blockchain infrastructure.
+                    and blockchain infrastructure.
                 </p>
                 <span class="home-status">Long-Term Vision</span>
             </div>
@@ -844,7 +823,7 @@
 
     </section>
 
-    <!-- JosJis Developer Tools -->
+    <!-- Developer Tools -->
 
     <section class="home-section">
 
@@ -861,14 +840,13 @@
             <h3>JosJis Core Test</h3>
 
             <p>
-                Test and monitor the JosJis Core modules,
-                including Contract Registry, RPC Manager,
-                Wallet Manager, Token Manager, Data Manager
-                and Error Manager.
+                Test and monitor the Core modules, including
+                Contract Registry, RPC Manager, Wallet Manager,
+                Token Manager, Data Manager and Error Manager.
             </p>
 
-            <span class="home-status home-status-live">
-                7 / 7 TESTS PASSED
+            <span class="home-status">
+                Diagnostic Available
             </span>
 
             <div class="home-section-action">
@@ -881,7 +859,7 @@
 
     </section>
 
-    <!-- Development Roadmap -->
+    <!-- Roadmap -->
 
     <section class="home-section">
 
@@ -919,26 +897,27 @@
             <h3>⚠️ Important: Contract Migration</h3>
 
             <p>
-                JosJis has a new official token contract.
+                The project has an official token contract.
                 Always verify the contract address before buying
                 or transferring tokens.
             </p>
 
             <p>
-                <b>New Official Contract:</b><br>
+                <b>Current Official Contract:</b><br>
                 <span data-jjs-contract-address>
                     Loading official contract address...
                 </span>
             </p>
 
             <p>
-                <b>Previous Contract:</b><br>
-                0x300FB296AF304496bdf36b053595896d9eCB2453
+                Previous tokens issued under a different contract
+                remain separate blockchain assets. They do not
+                automatically convert into the current token.
             </p>
 
             <p>
-                The previous token does not automatically convert
-                into the new token. They are separate contracts.
+                Always verify the contract address through the
+                official project website before interacting.
             </p>
 
         </div>
@@ -951,65 +930,57 @@
 
         <div class="home-heading">
             <h2>Join the Community</h2>
-            <p>Follow official JosJis channels</p>
+            <p>Follow official project channels</p>
             <div class="home-heading-line"></div>
         </div>
 
         <div class="home-grid">
 
-            <div class="home-card home-center">
+            <div class="home-card home-center" data-social-card="x">
                 <div class="home-card-icon">𝕏</div>
                 <h3>Official X</h3>
                 <p>Announcements and project updates.</p>
                 <a
-                    class="home-btn"
-                    href="https://x.com/JosJisToken"
+                    class="home-btn home-social-link"
+                    data-social-link="x"
+                    href="#"
                     target="_blank"
                     rel="noopener noreferrer"
+                    hidden
                 >
                     Follow on X
                 </a>
             </div>
 
-            <div class="home-card home-center">
+            <div class="home-card home-center" data-social-card="telegram">
                 <div class="home-card-icon">✈️</div>
                 <h3>Telegram</h3>
-                <p>Join the JosJis community.</p>
+                <p>Join the community.</p>
                 <a
-                    class="home-btn"
-                    href="https://t.me/josjis_token"
+                    class="home-btn home-social-link"
+                    data-social-link="telegram"
+                    href="#"
                     target="_blank"
                     rel="noopener noreferrer"
+                    hidden
                 >
                     Join Telegram
                 </a>
             </div>
 
-            <div class="home-card home-center">
+            <div class="home-card home-center" data-social-card="tiktok">
                 <div class="home-card-icon">🎵</div>
                 <h3>TikTok</h3>
                 <p>Watch tutorials and project videos.</p>
                 <a
-                    class="home-btn"
-                    href="https://www.tiktok.com/@josjistoken"
+                    class="home-btn home-social-link"
+                    data-social-link="tiktok"
+                    href="#"
                     target="_blank"
                     rel="noopener noreferrer"
+                    hidden
                 >
                     Follow on TikTok
-                </a>
-            </div>
-
-            <div class="home-card home-center">
-                <div class="home-card-icon">💻</div>
-                <h3>GitHub</h3>
-                <p>Explore website development.</p>
-                <a
-                    class="home-btn"
-                    href="https://github.com/josjis-dev/josjis"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Visit GitHub
                 </a>
             </div>
 
@@ -1025,14 +996,11 @@
 
 </main>
 
-<!-- Project Disclaimer -->
-
 <div class="home-disclaimer">
     This website does not promise profits or investment returns.
     Cryptocurrency participation involves risks.
 </div>
 
-<!-- Shared Footer -->
 <div data-josjis-footer></div>
 
 <!-- Homepage Configuration -->
@@ -1040,84 +1008,158 @@
 <script type="module">
 import {
     CONTRACTS,
-    NETWORK
+    NETWORK,
+    getExplorerToken
 } from "./assets/js/core/contract-registry.js";
 
-function initializeHomeContract() {
-    const contractAddress = CONTRACTS.JJS?.address;
-    const chainId = Number(NETWORK.CHAIN_ID);
-    const explorerUrl = NETWORK.EXPLORER;
+import {
+    getConfig
+} from "./config/config-loader.js";
 
-    if (
-        typeof contractAddress !== "string" ||
-        !/^0x[a-fA-F0-9]{40}$/.test(contractAddress)
-    ) {
-        console.error(
-            "Invalid JJS contract address in the Core Contract Registry."
+function setText(selector, value) {
+    document.querySelectorAll(selector).forEach((element) => {
+        element.textContent = String(value);
+    });
+}
+
+function setLink(selector, url) {
+    document.querySelectorAll(selector).forEach((element) => {
+        element.href = url;
+    });
+}
+
+function isValidHttpUrl(value) {
+    if (typeof value !== "string" || !value.trim()) {
+        return false;
+    }
+
+    try {
+        const url = new URL(value);
+
+        return (
+            url.protocol === "https:" ||
+            url.protocol === "http:"
         );
-        return;
+    } catch {
+        return false;
+    }
+}
+
+function initializeHome() {
+    const config = getConfig();
+
+    if (!config) {
+        throw new Error("Central configuration is unavailable.");
+    }
+
+    const token = CONTRACTS.JJS;
+    const chainId = Number(NETWORK.CHAIN_ID);
+
+    if (!token || !token.address || !token.symbol) {
+        throw new Error("JJS token configuration is incomplete.");
+    }
+
+    if (!/^0x[a-fA-F0-9]{40}$/.test(token.address)) {
+        throw new Error("Invalid JJS contract address.");
     }
 
     if (!Number.isInteger(chainId) || chainId <= 0) {
-        console.error(
-            "Invalid network chain ID in the Core Contract Registry."
-        );
-        return;
+        throw new Error("Invalid network chain ID.");
     }
 
-    if (
-        typeof explorerUrl !== "string" ||
-        !explorerUrl
-    ) {
-        console.error(
-            "Blockchain explorer URL is missing from the Core Contract Registry."
-        );
-        return;
+    const explorerTokenUrl = getExplorerToken("JJS");
+
+    if (!isValidHttpUrl(explorerTokenUrl)) {
+        throw new Error("Invalid token explorer URL.");
     }
 
-    const normalizedExplorerUrl = explorerUrl.replace(/\/+$/, "");
-
-    document.querySelectorAll("[data-jjs-contract-address]").forEach(
-        (element) => {
-            element.textContent = contractAddress;
-        }
-    );
-
-    const tokenExplorerUrl =
-        `${normalizedExplorerUrl}/token/${contractAddress}`;
-
-    document.querySelectorAll("[data-jjs-explorer-link]").forEach(
-        (element) => {
-            element.href = tokenExplorerUrl;
-        }
-    );
-
-    const assetId = `eip155:${chainId}/erc20:${contractAddress}`;
+    const metamaskAssetId =
+        `eip155:${chainId}/erc20:${token.address}`;
 
     const metamaskUrl =
-        `https://link.metamask.io/asset?assetId=${encodeURIComponent(assetId)}`;
+        `https://link.metamask.io/asset?assetId=${encodeURIComponent(metamaskAssetId)}`;
 
-    document.querySelectorAll("[data-jjs-metamask-link]").forEach(
-        (element) => {
-            element.href = metamaskUrl;
+    setText("[data-jjs-contract-address]", token.address);
+    setText("[data-jjs-name]", token.name);
+    setText("[data-jjs-symbol]", token.symbol);
+    setText("[data-jjs-decimals]", token.decimals);
+    setText("[data-jjs-standard]", token.type);
+    setText("[data-jjs-network-name]", NETWORK.NAME);
+    setText("[data-jjs-network]", `BUILT ON ${NETWORK.NAME.toUpperCase()} · COMMUNITY DRIVEN`);
+    setText("[data-jjs-contract-title]", `${token.name} (${token.symbol}) · ${NETWORK.NAME}`);
+
+    setLink("[data-jjs-explorer-link]", explorerTokenUrl);
+    setLink("[data-jjs-metamask-link]", metamaskUrl);
+
+    initializeSocialLinks(config.social);
+
+    document.dispatchEvent(
+        new CustomEvent("josjis:home-ready", {
+            detail: {
+                chainId,
+                tokenAddress: token.address
+            }
+        })
+    );
+}
+
+function initializeSocialLinks(socialConfig) {
+    if (!socialConfig || typeof socialConfig !== "object") {
+        console.warn("Social links are not configured.");
+        return;
+    }
+
+    document.querySelectorAll("[data-social-link]").forEach((element) => {
+        const key = element.dataset.socialLink;
+        const url = socialConfig[key];
+
+        if (!isValidHttpUrl(url)) {
+            element.hidden = true;
+            return;
         }
-    );
+
+        element.href = url;
+        element.hidden = false;
+    });
+
+    document.querySelectorAll("[data-social-card]").forEach((card) => {
+        const key = card.dataset.socialCard;
+        const url = socialConfig[key];
+
+        if (!isValidHttpUrl(url)) {
+            card.hidden = true;
+        }
+    });
 }
 
-if (document.readyState === "loading") {
-    document.addEventListener(
-        "DOMContentLoaded",
-        initializeHomeContract,
-        { once: true }
-    );
-} else {
-    initializeHomeContract();
+function showHomeInitializationError(error) {
+    console.error("Homepage initialization failed:", error);
+
+    document.querySelectorAll("[data-jjs-contract-address]").forEach((element) => {
+        element.textContent = "Configuration unavailable";
+    });
+
+    document.querySelectorAll("[data-jjs-explorer-link], [data-jjs-metamask-link]").forEach((element) => {
+        element.removeAttribute("href");
+        element.setAttribute("aria-disabled", "true");
+    });
+
+    setText("[data-jjs-name]", "Unavailable");
+    setText("[data-jjs-symbol]", "Unavailable");
+    setText("[data-jjs-decimals]", "Unavailable");
+    setText("[data-jjs-standard]", "Unavailable");
+    setText("[data-jjs-network-name]", "Unavailable");
+    setText("[data-jjs-network]", "Network configuration unavailable");
 }
-</script>
 
-<!-- Contract Copy Function -->
+try {
+    initializeHome();
+} catch (error) {
+    showHomeInitializationError(error);
+}
 
-<script>
+// Contract copy functionality
+
 window.copyContract = async function () {
     const contractElement = document.getElementById("contract");
     const messageElement = document.getElementById("copied");
@@ -1133,10 +1175,15 @@ window.copyContract = async function () {
             messageElement.textContent =
                 "The contract address is not available yet.";
         }
+
         return;
     }
 
     try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+            throw new Error("Clipboard API is unavailable.");
+        }
+
         await navigator.clipboard.writeText(address);
 
         if (messageElement) {
@@ -1146,7 +1193,7 @@ window.copyContract = async function () {
 
         if (typeof window.showJJSAlert === "function") {
             window.showJJSAlert(
-                "JJS Contract Address copied successfully!",
+                "Contract address copied successfully!",
                 "success"
             );
         }
@@ -1167,6 +1214,11 @@ window.copyContract = async function () {
         }
     }
 };
+
+document.getElementById("copy-contract-button")?.addEventListener(
+    "click",
+    window.copyContract
+);
 </script>
 
 </body>

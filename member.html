@@ -3,16 +3,30 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0c0914">
 
     <title>Member Area | JosJis</title>
 
-    <meta name="description" content="Welcome to the official JosJis Web3 Member Area.">
+    <meta
+        name="description"
+        content="Access the official JosJis Web3 Member Area. Connect your wallet to view your JJS balance and explore ecosystem services."
+    >
+
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://josjis.dev/member.html">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Member Area | JosJis">
+    <meta
+        property="og:description"
+        content="Connect your wallet and explore the JosJis Web3 ecosystem."
+    >
+    <meta property="og:url" content="https://josjis.dev/member.html">
+    <meta property="og:site_name" content="JosJis">
 
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Project Modules -->
     <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
@@ -86,6 +100,11 @@
         .member-status.warning {
             color: #f59e0b;
             background: rgba(245,158,11,.12);
+        }
+
+        .member-status.error {
+            color: #f87171;
+            background: rgba(248,113,113,.12);
         }
 
         .member-grid {
@@ -250,839 +269,730 @@
             .service-link {
                 transition: none;
             }
+
+            .service-link:hover {
+                transform: none;
+            }
         }
     </style>
 </head>
 
 <body>
 
-<!-- Shared Header -->
-<div data-josjis-header></div>
+    <div data-josjis-header></div>
 
-<main class="member-page">
+    <main class="member-page">
 
-    <!-- Member Hero -->
+        <section class="member-hero">
+            <div class="member-label">JOSJIS WEB3 ECOSYSTEM</div>
 
-    <section class="member-hero">
-        <div class="member-label">JOSJIS WEB3 ECOSYSTEM</div>
+            <h1>Member Area</h1>
 
-        <h1>Member Area</h1>
-
-        <p>
-            Welcome to your JosJis Web3 space.
-            Connect your wallet to access your member information
-            and explore the JosJis ecosystem.
-        </p>
-    </section>
-
-    <!-- Wallet Profile -->
-
-    <section class="member-card">
-
-        <div class="member-wallet">
-
-            <div>
-                <div class="member-label">WALLET PROFILE</div>
-
-                <div
-                    class="member-wallet-address"
-                    id="memberWalletAddress"
-                >
-                    Not connected
-                </div>
-            </div>
-
-            <span
-                class="member-status"
-                id="memberWalletStatus"
-            >
-                Checking wallet session...
-            </span>
-
-        </div>
-
-        <p class="member-message" id="memberMessage">
-            Restoring saved wallet session...
-        </p>
-
-        <button
-            class="member-button"
-            id="memberConnectBtn"
-            type="button"
-        >
-            Connect Wallet
-        </button>
-
-    </section>
-
-    <!-- Member Content -->
-
-    <div id="memberContent" hidden>
-
-        <section class="member-grid">
-
-            <div class="member-card member-stat">
-
-                <h3>MY JJS BALANCE</h3>
-
-                <strong id="memberJJSBalance">
-                    Loading...
-                </strong>
-
-                <small>JosJis Token · Polygon</small>
-
-            </div>
-
-            <div class="member-card member-stat">
-
-                <h3>MEMBERSHIP STATUS</h3>
-
-                <strong id="memberMembership">
-                    Wallet Connected
-                </strong>
-
-                <small id="memberMembershipNote">
-                    Wallet-based access
-                </small>
-
-            </div>
-
+            <p>
+                Welcome to your JosJis Web3 space.
+                Connect your wallet to access your member information
+                and explore the JosJis ecosystem.
+            </p>
         </section>
-
-        <!-- Member Services -->
 
         <section class="member-card">
 
-            <div class="member-label">JOSJIS ECOSYSTEM</div>
+            <div class="member-wallet">
+                <div>
+                    <div class="member-label">WALLET PROFILE</div>
 
-            <h2>Member Services</h2>
+                    <div
+                        class="member-wallet-address"
+                        id="memberWalletAddress"
+                    >
+                        Not connected
+                    </div>
+                </div>
 
-            <p class="member-message">
-                Explore services being developed for the JosJis community.
+                <span
+                    class="member-status"
+                    id="memberWalletStatus"
+                >
+                    Initializing...
+                </span>
+            </div>
+
+            <p class="member-message" id="memberMessage" aria-live="polite">
+                Initializing wallet connection...
             </p>
 
-            <div class="member-services">
-
-                <!-- My Assets -->
-
-                <a
-                    href="member/my-assets/"
-                    class="service-card service-link"
-                >
-                    <div class="service-icon">💰</div>
-
-                    <h3>My Assets</h3>
-
-                    <p>
-                        Explore your JosJis token information
-                        and wallet assets.
-                    </p>
-
-                    <span class="service-available">
-                        AVAILABLE
-                    </span>
-                </a>
-
-                <!-- JJS Staking -->
-
-                <a
-                    href="member/staking/"
-                    class="service-card service-link"
-                >
-                    <div class="service-icon">🔒</div>
-
-                    <h3>JJS Staking</h3>
-
-                    <p>
-                        Stake your JJS tokens, manage your staking
-                        positions, and track your rewards.
-                    </p>
-
-                    <span class="service-early-access">
-                        EARLY ACCESS
-                    </span>
-                </a>
-
-                <!-- Governance -->
-
-                <div class="service-card">
-                    <div class="service-icon">🏛️</div>
-
-                    <h3>Governance</h3>
-
-                    <p>
-                        Participate in future community
-                        proposals and governance.
-                    </p>
-
-                    <span class="coming-soon">
-                        COMING SOON
-                    </span>
-                </div>
-
-                <!-- Utilities -->
-
-                <div class="service-card">
-                    <div class="service-icon">🛠️</div>
-
-                    <h3>Utilities</h3>
-
-                    <p>
-                        Discover useful services
-                        within the JosJis ecosystem.
-                    </p>
-
-                    <span class="coming-soon">
-                        COMING SOON
-                    </span>
-                </div>
-
-                <!-- Community -->
-
-                <div class="service-card">
-                    <div class="service-icon">👥</div>
-
-                    <h3>Community</h3>
-
-                    <p>
-                        Connect with other JosJis
-                        community members.
-                    </p>
-
-                    <span class="coming-soon">
-                        COMING SOON
-                    </span>
-                </div>
-
-                <!-- Member Benefits -->
-
-                <div class="service-card">
-                    <div class="service-icon">🎁</div>
-
-                    <h3>Member Benefits</h3>
-
-                    <p>
-                        Explore potential benefits
-                        for JosJis community members.
-                    </p>
-
-                    <span class="coming-soon">
-                        COMING SOON
-                    </span>
-                </div>
-
-            </div>
+            <button
+                class="member-button"
+                id="memberConnectBtn"
+                type="button"
+                disabled
+            >
+                Connect Wallet
+            </button>
 
         </section>
 
-    </div>
+        <div id="memberContent" hidden>
 
-    <div class="member-footer-note">
-        JosJis Web3 Ecosystem · Powered by Polygon
-    </div>
+            <section class="member-grid">
 
-</main>
+                <div class="member-card member-stat">
+                    <h3>MY JJS BALANCE</h3>
 
-<!-- Shared Footer -->
-<div data-josjis-footer></div>
+                    <strong id="memberJJSBalance">
+                        Loading...
+                    </strong>
 
-<!-- Member Wallet Logic -->
+                    <small>JosJis Token</small>
+                </div>
 
-<script type="module">
+                <div class="member-card member-stat">
+                    <h3>MEMBERSHIP STATUS</h3>
 
-// =====================================
-// Central Configuration
-// =====================================
+                    <strong id="memberMembership">
+                        Wallet Connected
+                    </strong>
 
-import {
-    configReady,
-    getConfig
-} from "./config/config-loader.js";
+                    <small id="memberMembershipNote">
+                        Wallet-based access
+                    </small>
+                </div>
 
-import { modal } from "./web3/web3-config.js";
-import { Token } from "./assets/js/core/index.js";
+            </section>
 
-await configReady;
+            <section class="member-card">
 
-const APP_CONFIG = getConfig();
+                <div class="member-label">JOSJIS ECOSYSTEM</div>
 
-if (!APP_CONFIG?.network || !APP_CONFIG?.staking) {
-    throw new Error(
-        "Member Area configuration is incomplete."
-    );
-}
+                <h2>Member Services</h2>
 
-const POLYGON_CHAIN_ID = Number(
-    APP_CONFIG.network.chainId
-);
+                <p class="member-message">
+                    Explore services being developed for the JosJis community.
+                </p>
 
-const AUTO_REFRESH_INTERVAL = Number(
-    APP_CONFIG.staking.autoRefresh
-);
+                <div class="member-services">
 
-if (
-    !Number.isSafeInteger(POLYGON_CHAIN_ID) ||
-    POLYGON_CHAIN_ID <= 0 ||
-    !Number.isFinite(AUTO_REFRESH_INTERVAL) ||
-    AUTO_REFRESH_INTERVAL <= 0
-) {
-    throw new Error(
-        "Invalid Member Area configuration."
-    );
-}
+                    <a
+                        href="member/my-assets/"
+                        class="service-card service-link"
+                    >
+                        <div class="service-icon">💰</div>
 
-// =====================================
-// Elements
-// =====================================
+                        <h3>My Assets</h3>
 
-const connectBtn =
-    document.getElementById("memberConnectBtn");
+                        <p>
+                            Explore your JosJis token information
+                            and wallet assets.
+                        </p>
 
-const walletAddressElement =
-    document.getElementById("memberWalletAddress");
+                        <span class="service-available">
+                            AVAILABLE
+                        </span>
+                    </a>
 
-const walletStatusElement =
-    document.getElementById("memberWalletStatus");
+                    <a
+                        href="member/staking/"
+                        class="service-card service-link"
+                    >
+                        <div class="service-icon">🔒</div>
 
-const memberMessage =
-    document.getElementById("memberMessage");
+                        <h3>JJS Staking</h3>
 
-const memberContent =
-    document.getElementById("memberContent");
+                        <p>
+                            Stake your JJS tokens, manage your staking
+                            positions, and track your rewards.
+                        </p>
 
-const balanceElement =
-    document.getElementById("memberJJSBalance");
+                        <span class="service-early-access">
+                            EARLY ACCESS
+                        </span>
+                    </a>
 
-const membershipElement =
-    document.getElementById("memberMembership");
+                    <div class="service-card">
+                        <div class="service-icon">🏛️</div>
 
-const membershipNote =
-    document.getElementById("memberMembershipNote");
+                        <h3>Governance</h3>
 
-// =====================================
-// State
-// =====================================
+                        <p>
+                            Participate in future community
+                            proposals and governance.
+                        </p>
 
-let activeAddress = null;
-let refreshNumber = 0;
-let isRefreshing = false;
-let refreshQueued = false;
-let refreshInterval = null;
+                        <span class="coming-soon">
+                            COMING SOON
+                        </span>
+                    </div>
 
-// =====================================
-// Status
-// =====================================
+                    <div class="service-card">
+                        <div class="service-icon">🛠️</div>
 
-function setMemberStatus(message, type = "") {
+                        <h3>Utilities</h3>
 
-    walletStatusElement.textContent = message;
+                        <p>
+                            Discover useful services
+                            within the JosJis ecosystem.
+                        </p>
 
-    walletStatusElement.className =
-        "member-status" + (type ? " " + type : "");
+                        <span class="coming-soon">
+                            COMING SOON
+                        </span>
+                    </div>
 
-}
+                    <div class="service-card">
+                        <div class="service-icon">👥</div>
 
-// =====================================
-// Show Connected Wallet
-// =====================================
+                        <h3>Community</h3>
 
-function showConnectedWallet(address) {
+                        <p>
+                            Connect with other JosJis
+                            community members.
+                        </p>
 
-    activeAddress = address;
+                        <span class="coming-soon">
+                            COMING SOON
+                        </span>
+                    </div>
 
-    walletAddressElement.textContent = address;
+                    <div class="service-card">
+                        <div class="service-icon">🎁</div>
 
-    setMemberStatus("Connected", "connected");
+                        <h3>Member Benefits</h3>
 
-    connectBtn.style.display = "none";
+                        <p>
+                            Explore potential benefits
+                            for JosJis community members.
+                        </p>
 
-    memberContent.hidden = false;
+                        <span class="coming-soon">
+                            COMING SOON
+                        </span>
+                    </div>
 
-}
+                </div>
+            </section>
 
-// =====================================
-// Stop Auto Refresh
-// =====================================
+        </div>
 
-function stopAutoRefresh() {
+        <div class="member-footer-note">
+            JosJis Web3 Ecosystem
+        </div>
 
-    if (refreshInterval) {
+    </main>
 
-        clearInterval(refreshInterval);
-        refreshInterval = null;
+    <div data-josjis-footer></div>
 
-    }
+    <script type="module">
+        import {
+            configReady,
+            getConfig
+        } from "./config/config-loader.js";
 
-}
+        import { modal } from "./web3/web3-config.js";
+        import { Token } from "./assets/js/core/index.js";
 
-// =====================================
-// Disconnected
-// =====================================
+        const connectBtn =
+            document.getElementById("memberConnectBtn");
 
-function showDisconnected() {
+        const walletAddressElement =
+            document.getElementById("memberWalletAddress");
 
-    refreshNumber++;
+        const walletStatusElement =
+            document.getElementById("memberWalletStatus");
 
-    activeAddress = null;
-    refreshQueued = false;
+        const memberMessage =
+            document.getElementById("memberMessage");
 
-    walletAddressElement.textContent =
-        "Not connected";
+        const memberContent =
+            document.getElementById("memberContent");
 
-    setMemberStatus("Disconnected");
+        const balanceElement =
+            document.getElementById("memberJJSBalance");
 
-    memberMessage.textContent =
-        "Connect your wallet to enter your Member Area.";
+        const membershipElement =
+            document.getElementById("memberMembership");
 
-    balanceElement.textContent = "--";
+        const membershipNote =
+            document.getElementById("memberMembershipNote");
 
-    membershipElement.textContent =
-        "Wallet Connected";
+        let appConfig = null;
+        let expectedChainId = null;
+        let networkName = "the configured network";
+        let autoRefreshInterval = null;
 
-    membershipNote.textContent =
-        "Connect your wallet to continue";
+        let activeAddress = null;
+        let refreshRequestId = 0;
+        let isRefreshing = false;
+        let refreshQueued = false;
+        let lastWrongNetworkAddress = null;
 
-    connectBtn.style.display = "inline-block";
+        function setMemberStatus(message, type = "") {
+            walletStatusElement.textContent = message;
 
-    memberContent.hidden = true;
-
-    stopAutoRefresh();
-
-}
-
-// =====================================
-// Wrong Network
-// =====================================
-
-function showWrongNetwork(address) {
-
-    refreshNumber++;
-
-    activeAddress = null;
-    refreshQueued = false;
-
-    walletAddressElement.textContent = address;
-
-    setMemberStatus("Wrong Network", "warning");
-
-    memberMessage.textContent =
-        "Please switch your wallet to Polygon Mainnet.";
-
-    balanceElement.textContent =
-        "Polygon required";
-
-    membershipElement.textContent =
-        "Network Required";
-
-    membershipNote.textContent =
-        "Please select Polygon Mainnet";
-
-    connectBtn.style.display = "none";
-
-    memberContent.hidden = false;
-
-    stopAutoRefresh();
-
-}
-
-// =====================================
-// Format Balance
-// =====================================
-
-function formatTokenAmount(value) {
-
-    if (value === null || value === undefined) {
-        return "--";
-    }
-
-    const parts = String(value).split(".");
-
-    const integerPart = (parts[0] || "0").replace(
-        /\B(?=(\d{3})+(?!\d))/g,
-        ","
-    );
-
-    const decimalPart = (parts[1] || "")
-        .slice(0, 6)
-        .replace(/0+$/, "");
-
-    return decimalPart
-        ? integerPart + "." + decimalPart
-        : integerPart;
-
-}
-
-// =====================================
-// Refresh Member Balance
-// =====================================
-
-async function refreshMemberArea() {
-
-    if (!activeAddress) return;
-
-    if (isRefreshing) {
-
-        refreshQueued = true;
-        return;
-
-    }
-
-    const address = activeAddress;
-    const requestId = refreshNumber;
-
-    isRefreshing = true;
-
-    try {
-
-        const balances =
-            await Token.getAllBalances(address);
-
-        if (
-            !activeAddress ||
-            activeAddress.toLowerCase() !== address.toLowerCase() ||
-            requestId !== refreshNumber
-        ) {
-            return;
+            walletStatusElement.className =
+                "member-status" + (type ? " " + type : "");
         }
 
-        const jjs = balances?.JJS;
+        function isValidAddress(address) {
+            return (
+                typeof address === "string" &&
+                /^0x[a-fA-F0-9]{40}$/.test(address)
+            );
+        }
 
-        if (
-            !jjs ||
-            jjs.error ||
-            jjs.formatted === undefined
-        ) {
+        function normalizeChainId(chainId) {
+            if (
+                typeof chainId === "string" &&
+                chainId.startsWith("eip155:")
+            ) {
+                return Number(chainId.split(":")[1]);
+            }
 
-            console.error(
-                "JJS Balance Error:",
-                jjs?.error || "Balance unavailable"
+            return Number(chainId);
+        }
+
+        function formatTokenAmount(value) {
+            if (value === null || value === undefined) {
+                return "--";
+            }
+
+            const parts = String(value).split(".");
+
+            const integerPart = (parts[0] || "0").replace(
+                /\B(?=(\d{3})+(?!\d))/g,
+                ","
             );
 
-            balanceElement.textContent =
-                "Unable to load";
+            const decimalPart = (parts[1] || "")
+                .slice(0, 6)
+                .replace(/0+$/, "");
 
-            memberMessage.textContent =
-                "Wallet connected, but JJS balance could not be loaded.";
-
-            return;
-
+            return decimalPart
+                ? integerPart + "." + decimalPart
+                : integerPart;
         }
 
-        balanceElement.textContent =
-            formatTokenAmount(jjs.formatted) + " JJS";
+        function stopAutoRefresh() {
+            if (autoRefreshInterval !== null) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
 
-        const rawBalance = jjs.raw;
+        function startAutoRefresh() {
+            if (autoRefreshInterval !== null) {
+                return;
+            }
 
-        const hasJJS =
-            rawBalance !== undefined &&
-            BigInt(rawBalance.toString()) > 0n;
+            autoRefreshInterval = setInterval(() => {
+                syncWallet(null, true);
+            }, appConfig.staking.autoRefresh);
+        }
 
-        if (hasJJS) {
+        function showDisconnected() {
+            const wasConnected = activeAddress !== null;
 
-            membershipElement.textContent =
-                "JJS Holder";
+            if (wasConnected || lastWrongNetworkAddress !== null) {
+                refreshRequestId++;
+            }
 
-            membershipNote.textContent =
-                "Wallet holds JosJis tokens";
+            activeAddress = null;
+            lastWrongNetworkAddress = null;
+            refreshQueued = false;
 
-        } else {
+            walletAddressElement.textContent = "Not connected";
+
+            setMemberStatus("Disconnected");
+
+            memberMessage.textContent =
+                "Connect your wallet to enter your Member Area.";
+
+            balanceElement.textContent = "--";
 
             membershipElement.textContent =
                 "Wallet Connected";
 
             membershipNote.textContent =
-                "No JJS balance detected";
+                "Connect your wallet to continue";
 
+            connectBtn.style.display = "inline-block";
+            connectBtn.disabled = false;
+            connectBtn.textContent = "Connect Wallet";
+
+            memberContent.hidden = true;
+
+            stopAutoRefresh();
         }
 
-        memberMessage.textContent =
-            "Your wallet and JJS balance are successfully updated.";
+        function showWrongNetwork(address) {
+            const normalizedAddress = address.toLowerCase();
 
-        setMemberStatus("Connected", "connected");
+            if (
+                activeAddress !== null ||
+                lastWrongNetworkAddress !== normalizedAddress
+            ) {
+                refreshRequestId++;
+            }
 
-    } catch (error) {
-
-        console.error(
-            "Member Area Core Error:",
-            error
-        );
-
-        if (
-            activeAddress &&
-            activeAddress.toLowerCase() === address.toLowerCase() &&
-            requestId === refreshNumber
-        ) {
-
-            balanceElement.textContent =
-                "Unable to load";
-
-            memberMessage.textContent =
-                "Unable to retrieve JJS balance. Please try again.";
-
-        }
-
-    } finally {
-
-        isRefreshing = false;
-
-        if (refreshQueued) {
-
+            activeAddress = null;
+            lastWrongNetworkAddress = normalizedAddress;
             refreshQueued = false;
 
-            if (activeAddress) {
+            walletAddressElement.textContent = address;
+
+            setMemberStatus("Wrong Network", "warning");
+
+            memberMessage.textContent =
+                `Please switch your wallet to ${networkName}.`;
+
+            balanceElement.textContent = "Network required";
+
+            membershipElement.textContent =
+                "Network Required";
+
+            membershipNote.textContent =
+                `Please select ${networkName}`;
+
+            connectBtn.style.display = "inline-block";
+            connectBtn.disabled = false;
+            connectBtn.textContent = "Open Wallet";
+
+            memberContent.hidden = false;
+
+            stopAutoRefresh();
+        }
+
+        function showConnectedWallet(address) {
+            activeAddress = address;
+            lastWrongNetworkAddress = null;
+
+            walletAddressElement.textContent = address;
+
+            setMemberStatus("Connected", "connected");
+
+            connectBtn.style.display = "none";
+            connectBtn.disabled = false;
+
+            memberContent.hidden = false;
+        }
+
+        async function refreshMemberArea() {
+            if (!activeAddress) {
+                return;
+            }
+
+            if (isRefreshing) {
+                refreshQueued = true;
+                return;
+            }
+
+            const address = activeAddress;
+            const requestId = refreshRequestId;
+
+            isRefreshing = true;
+
+            try {
+                const balances =
+                    await Token.getAllBalances(address);
+
+                if (
+                    !activeAddress ||
+                    activeAddress.toLowerCase() !== address.toLowerCase() ||
+                    requestId !== refreshRequestId
+                ) {
+                    return;
+                }
+
+                const jjs = balances?.JJS;
+
+                if (
+                    !jjs ||
+                    jjs.error ||
+                    jjs.formatted === undefined
+                ) {
+                    console.error(
+                        "JJS Balance Error:",
+                        jjs?.error || "Balance unavailable"
+                    );
+
+                    balanceElement.textContent = "Unable to load";
+
+                    memberMessage.textContent =
+                        "Wallet connected, but the JJS balance could not be loaded.";
+
+                    return;
+                }
+
+                balanceElement.textContent =
+                    formatTokenAmount(jjs.formatted) + " JJS";
+
+                let hasJJS = false;
+
+                try {
+                    hasJJS =
+                        jjs.raw !== undefined &&
+                        BigInt(jjs.raw.toString()) > 0n;
+                } catch (error) {
+                    console.error(
+                        "Invalid JJS balance value:",
+                        error
+                    );
+                }
+
+                if (hasJJS) {
+                    membershipElement.textContent = "JJS Holder";
+
+                    membershipNote.textContent =
+                        "Wallet holds JosJis tokens";
+                } else {
+                    membershipElement.textContent =
+                        "Wallet Connected";
+
+                    membershipNote.textContent =
+                        "No JJS balance detected";
+                }
+
+                memberMessage.textContent =
+                    "Your wallet and JJS balance are successfully updated.";
+
+                setMemberStatus("Connected", "connected");
+
+            } catch (error) {
+                console.error(
+                    "Member Area Balance Error:",
+                    error
+                );
+
+                if (
+                    activeAddress &&
+                    activeAddress.toLowerCase() === address.toLowerCase() &&
+                    requestId === refreshRequestId
+                ) {
+                    balanceElement.textContent = "Unable to load";
+
+                    memberMessage.textContent =
+                        "Unable to retrieve your JJS balance. Please try again.";
+                }
+
+            } finally {
+                isRefreshing = false;
+
+                if (refreshQueued) {
+                    refreshQueued = false;
+
+                    if (activeAddress) {
+                        refreshMemberArea();
+                    }
+                }
+            }
+        }
+
+        function syncWallet(accountAddress = null, forceRefresh = false) {
+            let address;
+            let chainId;
+
+            try {
+                address = modal.getAddress() || accountAddress;
+                chainId = modal.getChainId();
+            } catch (error) {
+                console.error("Wallet Sync Error:", error);
+
+                memberMessage.textContent =
+                    "Unable to read the current wallet session.";
+
+                return;
+            }
+
+            if (!address || !isValidAddress(address)) {
+                showDisconnected();
+                return;
+            }
+
+            if (chainId === undefined || chainId === null) {
+                setMemberStatus("Checking Network", "warning");
+
+                memberMessage.textContent =
+                    "Checking wallet network...";
+
+                return;
+            }
+
+            const currentChainId = normalizeChainId(chainId);
+
+            if (currentChainId !== expectedChainId) {
+                showWrongNetwork(address);
+                return;
+            }
+
+            const addressChanged =
+                !activeAddress ||
+                activeAddress.toLowerCase() !== address.toLowerCase();
+
+            if (addressChanged) {
+                refreshRequestId++;
+                refreshQueued = false;
+
+                balanceElement.textContent = "Loading...";
+
+                membershipElement.textContent =
+                    "Wallet Connected";
+
+                membershipNote.textContent =
+                    "Checking JJS balance...";
+
+                showConnectedWallet(address);
+
+                memberMessage.textContent =
+                    "Wallet connected. Loading your JJS balance...";
+            }
+
+            startAutoRefresh();
+
+            if (addressChanged || forceRefresh) {
                 refreshMemberArea();
             }
-
         }
 
-    }
-
-}
-
-// =====================================
-// Auto Refresh
-// =====================================
-
-function startAutoRefresh() {
-
-    if (refreshInterval) return;
-
-    refreshInterval = setInterval(() => {
-
-        syncWallet();
-
-    }, AUTO_REFRESH_INTERVAL);
-
-}
-
-// =====================================
-// Sync Wallet
-// =====================================
-
-function syncWallet(accountAddress = null) {
-
-    let address;
-    let chainId;
-
-    try {
-
-        address = modal.getAddress() || accountAddress;
-        chainId = modal.getChainId();
-
-    } catch (error) {
-
-        console.error(
-            "Wallet Sync Error:",
-            error
-        );
-
-        return;
-
-    }
-
-    if (!address) {
-
-        showDisconnected();
-        return;
-
-    }
-
-    if (chainId === undefined || chainId === null) {
-
-        setMemberStatus("Checking Network", "warning");
-
-        memberMessage.textContent =
-            "Checking wallet network...";
-
-        return;
-
-    }
-
-    if (Number(chainId) !== POLYGON_CHAIN_ID) {
-
-        showWrongNetwork(address);
-        return;
-
-    }
-
-    const addressChanged =
-        !activeAddress ||
-        activeAddress.toLowerCase() !== address.toLowerCase();
-
-    if (addressChanged) {
-
-        refreshNumber++;
-
-        refreshQueued = false;
-
-        balanceElement.textContent = "Loading...";
-
-        membershipElement.textContent =
-            "Wallet Connected";
-
-        membershipNote.textContent =
-            "Checking JJS balance...";
-
-        showConnectedWallet(address);
-
-        memberMessage.textContent =
-            "Wallet connected. Loading JJS balance...";
-
-    }
-
-    startAutoRefresh();
-
-    refreshMemberArea();
-
-}
-
-// =====================================
-// Connect Wallet
-// =====================================
-
-connectBtn.addEventListener("click", async () => {
-
-    connectBtn.disabled = true;
-
-    try {
-
-        await modal.open({
-            view: "Connect"
-        });
-
-    } catch (error) {
-
-        console.error(
-            "Connect Error:",
-            error
-        );
-
-        memberMessage.textContent =
-            "Unable to open wallet selection.";
-
-    } finally {
-
-        connectBtn.disabled = false;
-
-    }
-
-});
-
-// =====================================
-// AppKit State Listener
-// =====================================
-
-modal.subscribeState(() => {
-
-    const address = modal.getAddress();
-
-    if (address) {
-
-        syncWallet(address);
-
-    }
-
-});
-
-// =====================================
-// Account Listener
-// =====================================
-
-modal.subscribeAccount(account => {
-
-    if (account?.address) {
-
-        syncWallet(account.address);
-
-    } else if (account?.isConnected === false) {
-
-        showDisconnected();
-
-    }
-
-});
-
-// =====================================
-// Network Listener
-// =====================================
-
-modal.subscribeNetwork(() => {
-
-    const address = modal.getAddress();
-
-    if (address) {
-
-        syncWallet(address);
-
-    }
-
-});
-
-// =====================================
-// Restore Wallet Session
-// =====================================
-
-async function restoreWalletSession() {
-
-    setMemberStatus("Checking...");
-
-    memberMessage.textContent =
-        "Restoring saved wallet session...";
-
-    for (let attempt = 0; attempt < 40; attempt++) {
-
-        try {
-
-            const address = modal.getAddress();
-
-            if (address) {
-
-                syncWallet(address);
-                return;
-
+        async function connectWallet() {
+            connectBtn.disabled = true;
+
+            try {
+                await modal.open({
+                    view: "Connect"
+                });
+
+            } catch (error) {
+                console.error("Connect Wallet Error:", error);
+
+                memberMessage.textContent =
+                    "Unable to open wallet selection. Please try again.";
+
+            } finally {
+                connectBtn.disabled = false;
+            }
+        }
+
+        function registerWalletListeners() {
+            modal.subscribeState(() => {
+                syncWallet();
+            });
+
+            modal.subscribeAccount(account => {
+                if (account?.address) {
+                    syncWallet(account.address);
+                } else if (account?.isConnected === false) {
+                    showDisconnected();
+                }
+            });
+
+            modal.subscribeNetwork(() => {
+                syncWallet();
+            });
+        }
+
+        async function restoreWalletSession() {
+            setMemberStatus("Checking...");
+
+            memberMessage.textContent =
+                "Restoring saved wallet session...";
+
+            for (let attempt = 0; attempt < 40; attempt++) {
+                try {
+                    const address = modal.getAddress();
+
+                    if (address) {
+                        syncWallet(address);
+                        return;
+                    }
+                } catch (error) {
+                    console.error(
+                        "Wallet Restore Error:",
+                        error
+                    );
+                }
+
+                await new Promise(resolve => {
+                    setTimeout(resolve, 250);
+                });
             }
 
-        } catch (error) {
-
-            console.error(
-                "Restore Error:",
-                error
-            );
-
+            if (!activeAddress) {
+                showDisconnected();
+            }
         }
 
-        await new Promise(resolve =>
-            setTimeout(resolve, 250)
-        );
+        async function initializeMemberArea() {
+            try {
+                await configReady;
 
-    }
+                appConfig = getConfig();
 
-    if (!activeAddress) {
+                if (
+                    !appConfig?.network ||
+                    !appConfig?.staking
+                ) {
+                    throw new Error(
+                        "Member Area configuration is incomplete."
+                    );
+                }
 
-        walletAddressElement.textContent =
-            "Not connected";
+                expectedChainId = normalizeChainId(
+                    appConfig.network.chainId
+                );
 
-        setMemberStatus("Disconnected");
+                const refreshInterval = Number(
+                    appConfig.staking.autoRefresh
+                );
 
-        memberMessage.textContent =
-            "No active wallet session detected. Connect your wallet.";
+                if (
+                    !Number.isSafeInteger(expectedChainId) ||
+                    expectedChainId <= 0
+                ) {
+                    throw new Error(
+                        "Invalid network chain ID configuration."
+                    );
+                }
 
-        connectBtn.style.display =
-            "inline-block";
+                if (
+                    !Number.isFinite(refreshInterval) ||
+                    refreshInterval <= 0
+                ) {
+                    throw new Error(
+                        "Invalid auto-refresh configuration."
+                    );
+                }
 
-        memberContent.hidden = true;
+                appConfig.staking.autoRefresh = refreshInterval;
 
-    }
+                networkName =
+                    appConfig.network.name ||
+                    "the configured network";
 
-}
+                connectBtn.disabled = false;
 
-// =====================================
-// Initialize
-// =====================================
+                registerWalletListeners();
 
-restoreWalletSession();
+                await restoreWalletSession();
 
-</script>
+            } catch (error) {
+                console.error(
+                    "Member Area Initialization Error:",
+                    error
+                );
+
+                setMemberStatus("Initialization Error", "error");
+
+                memberMessage.textContent =
+                    "The Member Area could not initialize. Please check the central configuration and reload the page.";
+
+                connectBtn.disabled = true;
+                connectBtn.textContent = "Temporarily Unavailable";
+            }
+        }
+
+        connectBtn.addEventListener("click", connectWallet);
+
+        initializeMemberArea();
+    </script>
 
 </body>
 </html>

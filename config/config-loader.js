@@ -14,7 +14,7 @@
  * 1. Load app-config.json and version.json.
  * 2. Validate configuration structure and compatibility.
  * 3. Validate blockchain addresses and network settings.
- * 4. Remove documentation-only properties.
+ * 4. Remove documentation-only properties before validation.
  * 5. Retry failed configuration requests.
  * 6. Cache the latest valid configuration.
  * 7. Recover from temporary network failures.
@@ -236,15 +236,11 @@ function validateVersion(config, version) {
     parseVersion(version.configVersion);
     parseVersion(version.minimumLoaderVersion);
 
-    if (
-        config.schemaVersion !== version.schemaVersion
-    ) {
+    if (config.schemaVersion !== version.schemaVersion) {
         throw new Error("Configuration schema version mismatch.");
     }
 
-    if (
-        config.configVersion !== version.configVersion
-    ) {
+    if (config.configVersion !== version.configVersion) {
         throw new Error("Configuration version mismatch between files.");
     }
 
@@ -518,7 +514,9 @@ function validateTokens(config) {
         tokens.USDT0.standard !== "ERC20" ||
         tokens.POL.standard !== "NATIVE"
     ) {
-        throw new Error("Token standards do not match the expected configuration.");
+        throw new Error(
+            "Token standards do not match the expected configuration."
+        );
     }
 
     if (
@@ -707,7 +705,9 @@ function validateDonations(config) {
             !config.tokens[symbol] ||
             uniqueTokens.has(symbol)
         ) {
-            throw new Error(`Unsupported or duplicate donation token: ${symbol}.`);
+            throw new Error(
+                `Unsupported or duplicate donation token: ${symbol}.`
+            );
         }
 
         uniqueTokens.add(symbol);
@@ -768,6 +768,11 @@ function validateSocial(config) {
 
 /**
  * Validate the complete configuration.
+ *
+ * Documentation-only properties are removed from temporary
+ * copies before any validation is performed.
+ *
+ * The original remote and cached objects remain unchanged.
  */
 function validateConfig(config, version) {
     if (
@@ -778,27 +783,30 @@ function validateConfig(config, version) {
         throw new Error("Invalid application configuration.");
     }
 
+    const cleanConfig = removeDocumentationProperties(config);
+    const cleanVersion = removeDocumentationProperties(version);
+
     if (
-        !Number.isSafeInteger(config.schemaVersion) ||
-        config.schemaVersion !== SUPPORTED_CONFIG_SCHEMA_VERSION
+        !Number.isSafeInteger(cleanConfig.schemaVersion) ||
+        cleanConfig.schemaVersion !== SUPPORTED_CONFIG_SCHEMA_VERSION
     ) {
         throw new Error(
-            `Unsupported configuration schema version: ${config.schemaVersion}.`
+            `Unsupported configuration schema version: ${cleanConfig.schemaVersion}.`
         );
     }
 
-    validateVersion(config, version);
-    validateApp(config);
-    validateNetwork(config);
-    validateRPC(config);
-    validateContracts(config);
-    validateTokens(config);
-    validateDependencies(config);
-    validateStaking(config);
-    validateLiquidity(config);
-    validateDonations(config);
-    validateAppKit(config);
-    validateSocial(config);
+    validateVersion(cleanConfig, cleanVersion);
+    validateApp(cleanConfig);
+    validateNetwork(cleanConfig);
+    validateRPC(cleanConfig);
+    validateContracts(cleanConfig);
+    validateTokens(cleanConfig);
+    validateDependencies(cleanConfig);
+    validateStaking(cleanConfig);
+    validateLiquidity(cleanConfig);
+    validateDonations(cleanConfig);
+    validateAppKit(cleanConfig);
+    validateSocial(cleanConfig);
 
     return true;
 }
@@ -1028,7 +1036,6 @@ export async function loadConfig(options = {}) {
                 error.message
             );
 
-            // Preserve an already active configuration when refresh fails.
             if (currentConfig && currentVersion) {
                 console.warn(
                     "[JosJis Config] Keeping the previously active configuration."

@@ -17,8 +17,8 @@
 
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer and Components -->
-    <script src="assets/js/header.js" defer></script>
+    <!-- Shared Components -->
+    <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
@@ -227,9 +227,9 @@
 <body>
 
     <!-- Shared Header -->
+    <div data-josjis-header></div>
 
     <!-- About Hero -->
-
     <section class="about-hero">
 
         <div class="about-hero-tag">
@@ -251,7 +251,6 @@
     <main class="about-main">
 
         <!-- Project Introduction -->
-
         <section class="about-section">
 
             <h2>What Is JosJis?</h2>
@@ -273,7 +272,6 @@
         </section>
 
         <!-- Project Vision -->
-
         <section class="about-section">
 
             <h2>Our Vision</h2>
@@ -287,7 +285,6 @@
         </section>
 
         <!-- Project Mission -->
-
         <section class="about-section">
 
             <h2>Our Mission</h2>
@@ -331,7 +328,6 @@
         </section>
 
         <!-- JJS Token Information -->
-
         <section class="about-section">
 
             <h2>The JJS Token</h2>
@@ -392,7 +388,7 @@
                         target="_blank"
                         rel="noopener noreferrer"
                     >
-                        View Token on Blockchain Explorer ↗
+                        View Token on Blockchain Explorer
                     </a>
 
                 </div>
@@ -402,7 +398,6 @@
         </section>
 
         <!-- Ecosystem Development -->
-
         <section class="about-section">
 
             <h2>Building the JosJis Ecosystem</h2>
@@ -423,7 +418,6 @@
         </section>
 
         <!-- Project Philosophy -->
-
         <section class="about-section">
 
             <h2>Our Philosophy</h2>
@@ -449,9 +443,9 @@
     </main>
 
     <!-- Shared Footer -->
+    <div data-josjis-footer></div>
 
     <!-- Central Configuration Integration -->
-
     <script type="module">
         import {
             CONTRACTS,
@@ -461,12 +455,12 @@
 
         function setText(selector, value) {
             document.querySelectorAll(selector).forEach((element) => {
-                element.textContent = String(value);
+                element.textContent = String(value ?? "");
             });
         }
 
         function initializeAboutPage() {
-            const token = CONTRACTS.JJS;
+            const token = CONTRACTS?.JJS;
 
             if (!token) {
                 throw new Error("JJS token is not registered.");
@@ -486,17 +480,40 @@
                 throw new Error("Invalid token metadata.");
             }
 
-            if (!NETWORK || !NETWORK.NAME) {
+            if (
+                !NETWORK ||
+                typeof NETWORK.NAME !== "string" ||
+                !NETWORK.NAME
+            ) {
                 throw new Error("Network configuration is unavailable.");
             }
 
-            const explorerUrl = getExplorerToken("JJS");
-            const parsedExplorerUrl = new URL(explorerUrl);
+            if (
+                typeof token.type !== "string" ||
+                !token.type
+            ) {
+                throw new Error("Token standard is unavailable.");
+            }
 
             if (
-                parsedExplorerUrl.protocol !== "https:" &&
-                parsedExplorerUrl.protocol !== "http:"
+                !Number.isInteger(Number(token.decimals)) ||
+                Number(token.decimals) < 0
             ) {
+                throw new Error("Invalid token decimals.");
+            }
+
+            const explorerUrl = getExplorerToken("JJS");
+
+            if (
+                typeof explorerUrl !== "string" ||
+                !explorerUrl.trim()
+            ) {
+                throw new Error("Token explorer URL is unavailable.");
+            }
+
+            const parsedExplorerUrl = new URL(explorerUrl);
+
+            if (parsedExplorerUrl.protocol !== "https:") {
                 throw new Error("Unsupported explorer URL protocol.");
             }
 
@@ -518,7 +535,7 @@
 
             contractElement.textContent = token.address;
 
-            explorerLink.href = explorerUrl;
+            explorerLink.href = parsedExplorerUrl.href;
 
             document.dispatchEvent(
                 new CustomEvent("josjis:about-ready", {
@@ -531,7 +548,10 @@
         }
 
         function showInitializationError(error) {
-            console.error("About page initialization failed:", error);
+            console.error(
+                "[JosJis About] Page initialization failed:",
+                error
+            );
 
             const contractElement =
                 document.getElementById("aboutContractAddress");
@@ -549,6 +569,7 @@
             if (explorerLink) {
                 explorerLink.removeAttribute("href");
                 explorerLink.classList.add("about-error");
+                explorerLink.setAttribute("aria-disabled", "true");
             }
 
             setText("[data-jjs-name]", "Unavailable");

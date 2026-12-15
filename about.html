@@ -1,35 +1,31 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>About JosJis ($JJS)</title>
-
-    <meta name="description" content="Discover JosJis, a community-driven blockchain project built around transparency, utility, innovation, and ecosystem development.">
-
     <meta name="theme-color" content="#0c0914">
 
-    <link rel="canonical" href="https://josjis-dev.github.io/josjis/about.html">
+    <title>About JosJis | Official Project</title>
 
-    <!-- Shared CSS -->
+    <meta
+        name="description"
+        content="Discover JosJis, a community-driven blockchain project focused on transparency, practical utility, innovation, and ecosystem development."
+    >
+
+    <link rel="canonical" href="https://josjis.dev/about.html">
+
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Header, Footer & Components -->
+    <!-- Shared Header, Footer and Components -->
     <script src="assets/js/header.js" defer></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
 
     <style>
-
-        /* =====================================
-           ABOUT HERO
-        ===================================== */
-
         .about-hero {
             text-align: center;
             padding: 90px 20px 70px;
-
             background: radial-gradient(
                 circle at top,
                 #352052 0%,
@@ -57,14 +53,18 @@
             color: var(--muted);
             max-width: 700px;
             margin: auto;
+            line-height: 1.8;
         }
 
-        /* =====================================
-           ABOUT SECTIONS
-        ===================================== */
+        .about-main {
+            width: min(1100px, calc(100% - 36px));
+            margin: 0 auto;
+            padding: 45px 0 20px;
+        }
 
         .about-section {
             margin-bottom: 55px;
+            scroll-margin-top: 90px;
         }
 
         .about-section h2 {
@@ -76,11 +76,8 @@
         .about-section p {
             color: var(--muted);
             margin-bottom: 14px;
+            line-height: 1.8;
         }
-
-        /* =====================================
-           ABOUT CARDS
-        ===================================== */
 
         .about-grid {
             display: grid;
@@ -88,17 +85,16 @@
                 auto-fit,
                 minmax(220px, 1fr)
             );
-
             gap: 18px;
             margin-top: 25px;
         }
 
         .about-card {
+            min-width: 0;
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 15px;
             padding: 25px;
-
             transition: var(--transition);
         }
 
@@ -117,17 +113,12 @@
             margin: 0;
         }
 
-        /* =====================================
-           TOKEN INFORMATION
-        ===================================== */
-
         .about-token-box {
             background: linear-gradient(
                 135deg,
                 #241637,
                 #171222
             );
-
             border: 1px solid var(--purple-dark);
             padding: 28px;
             border-radius: 16px;
@@ -138,9 +129,58 @@
             color: var(--purple-light);
         }
 
+        .about-token-details {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(150px, 1fr)
+            );
+            gap: 18px;
+            margin-top: 22px;
+        }
+
+        .about-token-detail {
+            min-width: 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .about-token-detail span {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .about-token-detail strong {
+            display: block;
+            overflow-wrap: anywhere;
+        }
+
         .about-contract {
             font-size: 13px;
+            margin-top: 20px;
+        }
+
+        .about-contract-address {
+            display: block;
+            margin-top: 8px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .about-explorer {
+            display: inline-block;
             margin-top: 12px;
+            color: var(--purple-light);
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .about-explorer:hover {
+            text-decoration: underline;
         }
 
         .about-disclaimer {
@@ -148,221 +188,382 @@
             color: var(--muted);
         }
 
-        /* =====================================
-           MOBILE
-        ===================================== */
+        .about-error {
+            color: #ff9b9b !important;
+        }
 
         @media (max-width: 600px) {
-
             .about-hero {
                 padding-top: 65px;
             }
 
+            .about-main {
+                width: calc(100% - 30px);
+                padding-top: 30px;
+            }
+
+            .about-grid {
+                grid-template-columns: 1fr;
+                gap: 13px;
+            }
+
+            .about-card {
+                padding: 21px;
+            }
+
+            .about-token-box {
+                padding: 21px;
+            }
         }
 
+        @media (prefers-reduced-motion: reduce) {
+            .about-card {
+                transition: none;
+            }
+        }
     </style>
 </head>
 
 <body>
 
-<!-- SHARED HEADER LOADED FROM header.js -->
+    <!-- Shared Header -->
 
-<!-- =====================================
-     ABOUT HERO
-===================================== -->
+    <!-- About Hero -->
 
-<div class="about-hero">
+    <section class="about-hero">
 
-    <div class="about-hero-tag">
-        ABOUT THE PROJECT
-    </div>
-
-    <h1>
-        Discover <span>JosJis</span>
-    </h1>
-
-    <p>
-        A community-driven blockchain project focused on
-        transparency, utility, innovation, and long-term
-        ecosystem development.
-    </p>
-
-</div>
-
-<main>
-
-    <!-- =====================================
-         PROJECT INTRODUCTION
-    ===================================== -->
-
-    <section class="about-section">
-
-        <h2>What Is JosJis?</h2>
-
-        <p>
-            JosJis is a blockchain project built around the
-            idea that digital assets can become more meaningful
-            through practical utilities, community participation,
-            and continuous development.
-        </p>
-
-        <p>
-            Starting with the JJS token on the Polygon network,
-            JosJis aims to explore new opportunities in blockchain
-            technology and create a growing ecosystem of digital
-            products and services.
-        </p>
-
-    </section>
-
-    <!-- =====================================
-         PROJECT VISION
-    ===================================== -->
-
-    <section class="about-section">
-
-        <h2>Our Vision</h2>
-
-        <p>
-            To develop an open and evolving blockchain ecosystem
-            where digital assets, technology, and community
-            participation can work together.
-        </p>
-
-    </section>
-
-    <!-- =====================================
-         PROJECT MISSION
-    ===================================== -->
-
-    <section class="about-section">
-
-        <h2>Our Mission</h2>
-
-        <div class="about-grid">
-
-            <div class="about-card">
-                <h3>Transparency</h3>
-                <p>
-                    Promote clear token information, verifiable
-                    smart contracts, and open project development.
-                </p>
-            </div>
-
-            <div class="about-card">
-                <h3>Utility</h3>
-                <p>
-                    Explore practical applications and services
-                    that can use JJS within the ecosystem.
-                </p>
-            </div>
-
-            <div class="about-card">
-                <h3>Innovation</h3>
-                <p>
-                    Learn, experiment, and develop new ideas
-                    using blockchain technology.
-                </p>
-            </div>
-
-            <div class="about-card">
-                <h3>Community</h3>
-                <p>
-                    Encourage participation, collaboration,
-                    and shared learning opportunities.
-                </p>
-            </div>
-
+        <div class="about-hero-tag">
+            ABOUT THE PROJECT
         </div>
 
+        <h1>
+            Discover <span>JosJis</span>
+        </h1>
+
+        <p>
+            A community-driven blockchain project focused on
+            transparency, utility, innovation, and long-term
+            ecosystem development.
+        </p>
+
     </section>
 
-    <!-- =====================================
-         JJS TOKEN INFORMATION
-    ===================================== -->
+    <main class="about-main">
 
-    <section class="about-section">
+        <!-- Project Introduction -->
 
-        <h2>The JJS Token</h2>
+        <section class="about-section">
 
-        <div class="about-token-box">
+            <h2>What Is JosJis?</h2>
 
             <p>
-                <strong>JosJis ($JJS)</strong> is the core digital
-                token of the JosJis project, deployed on the
-                Polygon blockchain.
+                JosJis is a blockchain project built around the
+                idea that digital assets can become more meaningful
+                through practical utilities, community participation,
+                and continuous development.
             </p>
 
             <p>
-                Its fixed supply is
-                <strong>10²⁵ JJS</strong>, with no additional
-                minting function in the official token contract.
+                Starting with the JJS token on the Polygon network,
+                JosJis aims to explore new opportunities in blockchain
+                technology and create a growing ecosystem of digital
+                products and services.
             </p>
 
-            <p class="about-contract">
-                Official Contract Address:<br>
+        </section>
 
-                <strong data-jjs-contract-address>
-                    Loading contract address...
-                </strong>
+        <!-- Project Vision -->
+
+        <section class="about-section">
+
+            <h2>Our Vision</h2>
+
+            <p>
+                To develop an open and evolving blockchain ecosystem
+                where digital assets, technology, and community
+                participation can work together.
             </p>
 
-        </div>
+        </section>
 
-    </section>
+        <!-- Project Mission -->
 
-    <!-- =====================================
-         ECOSYSTEM DEVELOPMENT
-    ===================================== -->
+        <section class="about-section">
 
-    <section class="about-section">
+            <h2>Our Mission</h2>
 
-        <h2>Building the JosJis Ecosystem</h2>
+            <div class="about-grid">
 
-        <p>
-            JosJis is intended to grow beyond a single token.
-            The project explores different blockchain-based
-            concepts, including digital utilities, community
-            services, and industry-focused applications.
-        </p>
+                <div class="about-card">
+                    <h3>Transparency</h3>
+                    <p>
+                        Promote clear token information, verifiable
+                        smart contracts, and open project development.
+                    </p>
+                </div>
 
-        <p>
-            Development will take place gradually, with an
-            emphasis on experimentation, transparency, and
-            sustainable technical foundations.
-        </p>
+                <div class="about-card">
+                    <h3>Utility</h3>
+                    <p>
+                        Explore practical applications and services
+                        that can use JJS within the ecosystem.
+                    </p>
+                </div>
 
-    </section>
+                <div class="about-card">
+                    <h3>Innovation</h3>
+                    <p>
+                        Learn, experiment, and develop new ideas
+                        using blockchain technology.
+                    </p>
+                </div>
 
-    <!-- =====================================
-         PROJECT PHILOSOPHY
-    ===================================== -->
+                <div class="about-card">
+                    <h3>Community</h3>
+                    <p>
+                        Encourage participation, collaboration,
+                        and shared learning opportunities.
+                    </p>
+                </div>
 
-    <section class="about-section">
+            </div>
 
-        <h2>Our Philosophy</h2>
+        </section>
 
-        <p>
-            One token. One community. Many possibilities.
-        </p>
+        <!-- JJS Token Information -->
 
-        <p>
-            JosJis is a learning-driven and evolving project.
-            We believe that meaningful progress comes from
-            building, testing, improving, and growing together.
-        </p>
+        <section class="about-section">
 
-        <p class="about-disclaimer">
-            JosJis does not promise profits or guaranteed
-            financial returns. Participation in blockchain
-            activities involves risks.
-        </p>
+            <h2>The JJS Token</h2>
 
-    </section>
+            <div class="about-token-box">
 
-</main>
+                <p>
+                    <strong data-jjs-name>JosJis</strong>
+                    (<strong data-jjs-symbol>JJS</strong>) is the
+                    core digital token of the JosJis project,
+                    deployed on the
+                    <strong data-jjs-network>Polygon</strong>
+                    blockchain.
+                </p>
 
-<!-- SHARED FOOTER LOADED FROM footer.js -->
+                <p>
+                    Its fixed initial supply is
+                    <strong>10²⁵ JJS</strong>, with no additional
+                    public minting function in the official
+                    token contract.
+                </p>
+
+                <div class="about-token-details">
+
+                    <div class="about-token-detail">
+                        <span>Token Standard</span>
+                        <strong data-jjs-standard>Loading...</strong>
+                    </div>
+
+                    <div class="about-token-detail">
+                        <span>Decimals</span>
+                        <strong data-jjs-decimals>Loading...</strong>
+                    </div>
+
+                    <div class="about-token-detail">
+                        <span>Supply Model</span>
+                        <strong>Fixed Supply</strong>
+                    </div>
+
+                </div>
+
+                <div class="about-contract">
+
+                    <strong>Official Contract Address</strong>
+
+                    <span
+                        class="about-contract-address"
+                        id="aboutContractAddress"
+                        aria-live="polite"
+                    >
+                        Loading contract address...
+                    </span>
+
+                    <a
+                        class="about-explorer"
+                        id="aboutExplorerLink"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        View Token on Blockchain Explorer ↗
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Ecosystem Development -->
+
+        <section class="about-section">
+
+            <h2>Building the JosJis Ecosystem</h2>
+
+            <p>
+                JosJis is intended to grow beyond a single token.
+                The project explores different blockchain-based
+                concepts, including digital utilities, community
+                services, and industry-focused applications.
+            </p>
+
+            <p>
+                Development will take place gradually, with an
+                emphasis on experimentation, transparency, and
+                sustainable technical foundations.
+            </p>
+
+        </section>
+
+        <!-- Project Philosophy -->
+
+        <section class="about-section">
+
+            <h2>Our Philosophy</h2>
+
+            <p>
+                One token. One community. Many possibilities.
+            </p>
+
+            <p>
+                JosJis is a learning-driven and evolving project.
+                We believe that meaningful progress comes from
+                building, testing, improving, and growing together.
+            </p>
+
+            <p class="about-disclaimer">
+                JosJis does not promise profits or guaranteed
+                financial returns. Participation in blockchain
+                activities involves risks.
+            </p>
+
+        </section>
+
+    </main>
+
+    <!-- Shared Footer -->
+
+    <!-- Central Configuration Integration -->
+
+    <script type="module">
+        import {
+            CONTRACTS,
+            NETWORK,
+            getExplorerToken
+        } from "./assets/js/core/contract-registry.js";
+
+        function setText(selector, value) {
+            document.querySelectorAll(selector).forEach((element) => {
+                element.textContent = String(value);
+            });
+        }
+
+        function initializeAboutPage() {
+            const token = CONTRACTS.JJS;
+
+            if (!token) {
+                throw new Error("JJS token is not registered.");
+            }
+
+            if (
+                typeof token.address !== "string" ||
+                !/^0x[a-fA-F0-9]{40}$/.test(token.address)
+            ) {
+                throw new Error("Invalid JJS contract address.");
+            }
+
+            if (
+                typeof token.name !== "string" ||
+                typeof token.symbol !== "string"
+            ) {
+                throw new Error("Invalid token metadata.");
+            }
+
+            if (!NETWORK || !NETWORK.NAME) {
+                throw new Error("Network configuration is unavailable.");
+            }
+
+            const explorerUrl = getExplorerToken("JJS");
+            const parsedExplorerUrl = new URL(explorerUrl);
+
+            if (
+                parsedExplorerUrl.protocol !== "https:" &&
+                parsedExplorerUrl.protocol !== "http:"
+            ) {
+                throw new Error("Unsupported explorer URL protocol.");
+            }
+
+            const contractElement =
+                document.getElementById("aboutContractAddress");
+
+            const explorerLink =
+                document.getElementById("aboutExplorerLink");
+
+            if (!contractElement || !explorerLink) {
+                throw new Error("About page token elements are missing.");
+            }
+
+            setText("[data-jjs-name]", token.name);
+            setText("[data-jjs-symbol]", token.symbol);
+            setText("[data-jjs-network]", NETWORK.NAME);
+            setText("[data-jjs-standard]", token.type);
+            setText("[data-jjs-decimals]", token.decimals);
+
+            contractElement.textContent = token.address;
+
+            explorerLink.href = explorerUrl;
+
+            document.dispatchEvent(
+                new CustomEvent("josjis:about-ready", {
+                    detail: {
+                        tokenAddress: token.address,
+                        chainId: NETWORK.CHAIN_ID
+                    }
+                })
+            );
+        }
+
+        function showInitializationError(error) {
+            console.error("About page initialization failed:", error);
+
+            const contractElement =
+                document.getElementById("aboutContractAddress");
+
+            const explorerLink =
+                document.getElementById("aboutExplorerLink");
+
+            if (contractElement) {
+                contractElement.textContent =
+                    "Contract information is currently unavailable.";
+
+                contractElement.classList.add("about-error");
+            }
+
+            if (explorerLink) {
+                explorerLink.removeAttribute("href");
+                explorerLink.classList.add("about-error");
+            }
+
+            setText("[data-jjs-name]", "Unavailable");
+            setText("[data-jjs-symbol]", "Unavailable");
+            setText("[data-jjs-network]", "Unavailable");
+            setText("[data-jjs-standard]", "Unavailable");
+            setText("[data-jjs-decimals]", "Unavailable");
+        }
+
+        try {
+            initializeAboutPage();
+        } catch (error) {
+            showInitializationError(error);
+        }
+    </script>
 
 </body>
 </html>

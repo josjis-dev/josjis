@@ -283,7 +283,10 @@ function validateApp(config) {
 
     if (
         !isNonEmptyString(app.name) ||
+        !isNonEmptyString(app.description) ||
         !isNonEmptyString(app.environment) ||
+        !isNonEmptyString(app.tagline) ||
+        !isNonEmptyString(app.defaultTokenSymbol) ||
         !isValidUrl(app.websiteUrl)
     ) {
         throw new Error("Invalid application information.");
@@ -340,6 +343,7 @@ function validateNetwork(config) {
 
     if (
         !explorer ||
+        !isNonEmptyString(explorer.name) ||
         !isValidUrl(explorer.baseUrl) ||
         !isValidUrl(explorer.addressUrl) ||
         !isValidUrl(explorer.tokenUrl) ||
@@ -350,6 +354,13 @@ function validateNetwork(config) {
 
     if (config.app.defaultChainId !== network.chainId) {
         throw new Error("Application and network chain IDs do not match.");
+    }
+
+    if (
+        config.app.defaultTokenSymbol !== "JJS" ||
+        network.nativeCurrency.symbol !== "POL"
+    ) {
+        throw new Error("Default token or native currency mismatch.");
     }
 }
 
@@ -362,6 +373,7 @@ function validateRPC(config) {
     if (
         !rpc ||
         typeof rpc !== "object" ||
+        Array.isArray(rpc) ||
         !Array.isArray(rpc.endpoints)
     ) {
         throw new Error("RPC endpoints configuration is missing.");
@@ -386,6 +398,7 @@ function validateRPC(config) {
         if (
             !endpoint ||
             typeof endpoint !== "object" ||
+            Array.isArray(endpoint) ||
             !isNonEmptyString(endpoint.name) ||
             !isValidUrl(endpoint.url) ||
             typeof endpoint.enabled !== "boolean"
@@ -461,7 +474,7 @@ function validateContracts(config) {
 }
 
 /**
- * Validate token metadata.
+ * Validate token metadata and contract consistency.
  */
 function validateTokens(config) {
     const tokens = config.tokens;
@@ -525,6 +538,13 @@ function validateTokens(config) {
     ) {
         throw new Error("JJS token address mismatch.");
     }
+
+    if (
+        tokens.POL.symbol !== config.network.nativeCurrency.symbol ||
+        tokens.POL.decimals !== config.network.nativeCurrency.decimals
+    ) {
+        throw new Error("Native token metadata mismatch.");
+    }
 }
 
 /**
@@ -541,16 +561,19 @@ function validateDependencies(config) {
         throw new Error("Dependency configuration is missing.");
     }
 
-    for (const key of [
-        "ethers",
-        "reownAppKit",
-        "reownEthersAdapter"
-    ]) {
+    const expectedDependencies = {
+        ethers: "ethers",
+        reownAppKit: "@reown/appkit",
+        reownEthersAdapter: "@reown/appkit-adapter-ethers"
+    };
+
+    for (const [key, packageName] of Object.entries(expectedDependencies)) {
         const dependency = dependencies[key];
 
         if (
             !dependency ||
             typeof dependency !== "object" ||
+            Array.isArray(dependency) ||
             !isNonEmptyString(dependency.version) ||
             !isValidUrl(dependency.source)
         ) {
@@ -558,6 +581,34 @@ function validateDependencies(config) {
         }
 
         parseVersion(dependency.version);
+
+        let sourceUrl;
+
+        try {
+            sourceUrl = new URL(dependency.source);
+        } catch {
+            throw new Error(`Invalid dependency source: ${key}.`);
+        }
+
+        const expectedPath = `/${packageName}@${dependency.version}`;
+
+        if (
+            sourceUrl.hostname !== "esm.sh" ||
+            !sourceUrl.pathname.startsWith(expectedPath)
+        ) {
+            throw new Error(
+                `Dependency source and version mismatch: ${key}.`
+            );
+        }
+    }
+
+    if (
+        dependencies.reownAppKit.version !==
+        dependencies.reownEthersAdapter.version
+    ) {
+        throw new Error(
+            "Reown AppKit and Ethers Adapter versions must match."
+        );
     }
 }
 
@@ -608,6 +659,7 @@ function validateStaking(config) {
 
     if (
         !staking.transaction ||
+        typeof staking.transaction !== "object" ||
         !isPositiveInteger(staking.transaction.confirmations) ||
         !isPositiveInteger(staking.transaction.timeout)
     ) {
@@ -647,6 +699,7 @@ function validateLiquidity(config) {
     if (
         !poolKey ||
         typeof poolKey !== "object" ||
+        Array.isArray(poolKey) ||
         !isValidAddress(poolKey.currency0) ||
         !isValidAddress(poolKey.currency1) ||
         !isValidAddress(poolKey.hooks, true) ||
@@ -690,6 +743,7 @@ function validateDonations(config) {
     if (
         !donations ||
         typeof donations !== "object" ||
+        Array.isArray(donations) ||
         !isValidAddress(donations.walletAddress) ||
         !Array.isArray(donations.supportedTokens) ||
         donations.supportedTokens.length === 0
@@ -715,31 +769,59 @@ function validateDonations(config) {
 }
 
 /**
- * Validate AppKit configuration.
+ * Validate required Reown AppKit configuration.
  */
 function validateAppKit(config) {
-    if (config.appKit === undefined) {
-        return;
-    }
-
     const appKit = config.appKit;
 
     if (
         !appKit ||
         typeof appKit !== "object" ||
-        !isNonEmptyString(appKit.projectId) ||
-        appKit.network !== config.network.rpcNetwork ||
-        !appKit.metadata ||
-        !isValidUrl(appKit.metadata.url)
+        Array.isArray(appKit)
     ) {
-        throw new Error("Invalid AppKit configuration.");
+        throw new Error("AppKit configuration is required.");
     }
 
     if (
-        !Array.isArray(appKit.metadata.icons) ||
-        !appKit.metadata.icons.every((url) => isValidUrl(url))
+        !isNonEmptyString(appKit.projectId) ||
+        appKit.network !== config.network.rpcNetwork
+    ) {
+        throw new Error("Invalid AppKit project or network configuration.");
+    }
+
+    if (
+        typeof appKit.enableReconnect !== "boolean" ||
+        typeof appKit.enableAnalytics !== "boolean"
+    ) {
+        throw new Error("Invalid AppKit feature configuration.");
+    }
+
+    const metadata = appKit.metadata;
+
+    if (
+        !metadata ||
+        typeof metadata !== "object" ||
+        Array.isArray(metadata) ||
+        !isNonEmptyString(metadata.name) ||
+        !isNonEmptyString(metadata.description) ||
+        !isValidUrl(metadata.url)
+    ) {
+        throw new Error("Invalid AppKit metadata.");
+    }
+
+    if (
+        !Array.isArray(metadata.icons) ||
+        metadata.icons.length === 0 ||
+        !metadata.icons.every((url) => isValidUrl(url))
     ) {
         throw new Error("Invalid AppKit metadata icons.");
+    }
+
+    if (
+        metadata.url.replace(/\/+$/, "") !==
+        config.app.websiteUrl.replace(/\/+$/, "")
+    ) {
+        throw new Error("AppKit metadata URL does not match website URL.");
     }
 }
 

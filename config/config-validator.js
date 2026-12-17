@@ -427,6 +427,7 @@ function validateApp(config) {
         !isNonEmptyString(app.environment) ||
         !isNonEmptyString(app.tagline) ||
         !isNonEmptyString(app.defaultTokenSymbol) ||
+        app.defaultTokenSymbol !== "JJS" ||
         !isValidUrl(app.websiteUrl)
     ) {
         throw new Error("Invalid application configuration.");
@@ -466,7 +467,7 @@ function validateNetwork(config) {
     if (
         !isPlainObject(nativeCurrency) ||
         !isNonEmptyString(nativeCurrency.name) ||
-        !isNonEmptyString(nativeCurrency.symbol) ||
+        nativeCurrency.symbol !== "POL" ||
         !Number.isInteger(nativeCurrency.decimals) ||
         nativeCurrency.decimals < 0 ||
         nativeCurrency.decimals > 255

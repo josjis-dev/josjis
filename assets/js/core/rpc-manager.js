@@ -1,32 +1,8 @@
 
 /**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: RPC MANAGER
- * FILE: assets/js/core/rpc-manager.js
- * NETWORK: Polygon Mainnet
- * LIBRARY: Ethers.js
- * ============================================================
- *
- * PURPOSE:
- * Manages public read-only RPC connections for the JosJis ecosystem.
- *
- * RESPONSIBILITIES:
- * - Load Ethers.js from the central dependency configuration.
- * - Initialize shared RPC providers.
- * - Verify RPC endpoint availability and network identity.
- * - Manage endpoint priority and automatic failover.
- * - Apply transport and operation timeouts.
- * - Retry temporary RPC failures.
- * - Protect active provider selection from concurrent updates.
- *
- * IMPORTANT:
- * This module does not connect wallets or sign transactions.
+ * Manages public read-only RPC connections.
+ * Wallet connections and transaction signing are handled separately.
  */
-
-// ============================================================
-// 1. CENTRAL CONFIGURATION
-// ============================================================
 
 import {
     configReady,
@@ -41,9 +17,8 @@ if (!APP_CONFIG) {
     throw new Error("Central configuration is unavailable.");
 }
 
-
 // ============================================================
-// 2. EXTERNAL DEPENDENCIES
+// DEPENDENCIES
 // ============================================================
 
 const ETHERS_SOURCE = APP_CONFIG.dependencies?.ethers?.source;
@@ -52,9 +27,7 @@ if (
     typeof ETHERS_SOURCE !== "string" ||
     !ETHERS_SOURCE.startsWith("https://")
 ) {
-    throw new Error(
-        "Invalid Ethers.js dependency source in app-config.json."
-    );
+    throw new Error("Invalid Ethers.js dependency source.");
 }
 
 const {
@@ -62,9 +35,8 @@ const {
     JsonRpcProvider
 } = await import(ETHERS_SOURCE);
 
-
 // ============================================================
-// 3. RPC CONFIGURATION
+// CONFIGURATION
 // ============================================================
 
 const NETWORK_CONFIG = APP_CONFIG.network;
@@ -75,9 +47,7 @@ if (
     !RPC_CONFIG_DATA ||
     !Array.isArray(RPC_CONFIG_DATA.endpoints)
 ) {
-    throw new Error(
-        "Invalid network or RPC configuration in app-config.json."
-    );
+    throw new Error("Invalid network or RPC configuration.");
 }
 
 const CHAIN_ID = Number(NETWORK_CONFIG.chainId);
@@ -107,19 +77,15 @@ const COOLDOWN_PERIOD = Number(
 );
 
 function isPositiveInteger(value) {
-    return Number.isInteger(value) && value > 0;
+    return Number.isSafeInteger(value) && value > 0;
 }
 
 if (!isPositiveInteger(CHAIN_ID)) {
-    throw new Error(
-        "Invalid blockchain chain ID in app-config.json."
-    );
+    throw new Error("Invalid blockchain chain ID.");
 }
 
 if (!isPositiveInteger(RPC_TIMEOUT)) {
-    throw new Error(
-        "Invalid RPC timeout in app-config.json."
-    );
+    throw new Error("Invalid RPC timeout.");
 }
 
 if (
@@ -127,63 +93,100 @@ if (
     RETRY_ATTEMPTS < 0 ||
     RETRY_ATTEMPTS > 5
 ) {
-    throw new Error(
-        "Invalid RPC retry attempts configuration."
-    );
+    throw new Error("Invalid RPC retry attempts.");
 }
 
 if (
     !Number.isFinite(RETRY_DELAY) ||
     RETRY_DELAY < 0
 ) {
-    throw new Error(
-        "Invalid RPC retry delay configuration."
-    );
+    throw new Error("Invalid RPC retry delay.");
 }
 
 if (!isPositiveInteger(HEALTH_CHECK_INTERVAL)) {
-    throw new Error(
-        "Invalid RPC health check interval."
-    );
+    throw new Error("Invalid RPC health check interval.");
 }
 
 if (!isPositiveInteger(FAILURE_THRESHOLD)) {
-    throw new Error(
-        "Invalid RPC failure threshold."
-    );
+    throw new Error("Invalid RPC failure threshold.");
 }
 
 if (!isPositiveInteger(COOLDOWN_PERIOD)) {
-    throw new Error(
-        "Invalid RPC cooldown period."
-    );
+    throw new Error("Invalid RPC cooldown period.");
 }
 
+// ============================================================
+// ENDPOINT VALIDATION
+// ============================================================
 
-// ============================================================
-// 4. RPC ENDPOINT CONFIGURATION
-// ============================================================
+function validateEndpointUrl(value, name) {
+    if (
+        typeof value !== "string" ||
+        !value.trim()
+    ) {
+        throw new Error(
+            `Invalid URL for RPC endpoint: ${name}`
+        );
+    }
+
+    let parsed;
+
+    try {
+        parsed = new URL(value);
+    } catch {
+        throw new Error(
+            `Malformed URL for RPC endpoint: ${name}`
+        );
+    }
+
+    if (
+        parsed.protocol !== "https:" ||
+        !parsed.hostname ||
+        parsed.username ||
+        parsed.password
+    ) {
+        throw new Error(
+            `RPC endpoint must use a valid HTTPS URL: ${name}`
+        );
+    }
+
+    return parsed.href;
+}
+
+const enabledEndpoints = RPC_CONFIG_DATA.endpoints.filter(
+    endpoint => endpoint?.enabled === true
+);
+
+if (enabledEndpoints.length === 0) {
+    throw new Error("No enabled RPC endpoints are configured.");
+}
+
+const seenUrls = new Set();
 
 const RPC_ENDPOINTS = Object.freeze(
-
-    RPC_CONFIG_DATA.endpoints
-
-        .filter(endpoint =>
-            endpoint.enabled === true
-        )
-
+    enabledEndpoints
         .map((endpoint, index) => {
-
             if (
                 typeof endpoint.name !== "string" ||
-                !endpoint.name.trim() ||
-                typeof endpoint.url !== "string" ||
-                !endpoint.url.startsWith("https://")
+                !endpoint.name.trim()
             ) {
+                throw new Error("RPC endpoint name is invalid.");
+            }
+
+            const url = validateEndpointUrl(
+                endpoint.url,
+                endpoint.name
+            );
+
+            const normalizedUrl = url.replace(/\/+$/, "");
+
+            if (seenUrls.has(normalizedUrl)) {
                 throw new Error(
-                    "Invalid RPC endpoint configuration."
+                    `Duplicate RPC endpoint URL: ${endpoint.name}`
                 );
             }
+
+            seenUrls.add(normalizedUrl);
 
             const priority = Number(
                 endpoint.priority ?? index + 1
@@ -196,34 +199,23 @@ const RPC_ENDPOINTS = Object.freeze(
             }
 
             return Object.freeze({
-                name: endpoint.name,
-                url: endpoint.url,
+                name: endpoint.name.trim(),
+                url,
                 priority,
                 originalIndex: index
             });
-
         })
-
         .sort((a, b) =>
             a.priority - b.priority ||
             a.originalIndex - b.originalIndex
         )
-
 );
 
-if (RPC_ENDPOINTS.length === 0) {
-    throw new Error(
-        "No enabled RPC endpoints are configured."
-    );
-}
-
-
 // ============================================================
-// 5. INITIALIZE RPC PROVIDERS
+// PROVIDER INITIALIZATION
 // ============================================================
 
 const providers = RPC_ENDPOINTS.map(endpoint => {
-
     const request = new FetchRequest(endpoint.url);
 
     request.timeout = RPC_TIMEOUT;
@@ -242,20 +234,15 @@ const providers = RPC_ENDPOINTS.map(endpoint => {
         priority: endpoint.priority,
         provider
     };
-
 });
 
-
 // ============================================================
-// 6. RPC MANAGER STATE
+// MANAGER STATE
 // ============================================================
 
 let activeProviderIndex = 0;
-
 let checkingPromise = null;
-
 let nextRequestId = 0;
-
 let latestProviderUpdateRequestId = 0;
 
 const healthStates = providers.map(() => ({
@@ -265,22 +252,15 @@ const healthStates = providers.map(() => ({
     cooldownUntil: 0
 }));
 
-
 // ============================================================
-// 7. OPERATION TIMEOUT HANDLER
+// TIMEOUT HANDLER
 // ============================================================
 
-function withTimeout(
-    promise,
-    timeout = RPC_TIMEOUT
-) {
-
+function withTimeout(promise, timeout = RPC_TIMEOUT) {
     let timer;
 
     const timeoutPromise = new Promise((_, reject) => {
-
         timer = setTimeout(() => {
-
             const error = new Error(
                 `RPC operation timed out after ${timeout} ms.`
             );
@@ -288,9 +268,7 @@ function withTimeout(
             error.code = "TIMEOUT";
 
             reject(error);
-
         }, timeout);
-
     });
 
     return Promise.race([
@@ -299,16 +277,13 @@ function withTimeout(
     ]).finally(() => {
         clearTimeout(timer);
     });
-
 }
 
-
 // ============================================================
-// 8. RETRY DELAY
+// RETRY DELAY
 // ============================================================
 
 function wait(milliseconds) {
-
     if (milliseconds <= 0) {
         return Promise.resolve();
     }
@@ -316,16 +291,13 @@ function wait(milliseconds) {
     return new Promise(resolve => {
         setTimeout(resolve, milliseconds);
     });
-
 }
 
-
 // ============================================================
-// 9. ERROR CLASSIFICATION
+// ERROR INSPECTION
 // ============================================================
 
 function getErrorDetails(error) {
-
     const details = [];
     const queue = [error];
     const visited = new Set();
@@ -334,7 +306,6 @@ function getErrorDetails(error) {
         queue.length > 0 &&
         details.length < 12
     ) {
-
         const current = queue.shift();
 
         if (
@@ -363,16 +334,12 @@ function getErrorDetails(error) {
         if (current.response) {
             queue.push(current.response);
         }
-
     }
 
     return details;
-
 }
 
-
 function isRetryableRpcError(error) {
-
     if (!error) {
         return false;
     }
@@ -380,7 +347,6 @@ function isRetryableRpcError(error) {
     const details = getErrorDetails(error);
 
     const nonRetryableCodes = new Set([
-
         "CALL_EXCEPTION",
         "INVALID_ARGUMENT",
         "MISSING_ARGUMENT",
@@ -393,7 +359,6 @@ function isRetryableRpcError(error) {
         "NONCE_EXPIRED",
         "REPLACEMENT_UNDERPRICED",
         "UNSUPPORTED_OPERATION"
-
     ]);
 
     if (
@@ -405,7 +370,6 @@ function isRetryableRpcError(error) {
     }
 
     const retryableCodes = new Set([
-
         "NETWORK_ERROR",
         "SERVER_ERROR",
         "TIMEOUT",
@@ -416,7 +380,6 @@ function isRetryableRpcError(error) {
         "ETIMEDOUT",
         "UND_ERR_CONNECT_TIMEOUT",
         "UND_ERR_SOCKET"
-
     ]);
 
     if (
@@ -427,7 +390,7 @@ function isRetryableRpcError(error) {
         return true;
     }
 
-    const retryableHttpStatuses = new Set([
+    const retryableStatuses = new Set([
         408,
         425,
         429,
@@ -438,16 +401,18 @@ function isRetryableRpcError(error) {
     ]);
 
     if (
-        details.some(item =>
-            retryableHttpStatuses.has(
-                Number(item.status ?? item.statusCode)
-            )
-        )
+        details.some(item => {
+            const status = Number(
+                item.status ?? item.statusCode
+            );
+
+            return retryableStatuses.has(status);
+        })
     ) {
         return true;
     }
 
-    const combinedMessage = details
+    const message = details
         .map(item => [
             item.shortMessage,
             item.message,
@@ -461,7 +426,6 @@ function isRetryableRpcError(error) {
         .toLowerCase();
 
     const retryableMessages = [
-
         "timeout",
         "timed out",
         "failed to fetch",
@@ -489,39 +453,33 @@ function isRetryableRpcError(error) {
         "http 503",
         "http 504",
         "status code 408",
+        "status code 425",
         "status code 429",
         "status code 500",
         "status code 502",
         "status code 503",
         "status code 504"
-
     ];
 
     return retryableMessages.some(pattern =>
-        combinedMessage.includes(pattern)
+        message.includes(pattern)
     );
-
 }
 
-
 // ============================================================
-// 10. PROVIDER HEALTH STATE
+// PROVIDER HEALTH STATE
 // ============================================================
 
 function markProviderHealthy(index) {
-
     const state = healthStates[index];
 
     state.healthy = true;
     state.checkedAt = Date.now();
     state.failures = 0;
     state.cooldownUntil = 0;
-
 }
 
-
 function markProviderFailed(index) {
-
     const state = healthStates[index];
 
     state.healthy = false;
@@ -529,32 +487,20 @@ function markProviderFailed(index) {
     state.failures += 1;
 
     if (state.failures >= FAILURE_THRESHOLD) {
-
         state.cooldownUntil =
             Date.now() + COOLDOWN_PERIOD;
-
     }
-
 }
 
-
 // ============================================================
-// 11. GET ACTIVE RPC PROVIDER
+// ACTIVE PROVIDER
 // ============================================================
 
 export function getProvider() {
-
     return providers[activeProviderIndex].provider;
-
 }
 
-
-// ============================================================
-// 12. GET ACTIVE RPC INFORMATION
-// ============================================================
-
 export function getActiveRPC() {
-
     const endpoint = providers[activeProviderIndex];
 
     return {
@@ -563,18 +509,10 @@ export function getActiveRPC() {
         priority: endpoint.priority,
         index: activeProviderIndex
     };
-
 }
 
-
-// ============================================================
-// 13. GET ALL RPC ENDPOINTS
-// ============================================================
-
 export function getRPCList() {
-
     return providers.map((endpoint, index) => {
-
         const health = healthStates[index];
 
         return {
@@ -586,29 +524,16 @@ export function getRPCList() {
             failures: health.failures,
             cooldownUntil: health.cooldownUntil
         };
-
     });
-
 }
 
-
-// ============================================================
-// 14. SET ACTIVE RPC PROVIDER
-// ============================================================
-
-function setActiveProvider(
-    index,
-    requestId = null
-) {
-
+function setActiveProvider(index, requestId = null) {
     if (
         !Number.isInteger(index) ||
         index < 0 ||
         index >= providers.length
     ) {
-        throw new Error(
-            "Invalid RPC provider index."
-        );
+        throw new Error("Invalid RPC provider index.");
     }
 
     if (
@@ -627,27 +552,19 @@ function setActiveProvider(
     activeProviderIndex = index;
 
     if (changed) {
-
         console.info(
-            `[JosJis RPC] Active: ${providers[index].name}`
+            `[josjis RPC] Active: ${providers[index].name}`
         );
-
     }
 
     return true;
-
 }
 
-
 // ============================================================
-// 15. CHECK SINGLE RPC PROVIDER
+// CHECK SINGLE PROVIDER
 // ============================================================
 
-async function checkProvider(
-    index,
-    force = false
-) {
-
+async function checkProvider(index, force = false) {
     const endpoint = providers[index];
 
     if (!endpoint) {
@@ -673,26 +590,30 @@ async function checkProvider(
     }
 
     try {
-
         const remoteChainId = await withTimeout(
-
-            endpoint.provider.send(
-                "eth_chainId",
-                []
-            )
-
+            endpoint.provider.send("eth_chainId", [])
         );
+
+        if (
+            typeof remoteChainId !== "string" ||
+            !/^0x[0-9a-f]+$/i.test(remoteChainId)
+        ) {
+            throw new Error(
+                `Invalid chain ID response from ${endpoint.name}.`
+            );
+        }
 
         const actualChainId = Number(
             BigInt(remoteChainId)
         );
 
-        if (actualChainId !== CHAIN_ID) {
-
+        if (
+            !Number.isSafeInteger(actualChainId) ||
+            actualChainId !== CHAIN_ID
+        ) {
             throw new Error(
                 `Incorrect network. Expected ${CHAIN_ID}, received ${actualChainId}.`
             );
-
         }
 
         await withTimeout(
@@ -702,29 +623,23 @@ async function checkProvider(
         markProviderHealthy(index);
 
         return true;
-
     } catch (error) {
-
         markProviderFailed(index);
 
         console.warn(
-            `[JosJis RPC] ${endpoint.name} health check failed:`,
-            error.message
+            `[josjis RPC] ${endpoint.name} health check failed:`,
+            error?.message || String(error)
         );
 
         return false;
-
     }
-
 }
 
-
 // ============================================================
-// 16. CHECK ALL RPC ENDPOINTS
+// CHECK ALL PROVIDERS
 // ============================================================
 
 export async function checkRPC() {
-
     if (checkingPromise) {
         return checkingPromise;
     }
@@ -732,14 +647,12 @@ export async function checkRPC() {
     const requestId = ++nextRequestId;
     const startingIndex = activeProviderIndex;
 
-    checkingPromise = (async () => {
-
+    const task = (async () => {
         for (
             let i = 0;
             i < providers.length;
             i++
         ) {
-
             const index =
                 (startingIndex + i) % providers.length;
 
@@ -749,45 +662,34 @@ export async function checkRPC() {
             );
 
             if (available) {
-
-                setActiveProvider(
-                    index,
-                    requestId
-                );
-
+                setActiveProvider(index, requestId);
                 return true;
-
             }
-
         }
 
         console.error(
-            "[JosJis RPC] All RPC endpoints unavailable."
+            "[josjis RPC] All RPC endpoints unavailable."
         );
 
         return false;
-
     })();
 
+    checkingPromise = task;
+
     try {
-
-        return await checkingPromise;
-
+        return await task;
     } finally {
-
-        checkingPromise = null;
-
+        if (checkingPromise === task) {
+            checkingPromise = null;
+        }
     }
-
 }
 
-
 // ============================================================
-// 17. GET HEALTHY RPC PROVIDER
+// GET HEALTHY PROVIDER
 // ============================================================
 
 export async function getHealthyProvider() {
-
     const currentIndex = activeProviderIndex;
 
     const available = await checkProvider(
@@ -799,36 +701,29 @@ export async function getHealthyProvider() {
     }
 
     console.warn(
-        "[JosJis RPC] Active RPC unavailable. Trying backup endpoints..."
+        "[josjis RPC] Active RPC unavailable. Trying backup endpoints..."
     );
 
     const connected = await checkRPC();
 
     if (!connected) {
-
         throw new Error(
             "All Polygon RPC endpoints are unavailable."
         );
-
     }
 
     return getProvider();
-
 }
 
-
 // ============================================================
-// 18. RPC REQUEST WITH AUTOMATIC FAILOVER
+// RPC REQUEST WITH AUTOMATIC FAILOVER
 // ============================================================
 
 export async function rpcRequest(callback) {
-
     if (typeof callback !== "function") {
-
         throw new TypeError(
             "RPC request callback must be a function."
         );
-
     }
 
     const requestId = ++nextRequestId;
@@ -841,12 +736,10 @@ export async function rpcRequest(callback) {
         i < providers.length;
         i++
     ) {
-
         const index =
             (startingIndex + i) % providers.length;
 
         const endpoint = providers[index];
-
         const totalAttempts = RETRY_ATTEMPTS + 1;
 
         for (
@@ -854,33 +747,24 @@ export async function rpcRequest(callback) {
             attempt < totalAttempts;
             attempt++
         ) {
-
             try {
-
                 const result = await withTimeout(
-
                     Promise.resolve().then(() =>
                         callback(endpoint.provider)
                     )
-
                 );
 
                 markProviderHealthy(index);
 
-                setActiveProvider(
-                    index,
-                    requestId
-                );
+                setActiveProvider(index, requestId);
 
                 return result;
-
             } catch (error) {
-
                 lastError = error;
 
                 console.warn(
-                    `[JosJis RPC] ${endpoint.name} request failed:`,
-                    error.message
+                    `[josjis RPC] ${endpoint.name} request failed:`,
+                    error?.message || String(error)
                 );
 
                 if (!isRetryableRpcError(error)) {
@@ -890,68 +774,51 @@ export async function rpcRequest(callback) {
                 markProviderFailed(index);
 
                 if (attempt < totalAttempts - 1) {
-
                     await wait(
                         RETRY_DELAY * (attempt + 1)
                     );
-
                 }
-
             }
-
         }
 
         console.warn(
-            `[JosJis RPC] Moving to the next endpoint.`
+            "[josjis RPC] Moving to the next endpoint."
         );
-
     }
 
     throw lastError || new Error(
         "All Polygon RPC endpoints failed."
     );
-
 }
 
-
 // ============================================================
-// 19. INITIALIZE RPC MANAGER
+// INITIALIZE RPC MANAGER
 // ============================================================
 
 export async function initializeRPC() {
-
-    console.info(
-        "[JosJis RPC] Initializing..."
-    );
+    console.info("[josjis RPC] Initializing...");
 
     const connected = await checkRPC();
 
     if (connected) {
-
         console.info(
-            "[JosJis RPC] Connection established:",
+            "[josjis RPC] Connection established:",
             getActiveRPC().name
         );
-
     } else {
-
         console.error(
-            "[JosJis RPC] Initialization failed."
+            "[josjis RPC] Initialization failed."
         );
-
     }
 
     return connected;
-
 }
 
-
 // ============================================================
-// 20. GET RPC HEALTH INFORMATION
+// RPC HEALTH INFORMATION
 // ============================================================
 
 export function getRPCHealth() {
-
     return getRPCList().map(endpoint => ({
         name: endpoint.name,
         priority: endpoint.priority,
@@ -960,33 +827,21 @@ export function getRPCHealth() {
         failures: endpoint.failures,
         cooldownUntil: endpoint.cooldownUntil
     }));
-
 }
 
-
 // ============================================================
-// 21. EXPORT RPC CONFIGURATION
+// RPC CONFIGURATION EXPORT
 // ============================================================
 
 export const RPC_CONFIG = Object.freeze({
-
     chainId: CHAIN_ID,
-
     timeout: RPC_TIMEOUT,
-
     retryAttempts: RETRY_ATTEMPTS,
-
     retryDelay: RETRY_DELAY,
-
     healthCheckInterval: HEALTH_CHECK_INTERVAL,
-
     failureThreshold: FAILURE_THRESHOLD,
-
     cooldownPeriod: COOLDOWN_PERIOD,
-
     totalEndpoints: providers.length,
-
     ethersVersion:
         APP_CONFIG.dependencies?.ethers?.version ?? "unknown"
-
 });

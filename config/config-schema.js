@@ -37,6 +37,7 @@ export const CONFIG_SCHEMA = Object.freeze({
         "network",
         "rpc",
         "dependencies",
+        "appKit",
         "contracts",
         "tokens"
     ],

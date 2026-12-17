@@ -13,7 +13,7 @@
  * RESPONSIBILITIES:
  * - Validate configuration against the JSON schema.
  * - Validate configuration version compatibility.
- * - Validate application and network settings.
+ * - Validate application and Polygon network settings.
  * - Validate RPC endpoints and dependencies.
  * - Validate contract addresses and token metadata.
  * - Validate staking and liquidity settings.
@@ -44,6 +44,39 @@ import {
  * Default loader version.
  */
 const DEFAULT_LOADER_VERSION = "1.1.0";
+
+/**
+ * Expected Polygon Mainnet configuration.
+ */
+const EXPECTED_NETWORK = Object.freeze({
+    name: "Polygon Mainnet",
+    chainId: 137,
+    chainHex: "0x89",
+    rpcNetwork: "polygon",
+    nativeCurrency: {
+        name: "POL",
+        symbol: "POL",
+        decimals: 18
+    }
+});
+
+/**
+ * Expected external dependencies.
+ */
+const EXPECTED_DEPENDENCIES = Object.freeze({
+    ethers: {
+        name: "Ethers.js",
+        package: "ethers"
+    },
+    reownAppKit: {
+        name: "Reown AppKit",
+        package: "@reown/appkit"
+    },
+    reownEthersAdapter: {
+        name: "Reown Ethers Adapter",
+        package: "@reown/appkit-adapter-ethers"
+    }
+});
 
 /**
  * Create a schema validation error.
@@ -105,7 +138,8 @@ function matchesType(value, type) {
             return Number.isSafeInteger(value);
 
         case "number":
-            return typeof value === "number" && Number.isFinite(value);
+            return typeof value === "number" &&
+                Number.isFinite(value);
 
         case "boolean":
             return typeof value === "boolean";
@@ -192,7 +226,10 @@ function validateSchemaValue(
         }
 
         if (!matched) {
-            schemaError(path, "Value does not match any allowed schema.");
+            schemaError(
+                path,
+                "Value does not match any allowed schema."
+            );
         }
 
         return;
@@ -215,11 +252,17 @@ function validateSchemaValue(
         Object.prototype.hasOwnProperty.call(schema, "const") &&
         value !== schema.const
     ) {
-        schemaError(path, "Value does not match the required constant.");
+        schemaError(
+            path,
+            "Value does not match the required constant."
+        );
     }
 
     if (schema.enum && !schema.enum.includes(value)) {
-        schemaError(path, "Value is not included in the allowed values.");
+        schemaError(
+            path,
+            "Value is not included in the allowed values."
+        );
     }
 
     if (typeof value === "string") {
@@ -227,28 +270,40 @@ function validateSchemaValue(
             schema.minLength !== undefined &&
             value.length < schema.minLength
         ) {
-            schemaError(path, "String is shorter than the minimum length.");
+            schemaError(
+                path,
+                "String is shorter than the minimum length."
+            );
         }
 
         if (
             schema.maxLength !== undefined &&
             value.length > schema.maxLength
         ) {
-            schemaError(path, "String exceeds the maximum length.");
+            schemaError(
+                path,
+                "String exceeds the maximum length."
+            );
         }
 
         if (
             schema.pattern &&
             !new RegExp(schema.pattern).test(value)
         ) {
-            schemaError(path, "String does not match the required pattern.");
+            schemaError(
+                path,
+                "String does not match the required pattern."
+            );
         }
 
         if (
             schema.format &&
             !matchesFormat(value, schema.format)
         ) {
-            schemaError(path, `Invalid ${schema.format} value.`);
+            schemaError(
+                path,
+                `Invalid ${schema.format} value.`
+            );
         }
     }
 
@@ -257,14 +312,20 @@ function validateSchemaValue(
             schema.minimum !== undefined &&
             value < schema.minimum
         ) {
-            schemaError(path, "Number is below the minimum value.");
+            schemaError(
+                path,
+                "Number is below the minimum value."
+            );
         }
 
         if (
             schema.maximum !== undefined &&
             value > schema.maximum
         ) {
-            schemaError(path, "Number exceeds the maximum value.");
+            schemaError(
+                path,
+                "Number exceeds the maximum value."
+            );
         }
     }
 
@@ -273,14 +334,20 @@ function validateSchemaValue(
             schema.minItems !== undefined &&
             value.length < schema.minItems
         ) {
-            schemaError(path, "Array contains too few items.");
+            schemaError(
+                path,
+                "Array contains too few items."
+            );
         }
 
         if (
             schema.maxItems !== undefined &&
             value.length > schema.maxItems
         ) {
-            schemaError(path, "Array contains too many items.");
+            schemaError(
+                path,
+                "Array contains too many items."
+            );
         }
 
         if (schema.uniqueItems) {
@@ -289,7 +356,10 @@ function validateSchemaValue(
             );
 
             if (new Set(serialized).size !== serialized.length) {
-                schemaError(path, "Array contains duplicate items.");
+                schemaError(
+                    path,
+                    "Array contains duplicate items."
+                );
             }
         }
 
@@ -362,21 +432,27 @@ function validateVersion(
     loaderVersion
 ) {
     if (!isPlainObject(version)) {
-        throw new Error("Invalid configuration version metadata.");
+        throw new Error(
+            "Invalid configuration version metadata."
+        );
     }
 
     if (
         !Number.isSafeInteger(version.schemaVersion) ||
         version.schemaVersion !== CONFIG_SCHEMA_VERSION
     ) {
-        throw new Error("Unsupported configuration schema version.");
+        throw new Error(
+            "Unsupported configuration schema version."
+        );
     }
 
     if (
         !isNonEmptyString(version.configVersion) ||
         !isNonEmptyString(version.minimumLoaderVersion)
     ) {
-        throw new Error("Configuration version metadata is incomplete.");
+        throw new Error(
+            "Configuration version metadata is incomplete."
+        );
     }
 
     parseVersion(version.configVersion);
@@ -384,11 +460,15 @@ function validateVersion(
     parseVersion(loaderVersion);
 
     if (config.schemaVersion !== version.schemaVersion) {
-        throw new Error("Configuration schema version mismatch.");
+        throw new Error(
+            "Configuration schema version mismatch."
+        );
     }
 
     if (config.configVersion !== version.configVersion) {
-        throw new Error("Configuration version mismatch between files.");
+        throw new Error(
+            "Configuration version mismatch between files."
+        );
     }
 
     if (
@@ -403,14 +483,18 @@ function validateVersion(
     }
 
     if (!isValidDate(version.updatedAt)) {
-        throw new Error("Invalid configuration update date.");
+        throw new Error(
+            "Invalid configuration update date."
+        );
     }
 
     if (
         config.updatedAt !== undefined &&
         config.updatedAt !== version.updatedAt
     ) {
-        throw new Error("Configuration update dates do not match.");
+        throw new Error(
+            "Configuration update dates do not match."
+        );
     }
 }
 
@@ -426,15 +510,20 @@ function validateApp(config) {
         !isNonEmptyString(app.description) ||
         !isNonEmptyString(app.environment) ||
         !isNonEmptyString(app.tagline) ||
-        !isNonEmptyString(app.defaultTokenSymbol) ||
         app.defaultTokenSymbol !== "JJS" ||
         !isValidUrl(app.websiteUrl)
     ) {
-        throw new Error("Invalid application configuration.");
+        throw new Error(
+            "Invalid application configuration."
+        );
     }
 
-    if (!isPositiveInteger(app.defaultChainId)) {
-        throw new Error("Invalid default application chain ID.");
+    if (
+        app.defaultChainId !== EXPECTED_NETWORK.chainId
+    ) {
+        throw new Error(
+            "Invalid default application chain ID."
+        );
     }
 }
 
@@ -446,33 +535,27 @@ function validateNetwork(config) {
 
     if (
         !isPlainObject(network) ||
-        !isPositiveInteger(network.chainId) ||
-        !isNonEmptyString(network.name) ||
-        !isNonEmptyString(network.rpcNetwork)
+        network.chainId !== EXPECTED_NETWORK.chainId ||
+        network.chainHex !== EXPECTED_NETWORK.chainHex ||
+        network.name !== EXPECTED_NETWORK.name ||
+        network.rpcNetwork !== EXPECTED_NETWORK.rpcNetwork
     ) {
-        throw new Error("Invalid blockchain network configuration.");
-    }
-
-    const expectedHex = `0x${network.chainId.toString(16)}`;
-
-    if (
-        typeof network.chainHex !== "string" ||
-        network.chainHex.toLowerCase() !== expectedHex.toLowerCase()
-    ) {
-        throw new Error("Network chain ID and hexadecimal ID do not match.");
+        throw new Error(
+            "Invalid Polygon Mainnet configuration."
+        );
     }
 
     const nativeCurrency = network.nativeCurrency;
 
     if (
         !isPlainObject(nativeCurrency) ||
-        !isNonEmptyString(nativeCurrency.name) ||
-        nativeCurrency.symbol !== "POL" ||
-        !Number.isInteger(nativeCurrency.decimals) ||
-        nativeCurrency.decimals < 0 ||
-        nativeCurrency.decimals > 255
+        nativeCurrency.name !== EXPECTED_NETWORK.nativeCurrency.name ||
+        nativeCurrency.symbol !== EXPECTED_NETWORK.nativeCurrency.symbol ||
+        nativeCurrency.decimals !== EXPECTED_NETWORK.nativeCurrency.decimals
     ) {
-        throw new Error("Invalid native currency configuration.");
+        throw new Error(
+            "Invalid Polygon native currency configuration."
+        );
     }
 
     const explorer = network.explorer;
@@ -485,11 +568,17 @@ function validateNetwork(config) {
         !isValidUrl(explorer.tokenUrl) ||
         !isValidUrl(explorer.transactionUrl)
     ) {
-        throw new Error("Invalid blockchain explorer configuration.");
+        throw new Error(
+            "Invalid blockchain explorer configuration."
+        );
     }
 
-    if (config.app.defaultChainId !== network.chainId) {
-        throw new Error("Application and network chain IDs do not match.");
+    if (
+        config.app.defaultChainId !== network.chainId
+    ) {
+        throw new Error(
+            "Application and network chain IDs do not match."
+        );
     }
 }
 
@@ -502,9 +591,12 @@ function validateRPC(config) {
     if (
         !isPlainObject(rpc) ||
         !Array.isArray(rpc.endpoints) ||
+        rpc.endpoints.length === 0 ||
         !isPositiveInteger(rpc.timeout)
     ) {
-        throw new Error("Invalid RPC configuration.");
+        throw new Error(
+            "Invalid RPC configuration."
+        );
     }
 
     const enabledEndpoints = rpc.endpoints.filter(
@@ -514,7 +606,9 @@ function validateRPC(config) {
     );
 
     if (enabledEndpoints.length === 0) {
-        throw new Error("No enabled RPC endpoint is available.");
+        throw new Error(
+            "No enabled RPC endpoint is available."
+        );
     }
 
     const names = new Set();
@@ -527,22 +621,30 @@ function validateRPC(config) {
             !isValidUrl(endpoint.url) ||
             typeof endpoint.enabled !== "boolean"
         ) {
-            throw new Error("Invalid RPC endpoint.");
+            throw new Error(
+                "Invalid RPC endpoint."
+            );
         }
 
         if (names.has(endpoint.name)) {
-            throw new Error("Duplicate RPC endpoint name.");
+            throw new Error(
+                "Duplicate RPC endpoint name."
+            );
         }
 
         names.add(endpoint.name);
 
         if (endpoint.priority !== undefined) {
             if (!isPositiveInteger(endpoint.priority)) {
-                throw new Error("Invalid RPC endpoint priority.");
+                throw new Error(
+                    "Invalid RPC endpoint priority."
+                );
             }
 
             if (priorities.has(endpoint.priority)) {
-                throw new Error("Duplicate RPC endpoint priority.");
+                throw new Error(
+                    "Duplicate RPC endpoint priority."
+                );
             }
 
             priorities.add(endpoint.priority);
@@ -558,9 +660,14 @@ function validateRPC(config) {
     ]) {
         if (
             rpc[key] !== undefined &&
-            (!Number.isSafeInteger(rpc[key]) || rpc[key] < 0)
+            (
+                !Number.isSafeInteger(rpc[key]) ||
+                rpc[key] < 0
+            )
         ) {
-            throw new Error(`Invalid RPC setting: ${key}.`);
+            throw new Error(
+                `Invalid RPC setting: ${key}.`
+            );
         }
     }
 }
@@ -572,14 +679,18 @@ function validateContracts(config) {
     const contracts = config.contracts;
 
     if (!isPlainObject(contracts)) {
-        throw new Error("Contract configuration is missing.");
+        throw new Error(
+            "Contract configuration is missing."
+        );
     }
 
     if (
         !isValidAddress(contracts.JJS_TOKEN) ||
         !isValidAddress(contracts.JJS_STAKING)
     ) {
-        throw new Error("Invalid required contract address.");
+        throw new Error(
+            "Invalid required contract address."
+        );
     }
 
     for (const key of [
@@ -591,7 +702,9 @@ function validateContracts(config) {
             contracts[key] !== null &&
             !isValidAddress(contracts[key])
         ) {
-            throw new Error(`Invalid contract address: ${key}.`);
+            throw new Error(
+                `Invalid contract address: ${key}.`
+            );
         }
     }
 }
@@ -603,10 +716,16 @@ function validateTokens(config) {
     const tokens = config.tokens;
 
     if (!isPlainObject(tokens)) {
-        throw new Error("Token configuration is missing.");
+        throw new Error(
+            "Token configuration is missing."
+        );
     }
 
-    for (const symbol of ["JJS", "USDT0", "POL"]) {
+    for (const symbol of [
+        "JJS",
+        "USDT0",
+        "POL"
+    ]) {
         const token = tokens[symbol];
 
         if (
@@ -617,20 +736,28 @@ function validateTokens(config) {
             token.decimals < 0 ||
             token.decimals > 255
         ) {
-            throw new Error(`Invalid token metadata: ${symbol}.`);
+            throw new Error(
+                `Invalid token metadata: ${symbol}.`
+            );
         }
 
         if (token.standard === "NATIVE") {
             if (token.address !== null) {
-                throw new Error("Native token address must be null.");
+                throw new Error(
+                    "Native token address must be null."
+                );
             }
         } else if (
             token.standard === "ERC20" &&
             !isValidAddress(token.address)
         ) {
-            throw new Error(`Invalid ERC-20 address: ${symbol}.`);
+            throw new Error(
+                `Invalid ERC-20 address: ${symbol}.`
+            );
         } else if (token.standard !== "ERC20") {
-            throw new Error(`Unsupported token standard: ${symbol}.`);
+            throw new Error(
+                `Unsupported token standard: ${symbol}.`
+            );
         }
     }
 
@@ -639,21 +766,27 @@ function validateTokens(config) {
         tokens.USDT0.standard !== "ERC20" ||
         tokens.POL.standard !== "NATIVE"
     ) {
-        throw new Error("Token standards do not match the expected configuration.");
+        throw new Error(
+            "Token standards do not match the expected configuration."
+        );
     }
 
     if (!addressesEqual(
         tokens.JJS.address,
         config.contracts.JJS_TOKEN
     )) {
-        throw new Error("JJS token address mismatch.");
+        throw new Error(
+            "JJS token address mismatch."
+        );
     }
 
     if (
         tokens.POL.symbol !== config.network.nativeCurrency.symbol ||
         tokens.POL.decimals !== config.network.nativeCurrency.decimals
     ) {
-        throw new Error("Native token metadata mismatch.");
+        throw new Error(
+            "Native token metadata mismatch."
+        );
     }
 }
 
@@ -664,38 +797,59 @@ function validateDependencies(config) {
     const dependencies = config.dependencies;
 
     if (!isPlainObject(dependencies)) {
-        throw new Error("Dependency configuration is missing.");
+        throw new Error(
+            "Dependency configuration is missing."
+        );
     }
 
-    const expectedDependencies = {
-        ethers: "ethers",
-        reownAppKit: "@reown/appkit",
-        reownEthersAdapter: "@reown/appkit-adapter-ethers"
-    };
-
-    for (const [key, packageName] of Object.entries(
-        expectedDependencies
+    for (const [key, expected] of Object.entries(
+        EXPECTED_DEPENDENCIES
     )) {
         const dependency = dependencies[key];
 
         if (
             !isPlainObject(dependency) ||
+            dependency.name !== expected.name ||
             !isNonEmptyString(dependency.version) ||
             !isValidUrl(dependency.source)
         ) {
-            throw new Error(`Invalid dependency configuration: ${key}.`);
+            throw new Error(
+                `Invalid dependency configuration: ${key}.`
+            );
         }
 
         parseVersion(dependency.version);
 
-        const sourceUrl = new URL(dependency.source);
-        const expectedPath = `/${packageName}@${dependency.version}`;
+        let sourceUrl;
+
+        try {
+            sourceUrl = new URL(dependency.source);
+        } catch {
+            throw new Error(
+                `Invalid dependency source URL: ${key}.`
+            );
+        }
+
+        const expectedPath =
+            `/${expected.package}@${dependency.version}`;
 
         if (
+            sourceUrl.protocol !== "https:" ||
             sourceUrl.hostname !== "esm.sh" ||
-            !sourceUrl.pathname.startsWith(expectedPath)
+            (
+                sourceUrl.pathname !== expectedPath &&
+                !sourceUrl.pathname.startsWith(
+                    `${expectedPath}/`
+                )
+            ) ||
+            sourceUrl.username ||
+            sourceUrl.password ||
+            sourceUrl.search ||
+            sourceUrl.hash
         ) {
-            throw new Error(`Dependency source and version mismatch: ${key}.`);
+            throw new Error(
+                `Dependency source and version mismatch: ${key}.`
+            );
         }
     }
 
@@ -727,7 +881,9 @@ function validateStaking(config) {
             config.contracts.JJS_STAKING
         )
     ) {
-        throw new Error("Invalid staking contract configuration.");
+        throw new Error(
+            "Invalid staking contract configuration."
+        );
     }
 
     for (const key of [
@@ -738,7 +894,9 @@ function validateStaking(config) {
         "cacheDuration"
     ]) {
         if (!isPositiveInteger(staking[key])) {
-            throw new Error(`Invalid staking setting: ${key}.`);
+            throw new Error(
+                `Invalid staking setting: ${key}.`
+            );
         }
     }
 
@@ -750,7 +908,9 @@ function validateStaking(config) {
             staking[key] !== undefined &&
             !isPositiveInteger(staking[key])
         ) {
-            throw new Error(`Invalid staking setting: ${key}.`);
+            throw new Error(
+                `Invalid staking setting: ${key}.`
+            );
         }
     }
 
@@ -759,7 +919,9 @@ function validateStaking(config) {
         !isPositiveInteger(staking.transaction.confirmations) ||
         !isPositiveInteger(staking.transaction.timeout)
     ) {
-        throw new Error("Invalid staking transaction configuration.");
+        throw new Error(
+            "Invalid staking transaction configuration."
+        );
     }
 }
 
@@ -779,9 +941,13 @@ function validateLiquidity(config) {
         liquidity.chainId !== config.network.chainId ||
         !isValidAddress(liquidity.poolManager) ||
         !isValidAddress(liquidity.reservesLens) ||
-        !/^0x[a-fA-F0-9]{64}$/.test(liquidity.expectedPoolId || "")
+        !/^0x[a-fA-F0-9]{64}$/.test(
+            liquidity.expectedPoolId || ""
+        )
     ) {
-        throw new Error("Invalid liquidity configuration.");
+        throw new Error(
+            "Invalid liquidity configuration."
+        );
     }
 
     if (
@@ -789,13 +955,14 @@ function validateLiquidity(config) {
         !isValidAddress(poolKey.currency0) ||
         !isValidAddress(poolKey.currency1) ||
         !isValidAddress(poolKey.hooks, true) ||
-        !Number.isInteger(poolKey.fee) ||
+        !Number.isSafeInteger(poolKey.fee) ||
         poolKey.fee < 0 ||
         poolKey.fee > 1000000 ||
-        !Number.isInteger(poolKey.tickSpacing) ||
-        poolKey.tickSpacing <= 0
+        !isPositiveInteger(poolKey.tickSpacing)
     ) {
-        throw new Error("Invalid liquidity pool key.");
+        throw new Error(
+            "Invalid liquidity pool key."
+        );
     }
 
     const currencies = [
@@ -805,14 +972,22 @@ function validateLiquidity(config) {
 
     if (
         currencies[0] === currencies[1] ||
-        !currencies.includes(config.tokens.JJS.address.toLowerCase()) ||
-        !currencies.includes(config.tokens.USDT0.address.toLowerCase())
+        !currencies.includes(
+            config.tokens.JJS.address.toLowerCase()
+        ) ||
+        !currencies.includes(
+            config.tokens.USDT0.address.toLowerCase()
+        )
     ) {
-        throw new Error("Liquidity pool token configuration mismatch.");
+        throw new Error(
+            "Liquidity pool token configuration mismatch."
+        );
     }
 
     if (!isPositiveInteger(liquidity.refreshInterval)) {
-        throw new Error("Invalid liquidity refresh interval.");
+        throw new Error(
+            "Invalid liquidity refresh interval."
+        );
     }
 }
 
@@ -832,7 +1007,9 @@ function validateDonations(config) {
         !Array.isArray(donations.supportedTokens) ||
         donations.supportedTokens.length === 0
     ) {
-        throw new Error("Invalid donation configuration.");
+        throw new Error(
+            "Invalid donation configuration."
+        );
     }
 
     const uniqueTokens = new Set();
@@ -840,7 +1017,10 @@ function validateDonations(config) {
     for (const symbol of donations.supportedTokens) {
         if (
             !isNonEmptyString(symbol) ||
-            !config.tokens[symbol] ||
+            !Object.prototype.hasOwnProperty.call(
+                config.tokens,
+                symbol
+            ) ||
             uniqueTokens.has(symbol)
         ) {
             throw new Error(
@@ -860,17 +1040,22 @@ function validateAppKit(config) {
 
     if (
         !isPlainObject(appKit) ||
-        !isNonEmptyString(appKit.projectId) ||
+        typeof appKit.projectId !== "string" ||
+        !/^[a-fA-F0-9]{32}$/.test(appKit.projectId) ||
         appKit.network !== config.network.rpcNetwork
     ) {
-        throw new Error("Invalid AppKit project or network configuration.");
+        throw new Error(
+            "Invalid AppKit project or network configuration."
+        );
     }
 
     if (
         typeof appKit.enableReconnect !== "boolean" ||
         typeof appKit.enableAnalytics !== "boolean"
     ) {
-        throw new Error("Invalid AppKit feature configuration.");
+        throw new Error(
+            "Invalid AppKit feature configuration."
+        );
     }
 
     const metadata = appKit.metadata;
@@ -881,22 +1066,30 @@ function validateAppKit(config) {
         !isNonEmptyString(metadata.description) ||
         !isValidUrl(metadata.url)
     ) {
-        throw new Error("Invalid AppKit metadata.");
+        throw new Error(
+            "Invalid AppKit metadata."
+        );
     }
 
     if (
         !Array.isArray(metadata.icons) ||
         metadata.icons.length === 0 ||
-        !metadata.icons.every((url) => isValidUrl(url))
+        !metadata.icons.every(
+            (url) => isValidUrl(url)
+        )
     ) {
-        throw new Error("Invalid AppKit metadata icons.");
+        throw new Error(
+            "Invalid AppKit metadata icons."
+        );
     }
 
     if (
         metadata.url.replace(/\/+$/, "") !==
         config.app.websiteUrl.replace(/\/+$/, "")
     ) {
-        throw new Error("AppKit metadata URL does not match website URL.");
+        throw new Error(
+            "AppKit metadata URL does not match website URL."
+        );
     }
 }
 
@@ -909,12 +1102,16 @@ function validateSocial(config) {
     }
 
     if (!isPlainObject(config.social)) {
-        throw new Error("Invalid social configuration.");
+        throw new Error(
+            "Invalid social configuration."
+        );
     }
 
     for (const [key, url] of Object.entries(config.social)) {
         if (!isValidUrl(url)) {
-            throw new Error(`Invalid social link: ${key}.`);
+            throw new Error(
+                `Invalid social link: ${key}.`
+            );
         }
     }
 }
@@ -933,11 +1130,25 @@ export function validateConfig(
     options = {}
 ) {
     if (!isPlainObject(rawConfig)) {
-        throw new Error("Invalid application configuration.");
+        throw new Error(
+            "Invalid application configuration."
+        );
+    }
+
+    if (!isPlainObject(options)) {
+        throw new Error(
+            "Invalid configuration validation options."
+        );
     }
 
     const loaderVersion =
         options.loaderVersion || DEFAULT_LOADER_VERSION;
+
+    if (!isNonEmptyString(loaderVersion)) {
+        throw new Error(
+            "Invalid configuration loader version."
+        );
+    }
 
     const config = removeDocumentationProperties(rawConfig);
     const version = removeDocumentationProperties(rawVersion);
@@ -972,6 +1183,9 @@ export function validateConfig(
 /**
  * Validate configuration without throwing an error.
  *
+ * @param {Object} config
+ * @param {Object} version
+ * @param {Object} options
  * @returns {{ valid: boolean, error: string | null }}
  */
 export function checkConfig(
@@ -980,7 +1194,11 @@ export function checkConfig(
     options = {}
 ) {
     try {
-        validateConfig(config, version, options);
+        validateConfig(
+            config,
+            version,
+            options
+        );
 
         return {
             valid: true,
@@ -989,7 +1207,9 @@ export function checkConfig(
     } catch (error) {
         return {
             valid: false,
-            error: error.message
+            error: error instanceof Error
+                ? error.message
+                : "Unknown configuration validation error."
         };
     }
 }

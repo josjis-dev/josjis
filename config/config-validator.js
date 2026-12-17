@@ -7,13 +7,13 @@
  * ============================================================
  *
  * PURPOSE:
- * Validates the structure, metadata, and business rules
- * of the centralized JosJis configuration.
+ * Validates the structure, metadata, compatibility, and
+ * business rules of the centralized JosJis configuration.
  *
  * RESPONSIBILITIES:
- * - Validate configuration against the JSON schema.
+ * - Validate configuration against the local schema.
  * - Validate configuration version compatibility.
- * - Validate application and Polygon network settings.
+ * - Validate Polygon network settings.
  * - Validate RPC endpoints and dependencies.
  * - Validate contract addresses and token metadata.
  * - Validate staking and liquidity settings.
@@ -42,6 +42,8 @@ import {
 
 /**
  * Default loader version.
+ *
+ * Keep synchronized with config-loader.js.
  */
 const DEFAULT_LOADER_VERSION = "1.1.0";
 
@@ -80,6 +82,9 @@ const EXPECTED_DEPENDENCIES = Object.freeze({
 
 /**
  * Create a schema validation error.
+ *
+ * @param {string} path
+ * @param {string} message
  */
 function schemaError(path, message) {
     throw new Error(
@@ -89,13 +94,19 @@ function schemaError(path, message) {
 
 /**
  * Resolve a local JSON schema reference.
+ *
+ * @param {Object} rootSchema
+ * @param {string} reference
+ * @returns {Object}
  */
 function resolveSchemaReference(rootSchema, reference) {
     if (
         typeof reference !== "string" ||
         !reference.startsWith("#/")
     ) {
-        throw new Error("Unsupported schema reference.");
+        throw new Error(
+            "Unsupported schema reference."
+        );
     }
 
     const parts = reference
@@ -121,7 +132,11 @@ function resolveSchemaReference(rootSchema, reference) {
 }
 
 /**
- * Check a value against a JSON schema type.
+ * Check a value against a supported schema type.
+ *
+ * @param {*} value
+ * @param {string} type
+ * @returns {boolean}
  */
 function matchesType(value, type) {
     switch (type) {
@@ -153,7 +168,11 @@ function matchesType(value, type) {
 }
 
 /**
- * Validate a JSON schema format.
+ * Validate a supported schema format.
+ *
+ * @param {*} value
+ * @param {string} format
+ * @returns {boolean}
  */
 function matchesFormat(value, format) {
     if (typeof value !== "string") {
@@ -171,14 +190,42 @@ function matchesFormat(value, format) {
             return isValidDate(value);
 
         default:
-            return true;
+            throw new Error(
+                `Unsupported schema format: ${format}.`
+            );
     }
 }
 
 /**
- * Validate a value against a JSON schema.
+ * Validate a value against the local schema.
  *
- * Supports the schema features used by config-schema.js.
+ * Supported schema keywords:
+ * - $ref
+ * - anyOf
+ * - type
+ * - const
+ * - enum
+ * - minLength
+ * - maxLength
+ * - pattern
+ * - format
+ * - minimum
+ * - maximum
+ * - minItems
+ * - maxItems
+ * - uniqueItems
+ * - items
+ * - required
+ * - properties
+ * - additionalProperties
+ *
+ * This is a project-specific schema evaluator,
+ * not a complete JSON Schema implementation.
+ *
+ * @param {*} value
+ * @param {Object} schema
+ * @param {Object} rootSchema
+ * @param {string} path
  */
 function validateSchemaValue(
     value,
@@ -187,10 +234,42 @@ function validateSchemaValue(
     path = "$"
 ) {
     if (!isPlainObject(schema)) {
-        schemaError(path, "Invalid schema definition.");
+        schemaError(
+            path,
+            "Invalid schema definition."
+        );
     }
 
-    if (schema.$ref) {
+    const supportedKeywords = new Set([
+        "$ref",
+        "anyOf",
+        "type",
+        "const",
+        "enum",
+        "minLength",
+        "maxLength",
+        "pattern",
+        "format",
+        "minimum",
+        "maximum",
+        "minItems",
+        "maxItems",
+        "uniqueItems",
+        "items",
+        "required",
+        "properties",
+        "additionalProperties"
+    ]);
+
+    for (const key of Object.keys(schema)) {
+        if (!supportedKeywords.has(key)) {
+            throw new Error(
+                `Unsupported schema keyword: ${key}.`
+            );
+        }
+    }
+
+    if (schema.$ref !== undefined) {
         const referencedSchema = resolveSchemaReference(
             rootSchema,
             schema.$ref
@@ -206,7 +285,17 @@ function validateSchemaValue(
         return;
     }
 
-    if (schema.anyOf) {
+    if (schema.anyOf !== undefined) {
+        if (
+            !Array.isArray(schema.anyOf) ||
+            schema.anyOf.length === 0
+        ) {
+            schemaError(
+                path,
+                "Invalid anyOf schema definition."
+            );
+        }
+
         let matched = false;
 
         for (const alternative of schema.anyOf) {
@@ -220,6 +309,7 @@ function validateSchemaValue(
 
                 matched = true;
                 break;
+
             } catch {
                 // Continue checking other alternatives.
             }
@@ -235,12 +325,36 @@ function validateSchemaValue(
         return;
     }
 
-    if (schema.type) {
+    if (schema.type !== undefined) {
         const types = Array.isArray(schema.type)
             ? schema.type
             : [schema.type];
 
-        if (!types.some((type) => matchesType(value, type))) {
+        if (
+            types.length === 0 ||
+            !types.every((type) =>
+                [
+                    "object",
+                    "array",
+                    "string",
+                    "integer",
+                    "number",
+                    "boolean",
+                    "null"
+                ].includes(type)
+            )
+        ) {
+            schemaError(
+                path,
+                "Invalid schema type definition."
+            );
+        }
+
+        if (
+            !types.some((type) =>
+                matchesType(value, type)
+            )
+        ) {
             schemaError(
                 path,
                 `Expected type: ${types.join(" or ")}.`
@@ -249,7 +363,10 @@ function validateSchemaValue(
     }
 
     if (
-        Object.prototype.hasOwnProperty.call(schema, "const") &&
+        Object.prototype.hasOwnProperty.call(
+            schema,
+            "const"
+        ) &&
         value !== schema.const
     ) {
         schemaError(
@@ -258,7 +375,13 @@ function validateSchemaValue(
         );
     }
 
-    if (schema.enum && !schema.enum.includes(value)) {
+    if (
+        schema.enum !== undefined &&
+        (
+            !Array.isArray(schema.enum) ||
+            !schema.enum.includes(value)
+        )
+    ) {
         schemaError(
             path,
             "Value is not included in the allowed values."
@@ -286,18 +409,28 @@ function validateSchemaValue(
             );
         }
 
-        if (
-            schema.pattern &&
-            !new RegExp(schema.pattern).test(value)
-        ) {
-            schemaError(
-                path,
-                "String does not match the required pattern."
-            );
+        if (schema.pattern !== undefined) {
+            let pattern;
+
+            try {
+                pattern = new RegExp(schema.pattern);
+            } catch {
+                schemaError(
+                    path,
+                    "Invalid schema pattern."
+                );
+            }
+
+            if (!pattern.test(value)) {
+                schemaError(
+                    path,
+                    "String does not match the required pattern."
+                );
+            }
         }
 
         if (
-            schema.format &&
+            schema.format !== undefined &&
             !matchesFormat(value, schema.format)
         ) {
             schemaError(
@@ -350,12 +483,15 @@ function validateSchemaValue(
             );
         }
 
-        if (schema.uniqueItems) {
+        if (schema.uniqueItems === true) {
             const serialized = value.map((item) =>
                 JSON.stringify(item)
             );
 
-            if (new Set(serialized).size !== serialized.length) {
+            if (
+                new Set(serialized).size !==
+                serialized.length
+            ) {
                 schemaError(
                     path,
                     "Array contains duplicate items."
@@ -363,7 +499,7 @@ function validateSchemaValue(
             }
         }
 
-        if (schema.items) {
+        if (schema.items !== undefined) {
             value.forEach((item, index) => {
                 validateSchemaValue(
                     item,
@@ -376,10 +512,20 @@ function validateSchemaValue(
     }
 
     if (isPlainObject(value)) {
-        if (schema.required) {
+        if (schema.required !== undefined) {
+            if (!Array.isArray(schema.required)) {
+                schemaError(
+                    path,
+                    "Invalid required properties definition."
+                );
+            }
+
             for (const key of schema.required) {
                 if (
-                    !Object.prototype.hasOwnProperty.call(value, key)
+                    !Object.prototype.hasOwnProperty.call(
+                        value,
+                        key
+                    )
                 ) {
                     schemaError(
                         `${path}.${key}`,
@@ -389,12 +535,22 @@ function validateSchemaValue(
             }
         }
 
-        if (schema.properties) {
+        if (schema.properties !== undefined) {
+            if (!isPlainObject(schema.properties)) {
+                schemaError(
+                    path,
+                    "Invalid properties definition."
+                );
+            }
+
             for (const [key, propertySchema] of Object.entries(
                 schema.properties
             )) {
                 if (
-                    Object.prototype.hasOwnProperty.call(value, key)
+                    Object.prototype.hasOwnProperty.call(
+                        value,
+                        key
+                    )
                 ) {
                     validateSchemaValue(
                         value[key],
@@ -424,7 +580,11 @@ function validateSchemaValue(
 }
 
 /**
- * Validate configuration version metadata.
+ * Validate version metadata.
+ *
+ * @param {Object} config
+ * @param {Object} version
+ * @param {string} loaderVersion
  */
 function validateVersion(
     config,
@@ -435,6 +595,21 @@ function validateVersion(
         throw new Error(
             "Invalid configuration version metadata."
         );
+    }
+
+    const allowedKeys = new Set([
+        "schemaVersion",
+        "configVersion",
+        "minimumLoaderVersion",
+        "updatedAt"
+    ]);
+
+    for (const key of Object.keys(version)) {
+        if (!allowedKeys.has(key)) {
+            throw new Error(
+                `Unknown version metadata property: ${key}.`
+            );
+        }
     }
 
     if (
@@ -500,6 +675,8 @@ function validateVersion(
 
 /**
  * Validate application information.
+ *
+ * @param {Object} config
  */
 function validateApp(config) {
     const app = config.app;
@@ -528,7 +705,9 @@ function validateApp(config) {
 }
 
 /**
- * Validate blockchain network configuration.
+ * Validate Polygon network configuration.
+ *
+ * @param {Object} config
  */
 function validateNetwork(config) {
     const network = config.network;
@@ -584,6 +763,8 @@ function validateNetwork(config) {
 
 /**
  * Validate RPC configuration.
+ *
+ * @param {Object} config
  */
 function validateRPC(config) {
     const rpc = config.rpc;
@@ -674,6 +855,8 @@ function validateRPC(config) {
 
 /**
  * Validate smart contract addresses.
+ *
+ * @param {Object} config
  */
 function validateContracts(config) {
     const contracts = config.contracts;
@@ -711,6 +894,8 @@ function validateContracts(config) {
 
 /**
  * Validate token metadata and contract consistency.
+ *
+ * @param {Object} config
  */
 function validateTokens(config) {
     const tokens = config.tokens;
@@ -791,7 +976,9 @@ function validateTokens(config) {
 }
 
 /**
- * Validate dependency configuration.
+ * Validate external dependency configuration.
+ *
+ * @param {Object} config
  */
 function validateDependencies(config) {
     const dependencies = config.dependencies;
@@ -865,6 +1052,8 @@ function validateDependencies(config) {
 
 /**
  * Validate staking configuration.
+ *
+ * @param {Object} config
  */
 function validateStaking(config) {
     if (config.staking === undefined) {
@@ -927,6 +1116,8 @@ function validateStaking(config) {
 
 /**
  * Validate liquidity configuration.
+ *
+ * @param {Object} config
  */
 function validateLiquidity(config) {
     if (config.liquidity === undefined) {
@@ -993,6 +1184,8 @@ function validateLiquidity(config) {
 
 /**
  * Validate donation configuration.
+ *
+ * @param {Object} config
  */
 function validateDonations(config) {
     if (config.donations === undefined) {
@@ -1034,6 +1227,8 @@ function validateDonations(config) {
 
 /**
  * Validate Reown AppKit configuration.
+ *
+ * @param {Object} config
  */
 function validateAppKit(config) {
     const appKit = config.appKit;
@@ -1095,6 +1290,10 @@ function validateAppKit(config) {
 
 /**
  * Validate social links.
+ *
+ * An empty social object is allowed.
+ *
+ * @param {Object} config
  */
 function validateSocial(config) {
     if (config.social === undefined) {
@@ -1119,9 +1318,9 @@ function validateSocial(config) {
 /**
  * Validate the complete JosJis configuration.
  *
- * @param {Object} rawConfig - Original application configuration.
- * @param {Object} rawVersion - Version metadata.
- * @param {Object} options - Validation options.
+ * @param {Object} rawConfig
+ * @param {Object} rawVersion
+ * @param {Object} options
  * @returns {boolean}
  */
 export function validateConfig(
@@ -1144,7 +1343,10 @@ export function validateConfig(
     const loaderVersion =
         options.loaderVersion || DEFAULT_LOADER_VERSION;
 
-    if (!isNonEmptyString(loaderVersion)) {
+    if (
+        !isNonEmptyString(loaderVersion) ||
+        typeof loaderVersion !== "string"
+    ) {
         throw new Error(
             "Invalid configuration loader version."
         );
@@ -1204,6 +1406,7 @@ export function checkConfig(
             valid: true,
             error: null
         };
+
     } catch (error) {
         return {
             valid: false,

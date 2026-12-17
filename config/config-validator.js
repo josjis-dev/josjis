@@ -10,15 +10,6 @@
  * Validates the structure, metadata, compatibility, and
  * business rules of the centralized JosJis configuration.
  *
- * RESPONSIBILITIES:
- * - Validate configuration against the local schema.
- * - Validate configuration version compatibility.
- * - Validate Polygon network settings.
- * - Validate RPC endpoints and dependencies.
- * - Validate contract addresses and token metadata.
- * - Validate staking and liquidity settings.
- * - Validate donation, AppKit, and social settings.
- *
  * ============================================================
  */
 
@@ -34,6 +25,7 @@ import {
     isValidAddress,
     isValidUrl,
     isPositiveInteger,
+    isNonNegativeInteger,
     isNonEmptyString,
     isValidDate,
     isPlainObject,
@@ -41,8 +33,6 @@ import {
 } from "./config-utils.js";
 
 /**
- * Default loader version.
- *
  * Keep synchronized with config-loader.js.
  */
 const DEFAULT_LOADER_VERSION = "1.1.0";
@@ -55,11 +45,11 @@ const EXPECTED_NETWORK = Object.freeze({
     chainId: 137,
     chainHex: "0x89",
     rpcNetwork: "polygon",
-    nativeCurrency: {
+    nativeCurrency: Object.freeze({
         name: "POL",
         symbol: "POL",
         decimals: 18
-    }
+    })
 });
 
 /**
@@ -81,7 +71,57 @@ const EXPECTED_DEPENDENCIES = Object.freeze({
 });
 
 /**
- * Create a schema validation error.
+ * Supported schema keywords.
+ *
+ * This is a project-specific schema evaluator.
+ * It is not a complete JSON Schema implementation.
+ */
+const SUPPORTED_SCHEMA_KEYWORDS = new Set([
+    "$ref",
+    "anyOf",
+    "type",
+    "const",
+    "enum",
+    "minLength",
+    "maxLength",
+    "pattern",
+    "format",
+    "minimum",
+    "maximum",
+    "minItems",
+    "maxItems",
+    "uniqueItems",
+    "items",
+    "required",
+    "properties",
+    "additionalProperties"
+]);
+
+const SUPPORTED_SCHEMA_TYPES = new Set([
+    "object",
+    "array",
+    "string",
+    "integer",
+    "number",
+    "boolean",
+    "null"
+]);
+
+const VERSION_KEYS = new Set([
+    "schemaVersion",
+    "configVersion",
+    "minimumLoaderVersion",
+    "updatedAt"
+]);
+
+const VALID_ENVIRONMENTS = new Set([
+    "production",
+    "staging",
+    "development"
+]);
+
+/**
+ * Throw a schema validation error.
  *
  * @param {string} path
  * @param {string} message
@@ -132,7 +172,7 @@ function resolveSchemaReference(rootSchema, reference) {
 }
 
 /**
- * Check a value against a supported schema type.
+ * Check a value against a schema type.
  *
  * @param {*} value
  * @param {string} type
@@ -153,8 +193,10 @@ function matchesType(value, type) {
             return Number.isSafeInteger(value);
 
         case "number":
-            return typeof value === "number" &&
-                Number.isFinite(value);
+            return (
+                typeof value === "number" &&
+                Number.isFinite(value)
+            );
 
         case "boolean":
             return typeof value === "boolean";
@@ -197,30 +239,194 @@ function matchesFormat(value, format) {
 }
 
 /**
+ * Validate a schema definition before evaluating its value.
+ *
+ * @param {Object} schema
+ * @param {string} path
+ */
+function validateSchemaDefinition(schema, path = "$schema") {
+    if (!isPlainObject(schema)) {
+        schemaError(
+            path,
+            "Invalid schema definition."
+        );
+    }
+
+    for (const key of Object.keys(schema)) {
+        if (!SUPPORTED_SCHEMA_KEYWORDS.has(key)) {
+            throw new Error(
+                `Unsupported schema keyword: ${key}.`
+            );
+        }
+    }
+
+    if (schema.type !== undefined) {
+        const types = Array.isArray(schema.type)
+            ? schema.type
+            : [schema.type];
+
+        if (
+            types.length === 0 ||
+            !types.every((type) =>
+                SUPPORTED_SCHEMA_TYPES.has(type)
+            )
+        ) {
+            schemaError(
+                path,
+                "Invalid schema type definition."
+            );
+        }
+    }
+
+    if (schema.anyOf !== undefined) {
+        if (
+            !Array.isArray(schema.anyOf) ||
+            schema.anyOf.length === 0
+        ) {
+            schemaError(
+                path,
+                "Invalid anyOf definition."
+            );
+        }
+
+        schema.anyOf.forEach((item, index) => {
+            validateSchemaDefinition(
+                item,
+                `${path}.anyOf[${index}]`
+            );
+        });
+    }
+
+    if (schema.items !== undefined) {
+        validateSchemaDefinition(
+            schema.items,
+            `${path}.items`
+        );
+    }
+
+    if (schema.properties !== undefined) {
+        if (!isPlainObject(schema.properties)) {
+            schemaError(
+                path,
+                "Invalid properties definition."
+            );
+        }
+
+        for (const [key, value] of Object.entries(
+            schema.properties
+        )) {
+            validateSchemaDefinition(
+                value,
+                `${path}.properties.${key}`
+            );
+        }
+    }
+
+    if (
+        schema.required !== undefined &&
+        (
+            !Array.isArray(schema.required) ||
+            !schema.required.every(
+                (item) => typeof item === "string"
+            )
+        )
+    ) {
+        schemaError(
+            path,
+            "Invalid required properties definition."
+        );
+    }
+
+    if (
+        schema.additionalProperties !== undefined &&
+        typeof schema.additionalProperties !== "boolean"
+    ) {
+        schemaError(
+            path,
+            "Unsupported additionalProperties definition."
+        );
+    }
+
+    for (const key of [
+        "minLength",
+        "maxLength",
+        "minItems",
+        "maxItems"
+    ]) {
+        if (
+            schema[key] !== undefined &&
+            !isNonNegativeInteger(schema[key])
+        ) {
+            schemaError(
+                path,
+                `Invalid ${key} constraint.`
+            );
+        }
+    }
+
+    for (const key of [
+        "minimum",
+        "maximum"
+    ]) {
+        if (
+            schema[key] !== undefined &&
+            (
+                typeof schema[key] !== "number" ||
+                !Number.isFinite(schema[key])
+            )
+        ) {
+            schemaError(
+                path,
+                `Invalid ${key} constraint.`
+            );
+        }
+    }
+
+    if (
+        schema.pattern !== undefined &&
+        typeof schema.pattern !== "string"
+    ) {
+        schemaError(
+            path,
+            "Invalid pattern definition."
+        );
+    }
+
+    if (
+        schema.format !== undefined &&
+        !["uri", "date"].includes(schema.format)
+    ) {
+        schemaError(
+            path,
+            `Unsupported schema format: ${schema.format}.`
+        );
+    }
+
+    if (
+        schema.uniqueItems !== undefined &&
+        typeof schema.uniqueItems !== "boolean"
+    ) {
+        schemaError(
+            path,
+            "Invalid uniqueItems definition."
+        );
+    }
+
+    if (schema.$ref !== undefined) {
+        if (
+            typeof schema.$ref !== "string" ||
+            !schema.$ref.startsWith("#/")
+        ) {
+            schemaError(
+                path,
+                "Unsupported schema reference."
+            );
+        }
+    }
+}
+
+/**
  * Validate a value against the local schema.
- *
- * Supported schema keywords:
- * - $ref
- * - anyOf
- * - type
- * - const
- * - enum
- * - minLength
- * - maxLength
- * - pattern
- * - format
- * - minimum
- * - maximum
- * - minItems
- * - maxItems
- * - uniqueItems
- * - items
- * - required
- * - properties
- * - additionalProperties
- *
- * This is a project-specific schema evaluator,
- * not a complete JSON Schema implementation.
  *
  * @param {*} value
  * @param {Object} schema
@@ -240,35 +446,6 @@ function validateSchemaValue(
         );
     }
 
-    const supportedKeywords = new Set([
-        "$ref",
-        "anyOf",
-        "type",
-        "const",
-        "enum",
-        "minLength",
-        "maxLength",
-        "pattern",
-        "format",
-        "minimum",
-        "maximum",
-        "minItems",
-        "maxItems",
-        "uniqueItems",
-        "items",
-        "required",
-        "properties",
-        "additionalProperties"
-    ]);
-
-    for (const key of Object.keys(schema)) {
-        if (!supportedKeywords.has(key)) {
-            throw new Error(
-                `Unsupported schema keyword: ${key}.`
-            );
-        }
-    }
-
     if (schema.$ref !== undefined) {
         const referencedSchema = resolveSchemaReference(
             rootSchema,
@@ -286,16 +463,6 @@ function validateSchemaValue(
     }
 
     if (schema.anyOf !== undefined) {
-        if (
-            !Array.isArray(schema.anyOf) ||
-            schema.anyOf.length === 0
-        ) {
-            schemaError(
-                path,
-                "Invalid anyOf schema definition."
-            );
-        }
-
         let matched = false;
 
         for (const alternative of schema.anyOf) {
@@ -329,26 +496,6 @@ function validateSchemaValue(
         const types = Array.isArray(schema.type)
             ? schema.type
             : [schema.type];
-
-        if (
-            types.length === 0 ||
-            !types.every((type) =>
-                [
-                    "object",
-                    "array",
-                    "string",
-                    "integer",
-                    "number",
-                    "boolean",
-                    "null"
-                ].includes(type)
-            )
-        ) {
-            schemaError(
-                path,
-                "Invalid schema type definition."
-            );
-        }
 
         if (
             !types.some((type) =>
@@ -440,7 +587,10 @@ function validateSchemaValue(
         }
     }
 
-    if (typeof value === "number") {
+    if (
+        typeof value === "number" &&
+        Number.isFinite(value)
+    ) {
         if (
             schema.minimum !== undefined &&
             value < schema.minimum
@@ -513,13 +663,6 @@ function validateSchemaValue(
 
     if (isPlainObject(value)) {
         if (schema.required !== undefined) {
-            if (!Array.isArray(schema.required)) {
-                schemaError(
-                    path,
-                    "Invalid required properties definition."
-                );
-            }
-
             for (const key of schema.required) {
                 if (
                     !Object.prototype.hasOwnProperty.call(
@@ -536,13 +679,6 @@ function validateSchemaValue(
         }
 
         if (schema.properties !== undefined) {
-            if (!isPlainObject(schema.properties)) {
-                schemaError(
-                    path,
-                    "Invalid properties definition."
-                );
-            }
-
             for (const [key, propertySchema] of Object.entries(
                 schema.properties
             )) {
@@ -580,6 +716,49 @@ function validateSchemaValue(
 }
 
 /**
+ * Validate loader version and options.
+ *
+ * @param {Object} options
+ * @returns {string}
+ */
+function resolveLoaderVersion(options) {
+    if (!isPlainObject(options)) {
+        throw new Error(
+            "Invalid configuration validation options."
+        );
+    }
+
+    const allowedOptions = new Set([
+        "loaderVersion"
+    ]);
+
+    for (const key of Object.keys(options)) {
+        if (!allowedOptions.has(key)) {
+            throw new Error(
+                `Unknown validation option: ${key}.`
+            );
+        }
+    }
+
+    const loaderVersion = Object.prototype.hasOwnProperty.call(
+        options,
+        "loaderVersion"
+    )
+        ? options.loaderVersion
+        : DEFAULT_LOADER_VERSION;
+
+    if (!isNonEmptyString(loaderVersion)) {
+        throw new Error(
+            "Invalid configuration loader version."
+        );
+    }
+
+    parseVersion(loaderVersion);
+
+    return loaderVersion;
+}
+
+/**
  * Validate version metadata.
  *
  * @param {Object} config
@@ -597,15 +776,8 @@ function validateVersion(
         );
     }
 
-    const allowedKeys = new Set([
-        "schemaVersion",
-        "configVersion",
-        "minimumLoaderVersion",
-        "updatedAt"
-    ]);
-
     for (const key of Object.keys(version)) {
-        if (!allowedKeys.has(key)) {
+        if (!VERSION_KEYS.has(key)) {
             throw new Error(
                 `Unknown version metadata property: ${key}.`
             );
@@ -632,7 +804,6 @@ function validateVersion(
 
     parseVersion(version.configVersion);
     parseVersion(version.minimumLoaderVersion);
-    parseVersion(loaderVersion);
 
     if (config.schemaVersion !== version.schemaVersion) {
         throw new Error(
@@ -663,10 +834,7 @@ function validateVersion(
         );
     }
 
-    if (
-        config.updatedAt !== undefined &&
-        config.updatedAt !== version.updatedAt
-    ) {
+    if (config.updatedAt !== version.updatedAt) {
         throw new Error(
             "Configuration update dates do not match."
         );
@@ -685,7 +853,7 @@ function validateApp(config) {
         !isPlainObject(app) ||
         !isNonEmptyString(app.name) ||
         !isNonEmptyString(app.description) ||
-        !isNonEmptyString(app.environment) ||
+        !VALID_ENVIRONMENTS.has(app.environment) ||
         !isNonEmptyString(app.tagline) ||
         app.defaultTokenSymbol !== "JJS" ||
         !isValidUrl(app.websiteUrl)
@@ -705,7 +873,7 @@ function validateApp(config) {
 }
 
 /**
- * Validate Polygon network configuration.
+ * Validate Polygon Mainnet configuration.
  *
  * @param {Object} config
  */
@@ -715,7 +883,7 @@ function validateNetwork(config) {
     if (
         !isPlainObject(network) ||
         network.chainId !== EXPECTED_NETWORK.chainId ||
-        network.chainHex !== EXPECTED_NETWORK.chainHex ||
+        network.chainHex.toLowerCase() !== EXPECTED_NETWORK.chainHex ||
         network.name !== EXPECTED_NETWORK.name ||
         network.rpcNetwork !== EXPECTED_NETWORK.rpcNetwork
     ) {
@@ -750,6 +918,20 @@ function validateNetwork(config) {
         throw new Error(
             "Invalid blockchain explorer configuration."
         );
+    }
+
+    const baseUrl = explorer.baseUrl.replace(/\/+$/, "");
+
+    for (const key of [
+        "addressUrl",
+        "tokenUrl",
+        "transactionUrl"
+    ]) {
+        if (!explorer[key].startsWith(`${baseUrl}/`)) {
+            throw new Error(
+                `Explorer URL does not match base URL: ${key}.`
+            );
+        }
     }
 
     if (
@@ -807,13 +989,17 @@ function validateRPC(config) {
             );
         }
 
-        if (names.has(endpoint.name)) {
+        const normalizedName = endpoint.name
+            .trim()
+            .toLowerCase();
+
+        if (names.has(normalizedName)) {
             throw new Error(
                 "Duplicate RPC endpoint name."
             );
         }
 
-        names.add(endpoint.name);
+        names.add(normalizedName);
 
         if (endpoint.priority !== undefined) {
             if (!isPositiveInteger(endpoint.priority)) {
@@ -841,15 +1027,21 @@ function validateRPC(config) {
     ]) {
         if (
             rpc[key] !== undefined &&
-            (
-                !Number.isSafeInteger(rpc[key]) ||
-                rpc[key] < 0
-            )
+            !isNonNegativeInteger(rpc[key])
         ) {
             throw new Error(
                 `Invalid RPC setting: ${key}.`
             );
         }
+    }
+
+    if (
+        rpc.retryAttempts !== undefined &&
+        rpc.retryAttempts > 10
+    ) {
+        throw new Error(
+            "RPC retry attempts exceed the allowed limit."
+        );
     }
 }
 
@@ -881,8 +1073,8 @@ function validateContracts(config) {
         "JJS_LIQUIDITY"
     ]) {
         if (
-            contracts[key] !== undefined &&
             contracts[key] !== null &&
+            contracts[key] !== undefined &&
             !isValidAddress(contracts[key])
         ) {
             throw new Error(
@@ -917,7 +1109,7 @@ function validateTokens(config) {
             !isPlainObject(token) ||
             token.symbol !== symbol ||
             !isNonEmptyString(token.name) ||
-            !Number.isInteger(token.decimals) ||
+            !Number.isSafeInteger(token.decimals) ||
             token.decimals < 0 ||
             token.decimals > 255
         ) {
@@ -929,17 +1121,16 @@ function validateTokens(config) {
         if (token.standard === "NATIVE") {
             if (token.address !== null) {
                 throw new Error(
-                    "Native token address must be null."
+                    `Native token address must be null: ${symbol}.`
                 );
             }
-        } else if (
-            token.standard === "ERC20" &&
-            !isValidAddress(token.address)
-        ) {
-            throw new Error(
-                `Invalid ERC-20 address: ${symbol}.`
-            );
-        } else if (token.standard !== "ERC20") {
+        } else if (token.standard === "ERC20") {
+            if (!isValidAddress(token.address)) {
+                throw new Error(
+                    `Invalid ERC-20 address: ${symbol}.`
+                );
+            }
+        } else {
             throw new Error(
                 `Unsupported token standard: ${symbol}.`
             );
@@ -967,10 +1158,22 @@ function validateTokens(config) {
 
     if (
         tokens.POL.symbol !== config.network.nativeCurrency.symbol ||
+        tokens.POL.name !== "Polygon Ecosystem Token" ||
         tokens.POL.decimals !== config.network.nativeCurrency.decimals
     ) {
         throw new Error(
             "Native token metadata mismatch."
+        );
+    }
+
+    if (
+        addressesEqual(
+            tokens.JJS.address,
+            tokens.USDT0.address
+        )
+    ) {
+        throw new Error(
+            "JJS and USDT0 cannot use the same contract address."
         );
     }
 }
@@ -1104,6 +1307,15 @@ function validateStaking(config) {
     }
 
     if (
+        staking.eventScanConcurrency !== undefined &&
+        staking.eventScanConcurrency > 20
+    ) {
+        throw new Error(
+            "Staking event scan concurrency exceeds the allowed limit."
+        );
+    }
+
+    if (
         !isPlainObject(staking.transaction) ||
         !isPositiveInteger(staking.transaction.confirmations) ||
         !isPositiveInteger(staking.transaction.timeout)
@@ -1117,6 +1329,9 @@ function validateStaking(config) {
 /**
  * Validate liquidity configuration.
  *
+ * This validates PoolKey structure and configuration consistency.
+ * It does not calculate or cryptographically verify the PoolId.
+ *
  * @param {Object} config
  */
 function validateLiquidity(config) {
@@ -1125,21 +1340,28 @@ function validateLiquidity(config) {
     }
 
     const liquidity = config.liquidity;
-    const poolKey = liquidity?.poolKey;
+
+    if (!isPlainObject(liquidity)) {
+        throw new Error(
+            "Invalid liquidity configuration."
+        );
+    }
 
     if (
-        !isPlainObject(liquidity) ||
         liquidity.chainId !== config.network.chainId ||
         !isValidAddress(liquidity.poolManager) ||
         !isValidAddress(liquidity.reservesLens) ||
         !/^0x[a-fA-F0-9]{64}$/.test(
             liquidity.expectedPoolId || ""
-        )
+        ) ||
+        !isPositiveInteger(liquidity.refreshInterval)
     ) {
         throw new Error(
             "Invalid liquidity configuration."
         );
     }
+
+    const poolKey = liquidity.poolKey;
 
     if (
         !isPlainObject(poolKey) ||
@@ -1149,35 +1371,51 @@ function validateLiquidity(config) {
         !Number.isSafeInteger(poolKey.fee) ||
         poolKey.fee < 0 ||
         poolKey.fee > 1000000 ||
-        !isPositiveInteger(poolKey.tickSpacing)
+        !Number.isSafeInteger(poolKey.tickSpacing) ||
+        poolKey.tickSpacing <= 0 ||
+        poolKey.tickSpacing > 32767
     ) {
         throw new Error(
             "Invalid liquidity pool key."
         );
     }
 
-    const currencies = [
-        poolKey.currency0.toLowerCase(),
-        poolKey.currency1.toLowerCase()
-    ];
+    const currency0 = poolKey.currency0.toLowerCase();
+    const currency1 = poolKey.currency1.toLowerCase();
+
+    if (currency0 === currency1) {
+        throw new Error(
+            "Liquidity pool currencies must be different."
+        );
+    }
+
+    if (currency0 > currency1) {
+        throw new Error(
+            "Liquidity pool currencies must be sorted in ascending address order."
+        );
+    }
+
+    const expectedCurrencies = [
+        config.tokens.JJS.address.toLowerCase(),
+        config.tokens.USDT0.address.toLowerCase()
+    ].sort();
 
     if (
-        currencies[0] === currencies[1] ||
-        !currencies.includes(
-            config.tokens.JJS.address.toLowerCase()
-        ) ||
-        !currencies.includes(
-            config.tokens.USDT0.address.toLowerCase()
-        )
+        currency0 !== expectedCurrencies[0] ||
+        currency1 !== expectedCurrencies[1]
     ) {
         throw new Error(
             "Liquidity pool token configuration mismatch."
         );
     }
 
-    if (!isPositiveInteger(liquidity.refreshInterval)) {
+    if (
+        poolKey.fee === 0 &&
+        poolKey.hooks.toLowerCase() ===
+        "0x0000000000000000000000000000000000000000"
+    ) {
         throw new Error(
-            "Invalid liquidity refresh interval."
+            "A zero-fee pool requires a compatible hook configuration."
         );
     }
 }
@@ -1334,26 +1572,32 @@ export function validateConfig(
         );
     }
 
-    if (!isPlainObject(options)) {
+    if (!isPlainObject(rawVersion)) {
         throw new Error(
-            "Invalid configuration validation options."
+            "Invalid configuration version metadata."
         );
     }
 
-    const loaderVersion =
-        options.loaderVersion || DEFAULT_LOADER_VERSION;
+    const loaderVersion = resolveLoaderVersion(options);
+
+    const config = removeDocumentationProperties(
+        rawConfig
+    );
+
+    const version = removeDocumentationProperties(
+        rawVersion
+    );
 
     if (
-        !isNonEmptyString(loaderVersion) ||
-        typeof loaderVersion !== "string"
+        !isPlainObject(config) ||
+        !isPlainObject(version)
     ) {
         throw new Error(
-            "Invalid configuration loader version."
+            "Unable to normalize configuration data."
         );
     }
 
-    const config = removeDocumentationProperties(rawConfig);
-    const version = removeDocumentationProperties(rawVersion);
+    validateSchemaDefinition(CONFIG_SCHEMA);
 
     validateSchemaValue(
         config,

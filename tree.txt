@@ -40,6 +40,7 @@
 │   ├── app-config.json
 │   ├── config-loader.js
 │   ├── config-schema.js
+│   ├── config-utils.js
 │   ├── config-validator.js
 │   └── version.json
 ├── contact.html
@@ -87,4 +88,4 @@
     ├── README.md
     └── web3-config.js
 
-14 directories, 74 files
+14 directories, 75 files

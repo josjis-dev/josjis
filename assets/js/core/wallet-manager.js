@@ -1,7 +1,7 @@
 
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: WALLET MANAGER
  * FILE: assets/js/core/wallet-manager.js
  * ============================================================
@@ -13,7 +13,7 @@
  * RESPONSIBILITIES:
  * - Retrieve wallet state, address, and active chain ID.
  * - Validate wallet connection and network status.
- * - Provide summarized wallet session information.
+ * - Provide wallet session information.
  * - Open wallet connection and network selection modals.
  * - Subscribe to AppKit state, account, network, and provider changes.
  * - Prevent duplicate wallet session notifications.
@@ -24,7 +24,6 @@
  * - Does not create additional AppKit instances.
  * - Does not create wallet providers or signers.
  * - Does not execute blockchain transactions.
- * ============================================================
  */
 
 // ============================================================
@@ -39,12 +38,12 @@ import {
     NETWORK
 } from "./contract-registry.js";
 
+
 // ============================================================
 // 2. NETWORK VALIDATION
 // ============================================================
 
 function getConfiguredChainId() {
-
     const chainId = Number(NETWORK?.CHAIN_ID);
 
     if (
@@ -60,7 +59,6 @@ function getConfiguredChainId() {
 }
 
 function normalizeChainId(value) {
-
     if (
         value === null ||
         value === undefined ||
@@ -69,7 +67,16 @@ function normalizeChainId(value) {
         return null;
     }
 
-    const chainId = Number(value);
+    let chainId;
+
+    if (
+        typeof value === "string" &&
+        /^0x[0-9a-f]+$/i.test(value)
+    ) {
+        chainId = Number.parseInt(value, 16);
+    } else {
+        chainId = Number(value);
+    }
 
     if (
         !Number.isSafeInteger(chainId) ||
@@ -81,12 +88,32 @@ function normalizeChainId(value) {
     return chainId;
 }
 
+
 // ============================================================
-// 3. APPKIT VALIDATION
+// 3. ADDRESS VALIDATION
+// ============================================================
+
+function normalizeAddress(address) {
+    if (
+        typeof address !== "string" ||
+        !/^0x[a-fA-F0-9]{40}$/.test(address.trim())
+    ) {
+        return null;
+    }
+
+    return address.trim();
+}
+
+function isValidAddress(address) {
+    return normalizeAddress(address) !== null;
+}
+
+
+// ============================================================
+// 4. APPKIT VALIDATION
 // ============================================================
 
 function getAppKit() {
-
     if (
         !modal ||
         typeof modal.getState !== "function" ||
@@ -102,47 +129,49 @@ function getAppKit() {
     return modal;
 }
 
+
 // ============================================================
-// 4. CONNECTION STATUS
+// 5. CONNECTION STATUS
 // ============================================================
 
 function buildConnectionStatus(
     address,
     rawChainId
 ) {
-
     const normalizedAddress =
-        typeof address === "string" && address.trim()
-            ? address.trim()
-            : null;
+        normalizeAddress(address);
 
-    const chainId = normalizeChainId(rawChainId);
+    const chainId =
+        normalizeChainId(rawChainId);
 
-    const polygonConnected =
+    const connected =
+        normalizedAddress !== null;
+
+    const correctNetwork =
         chainId !== null &&
         chainId === getConfiguredChainId();
 
     return {
-
-        connected: Boolean(normalizedAddress),
+        connected,
 
         address: normalizedAddress,
 
         chainId,
 
-        isPolygon: polygonConnected,
+        isPolygon: correctNetwork,
 
-        correctNetwork: polygonConnected
+        correctNetwork,
 
+        ready: connected && correctNetwork
     };
 }
 
+
 // ============================================================
-// 5. CALLBACK VALIDATION
+// 6. CALLBACK VALIDATION
 // ============================================================
 
 function validateCallback(callback) {
-
     if (typeof callback !== "function") {
         throw new TypeError(
             "Wallet subscription callback must be a function."
@@ -150,12 +179,12 @@ function validateCallback(callback) {
     }
 }
 
+
 // ============================================================
-// 6. SUBSCRIPTION CLEANUP
+// 7. SUBSCRIPTION CLEANUP
 // ============================================================
 
 function createUnsubscribe(subscription) {
-
     if (typeof subscription === "function") {
         return subscription;
     }
@@ -171,34 +200,27 @@ function createUnsubscribe(subscription) {
 }
 
 function cleanupSubscriptions(cleanups) {
-
     for (const unsubscribe of cleanups) {
-
         try {
-
             unsubscribe();
-
         } catch (error) {
-
             console.warn(
-                "[JosJis Wallet] Subscription cleanup failed:",
-                error
+                "[josjis] Subscription cleanup failed:",
+                error?.message || String(error)
             );
-
         }
     }
 
     cleanups.length = 0;
 }
 
+
 // ============================================================
-// 7. SESSION SIGNATURE
+// 8. SESSION SIGNATURE
 // ============================================================
 
 function createSessionSignature(snapshot) {
-
     return JSON.stringify({
-
         connected: snapshot.connected,
 
         address: snapshot.address
@@ -207,63 +229,59 @@ function createSessionSignature(snapshot) {
 
         chainId: snapshot.chainId,
 
-        isPolygon: snapshot.isPolygon
+        correctNetwork: snapshot.correctNetwork,
 
+        ready: snapshot.ready
     });
 }
 
+
 // ============================================================
-// 8. GET WALLET STATE
+// 9. GET WALLET STATE
 // ============================================================
 
 export function getWalletState() {
-
     return getAppKit().getState();
 }
 
+
 // ============================================================
-// 9. GET CONNECTED ADDRESS
+// 10. GET CONNECTED ADDRESS
 // ============================================================
 
 export function getAddress() {
-
     const address = getAppKit().getAddress();
 
-    return (
-        typeof address === "string" &&
-        address.trim()
-    )
-        ? address.trim()
-        : null;
+    return normalizeAddress(address);
 }
 
+
 // ============================================================
-// 10. GET ACTIVE CHAIN ID
+// 11. GET ACTIVE CHAIN ID
 // ============================================================
 
 export function getChainId() {
-
-    return getAppKit().getChainId() ?? null;
+    return normalizeChainId(
+        getAppKit().getChainId()
+    );
 }
 
+
 // ============================================================
-// 11. CHECK WALLET CONNECTION
+// 12. CHECK WALLET CONNECTION
 // ============================================================
 
 export function isConnected() {
-
-    return Boolean(getAddress());
+    return getAddress() !== null;
 }
 
+
 // ============================================================
-// 12. CHECK POLYGON NETWORK
+// 13. CHECK CONFIGURED NETWORK
 // ============================================================
 
 export function isPolygon() {
-
-    const chainId = normalizeChainId(
-        getChainId()
-    );
+    const chainId = getChainId();
 
     return (
         chainId !== null &&
@@ -271,12 +289,24 @@ export function isPolygon() {
     );
 }
 
+
 // ============================================================
-// 13. GET CONNECTION STATUS
+// 14. CHECK WALLET READINESS
+// ============================================================
+
+export function isWalletReady() {
+    return (
+        isConnected() &&
+        isPolygon()
+    );
+}
+
+
+// ============================================================
+// 15. GET CONNECTION STATUS
 // ============================================================
 
 export function getConnectionStatus() {
-
     const appKit = getAppKit();
 
     return buildConnectionStatus(
@@ -285,12 +315,12 @@ export function getConnectionStatus() {
     );
 }
 
+
 // ============================================================
-// 14. GET WALLET SESSION SNAPSHOT
+// 16. GET WALLET SESSION SNAPSHOT
 // ============================================================
 
 export function getSessionSnapshot() {
-
     const appKit = getAppKit();
 
     const state = appKit.getState();
@@ -300,49 +330,43 @@ export function getSessionSnapshot() {
     const chainId = appKit.getChainId();
 
     return {
-
         ...buildConnectionStatus(
             address,
             chainId
         ),
 
         state
-
     };
 }
 
+
 // ============================================================
-// 15. OPEN CONNECT MODAL
+// 17. OPEN CONNECT MODAL
 // ============================================================
 
 export function openConnectModal() {
-
-    const appKit = getAppKit();
-
-    return appKit.open({
+    return getAppKit().open({
         view: "Connect"
     });
 }
 
+
 // ============================================================
-// 16. OPEN NETWORK MODAL
+// 18. OPEN NETWORK MODAL
 // ============================================================
 
 export function openNetworkModal() {
-
-    const appKit = getAppKit();
-
-    return appKit.open({
+    return getAppKit().open({
         view: "Networks"
     });
 }
 
+
 // ============================================================
-// 17. SUBSCRIBE TO APPKIT STATE
+// 19. SUBSCRIBE TO APPKIT STATE
 // ============================================================
 
 export function subscribeState(callback) {
-
     validateCallback(callback);
 
     const appKit = getAppKit();
@@ -356,12 +380,12 @@ export function subscribeState(callback) {
     return appKit.subscribeState(callback);
 }
 
+
 // ============================================================
-// 18. SUBSCRIBE TO ACCOUNT CHANGES
+// 20. SUBSCRIBE TO ACCOUNT CHANGES
 // ============================================================
 
 export function subscribeAccount(callback) {
-
     validateCallback(callback);
 
     const appKit = getAppKit();
@@ -375,12 +399,12 @@ export function subscribeAccount(callback) {
     return appKit.subscribeAccount(callback);
 }
 
+
 // ============================================================
-// 19. SUBSCRIBE TO NETWORK CHANGES
+// 21. SUBSCRIBE TO NETWORK CHANGES
 // ============================================================
 
 export function subscribeNetwork(callback) {
-
     validateCallback(callback);
 
     const appKit = getAppKit();
@@ -394,12 +418,12 @@ export function subscribeNetwork(callback) {
     return appKit.subscribeNetwork(callback);
 }
 
+
 // ============================================================
-// 20. SUBSCRIBE TO PROVIDER CHANGES
+// 22. SUBSCRIBE TO PROVIDER CHANGES
 // ============================================================
 
 export function subscribeProviders(callback) {
-
     validateCallback(callback);
 
     const appKit = getAppKit();
@@ -413,15 +437,15 @@ export function subscribeProviders(callback) {
     return appKit.subscribeProviders(callback);
 }
 
+
 // ============================================================
-// 21. SUBSCRIBE TO UNIFIED WALLET SESSION
+// 23. SUBSCRIBE TO UNIFIED WALLET SESSION
 // ============================================================
 
 export function subscribeSession(
     callback,
     options = {}
 ) {
-
     validateCallback(callback);
 
     if (
@@ -446,35 +470,25 @@ export function subscribeSession(
     let lastSignature = null;
 
     function deliver(snapshot, eventType) {
-
         try {
-
             callback(snapshot, {
-
                 type: eventType,
-
                 timestamp: Date.now()
-
             });
-
         } catch (error) {
-
             console.error(
-                "[JosJis Wallet] Session callback failed:",
-                error
+                "[josjis] Session callback failed:",
+                error?.message || String(error)
             );
-
         }
     }
 
     function notify(eventType) {
-
         if (!active) {
             return;
         }
 
         try {
-
             const snapshot = getSessionSnapshot();
 
             const signature =
@@ -487,14 +501,11 @@ export function subscribeSession(
             lastSignature = signature;
 
             deliver(snapshot, eventType);
-
         } catch (error) {
-
             console.error(
-                "[JosJis Wallet] Session notification failed:",
-                error
+                "[josjis] Session notification failed:",
+                error?.message || String(error)
             );
-
         }
     }
 
@@ -502,7 +513,6 @@ export function subscribeSession(
         methodName,
         eventType
     ) {
-
         const subscribe = appKit[methodName];
 
         if (typeof subscribe !== "function") {
@@ -520,7 +530,6 @@ export function subscribeSession(
     }
 
     try {
-
         const initialSnapshot = getSessionSnapshot();
 
         lastSignature =
@@ -547,16 +556,12 @@ export function subscribeSession(
         );
 
         if (emitCurrent) {
-
             deliver(
                 initialSnapshot,
                 "initial"
             );
-
         }
-
     } catch (error) {
-
         active = false;
 
         cleanupSubscriptions(cleanups);
@@ -565,7 +570,6 @@ export function subscribeSession(
     }
 
     return function unsubscribeSession() {
-
         if (!active) {
             return;
         }
@@ -576,27 +580,26 @@ export function subscribeSession(
     };
 }
 
+
 // ============================================================
-// 22. GET WALLET INFORMATION
+// 24. GET WALLET INFORMATION
 // ============================================================
 
 export function getWalletInfo() {
-
     const status = getConnectionStatus();
 
     return {
-
         ...status,
 
         shortAddress: status.address
             ? `${status.address.slice(0, 6)}...${status.address.slice(-4)}`
             : null
-
     };
 }
 
+
 // ============================================================
-// 23. EXPORT SHARED APPKIT INSTANCE
+// 25. EXPORT SHARED APPKIT INSTANCE
 // ============================================================
 
 export {

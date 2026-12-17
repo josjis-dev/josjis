@@ -12,9 +12,9 @@
  *
  * RESPONSIBILITIES:
  * - Define required configuration sections.
- * - Define supported data types.
+ * - Define supported data types and constraints.
  * - Define nested configuration structures.
- * - Define optional configuration properties.
+ * - Reject unknown configuration properties.
  * - Provide an immutable configuration schema.
  *
  * ============================================================
@@ -23,6 +23,91 @@
 import { deepFreeze } from "./config-utils.js";
 
 export const CONFIG_SCHEMA_VERSION = 1;
+
+/**
+ * Create a strict object schema.
+ *
+ * Unknown properties are rejected.
+ * Documentation properties must be removed before validation.
+ *
+ * @param {string[]} required
+ * @param {Object} properties
+ * @returns {Object}
+ */
+function objectSchema(required, properties) {
+    return {
+        type: "object",
+        required,
+        properties,
+        additionalProperties: false
+    };
+}
+
+/**
+ * Create a non-empty string schema.
+ *
+ * @param {Object} options
+ * @returns {Object}
+ */
+function stringSchema(options = {}) {
+    return {
+        type: "string",
+        minLength: 1,
+        ...options
+    };
+}
+
+/**
+ * Create a positive integer schema.
+ *
+ * @param {Object} options
+ * @returns {Object}
+ */
+function positiveIntegerSchema(options = {}) {
+    return {
+        type: "integer",
+        minimum: 1,
+        ...options
+    };
+}
+
+/**
+ * Create a contract address schema.
+ *
+ * @returns {Object}
+ */
+function contractAddressSchema() {
+    return {
+        $ref: "#/$defs/contractAddress"
+    };
+}
+
+/**
+ * Create a nullable contract address schema.
+ *
+ * @returns {Object}
+ */
+function nullableContractAddressSchema() {
+    return {
+        anyOf: [
+            contractAddressSchema(),
+            { type: "null" }
+        ]
+    };
+}
+
+/**
+ * Create a URL schema.
+ *
+ * @returns {Object}
+ */
+function urlSchema() {
+    return {
+        type: "string",
+        format: "uri",
+        minLength: 1
+    };
+}
 
 export const CONFIG_SCHEMA = deepFreeze({
     $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -60,9 +145,8 @@ export const CONFIG_SCHEMA = deepFreeze({
             format: "date"
         },
 
-        app: {
-            type: "object",
-            required: [
+        app: objectSchema(
+            [
                 "name",
                 "description",
                 "environment",
@@ -71,42 +155,19 @@ export const CONFIG_SCHEMA = deepFreeze({
                 "defaultChainId",
                 "defaultTokenSymbol"
             ],
-            properties: {
-                name: {
-                    type: "string",
-                    minLength: 1
-                },
-                description: {
-                    type: "string",
-                    minLength: 1
-                },
-                environment: {
-                    type: "string",
-                    minLength: 1
-                },
-                tagline: {
-                    type: "string",
-                    minLength: 1
-                },
-                websiteUrl: {
-                    type: "string",
-                    format: "uri"
-                },
-                defaultChainId: {
-                    type: "integer",
-                    minimum: 1
-                },
-                defaultTokenSymbol: {
-                    type: "string",
-                    minLength: 1
-                }
-            },
-            additionalProperties: true
-        },
+            {
+                name: stringSchema(),
+                description: stringSchema(),
+                environment: stringSchema(),
+                tagline: stringSchema(),
+                websiteUrl: urlSchema(),
+                defaultChainId: positiveIntegerSchema(),
+                defaultTokenSymbol: stringSchema()
+            }
+        ),
 
-        network: {
-            type: "object",
-            required: [
+        network: objectSchema(
+            [
                 "name",
                 "chainId",
                 "chainHex",
@@ -114,231 +175,166 @@ export const CONFIG_SCHEMA = deepFreeze({
                 "nativeCurrency",
                 "explorer"
             ],
-            properties: {
-                name: {
-                    type: "string",
-                    minLength: 1
-                },
-                chainId: {
-                    type: "integer",
-                    minimum: 1
-                },
+            {
+                name: stringSchema(),
+
+                chainId: positiveIntegerSchema(),
+
                 chainHex: {
                     type: "string",
                     pattern: "^0x[0-9a-fA-F]+$"
                 },
-                rpcNetwork: {
-                    type: "string",
-                    minLength: 1
-                },
-                nativeCurrency: {
-                    type: "object",
-                    required: [
+
+                rpcNetwork: stringSchema(),
+
+                nativeCurrency: objectSchema(
+                    [
                         "name",
                         "symbol",
                         "decimals"
                     ],
-                    properties: {
-                        name: {
-                            type: "string",
-                            minLength: 1
-                        },
-                        symbol: {
-                            type: "string",
-                            minLength: 1
-                        },
+                    {
+                        name: stringSchema(),
+                        symbol: stringSchema(),
                         decimals: {
                             type: "integer",
                             minimum: 0,
                             maximum: 255
                         }
-                    },
-                    additionalProperties: true
-                },
-                explorer: {
-                    type: "object",
-                    required: [
+                    }
+                ),
+
+                explorer: objectSchema(
+                    [
                         "name",
                         "baseUrl",
                         "addressUrl",
                         "tokenUrl",
                         "transactionUrl"
                     ],
-                    properties: {
-                        name: {
-                            type: "string",
-                            minLength: 1
-                        },
-                        baseUrl: {
-                            type: "string",
-                            format: "uri"
-                        },
-                        addressUrl: {
-                            type: "string",
-                            format: "uri"
-                        },
-                        tokenUrl: {
-                            type: "string",
-                            format: "uri"
-                        },
-                        transactionUrl: {
-                            type: "string",
-                            format: "uri"
-                        }
-                    },
-                    additionalProperties: true
-                }
-            },
-            additionalProperties: true
-        },
+                    {
+                        name: stringSchema(),
+                        baseUrl: urlSchema(),
+                        addressUrl: urlSchema(),
+                        tokenUrl: urlSchema(),
+                        transactionUrl: urlSchema()
+                    }
+                )
+            }
+        ),
 
-        rpc: {
-            type: "object",
-            required: [
+        rpc: objectSchema(
+            [
                 "timeout",
                 "endpoints"
             ],
-            properties: {
-                timeout: {
-                    type: "integer",
-                    minimum: 1
-                },
+            {
+                timeout: positiveIntegerSchema(),
+
                 retryAttempts: {
                     type: "integer",
                     minimum: 0
                 },
+
                 retryDelay: {
                     type: "integer",
                     minimum: 0
                 },
+
                 healthCheckInterval: {
                     type: "integer",
                     minimum: 0
                 },
+
                 failureThreshold: {
                     type: "integer",
                     minimum: 0
                 },
+
                 cooldownPeriod: {
                     type: "integer",
                     minimum: 0
                 },
+
                 endpoints: {
                     type: "array",
                     minItems: 1,
-                    items: {
-                        type: "object",
-                        required: [
+                    items: objectSchema(
+                        [
                             "name",
                             "url",
                             "enabled"
                         ],
-                        properties: {
-                            name: {
-                                type: "string",
-                                minLength: 1
-                            },
-                            url: {
-                                type: "string",
-                                format: "uri"
-                            },
+                        {
+                            name: stringSchema(),
+                            url: urlSchema(),
                             enabled: {
                                 type: "boolean"
                             },
-                            priority: {
-                                type: "integer",
-                                minimum: 1
-                            }
-                        },
-                        additionalProperties: true
-                    }
+                            priority: positiveIntegerSchema()
+                        }
+                    )
                 }
-            },
-            additionalProperties: true
-        },
+            }
+        ),
 
-        dependencies: {
-            type: "object",
-            required: [
+        dependencies: objectSchema(
+            [
                 "ethers",
                 "reownAppKit",
                 "reownEthersAdapter"
             ],
-            properties: {
+            {
                 ethers: {
                     $ref: "#/$defs/dependency"
                 },
+
                 reownAppKit: {
                     $ref: "#/$defs/dependency"
                 },
+
                 reownEthersAdapter: {
                     $ref: "#/$defs/dependency"
                 }
-            },
-            additionalProperties: true
-        },
+            }
+        ),
 
-        contracts: {
-            type: "object",
-            required: [
+        contracts: objectSchema(
+            [
                 "JJS_TOKEN",
                 "JJS_STAKING"
             ],
-            properties: {
-                JJS_TOKEN: {
-                    $ref: "#/$defs/contractAddress"
-                },
-                JJS_STAKING: {
-                    $ref: "#/$defs/contractAddress"
-                },
-                JJS_LOCKER: {
-                    anyOf: [
-                        {
-                            $ref: "#/$defs/contractAddress"
-                        },
-                        {
-                            type: "null"
-                        }
-                    ]
-                },
-                JJS_LIQUIDITY: {
-                    anyOf: [
-                        {
-                            $ref: "#/$defs/contractAddress"
-                        },
-                        {
-                            type: "null"
-                        }
-                    ]
-                }
-            },
-            additionalProperties: true
-        },
+            {
+                JJS_TOKEN: contractAddressSchema(),
+                JJS_STAKING: contractAddressSchema(),
+                JJS_LOCKER: nullableContractAddressSchema(),
+                JJS_LIQUIDITY: nullableContractAddressSchema()
+            }
+        ),
 
-        tokens: {
-            type: "object",
-            required: [
+        tokens: objectSchema(
+            [
                 "JJS",
                 "USDT0",
                 "POL"
             ],
-            properties: {
+            {
                 JJS: {
                     $ref: "#/$defs/token"
                 },
+
                 USDT0: {
                     $ref: "#/$defs/token"
                 },
+
                 POL: {
                     $ref: "#/$defs/token"
                 }
-            },
-            additionalProperties: true
-        },
+            }
+        ),
 
-        staking: {
-            type: "object",
-            required: [
+        staking: objectSchema(
+            [
                 "contractAddress",
                 "deploymentBlock",
                 "autoRefresh",
@@ -347,63 +343,34 @@ export const CONFIG_SCHEMA = deepFreeze({
                 "cacheDuration",
                 "transaction"
             ],
-            properties: {
-                contractAddress: {
-                    $ref: "#/$defs/contractAddress"
-                },
-                deploymentBlock: {
-                    type: "integer",
-                    minimum: 1
-                },
-                autoRefresh: {
-                    type: "integer",
-                    minimum: 1
-                },
-                logChunkSize: {
-                    type: "integer",
-                    minimum: 1
-                },
-                eventScanOverlap: {
-                    type: "integer",
-                    minimum: 1
-                },
-                eventScanConcurrency: {
-                    type: "integer",
-                    minimum: 1
-                },
-                positionBatchSize: {
-                    type: "integer",
-                    minimum: 1
-                },
-                cacheDuration: {
-                    type: "integer",
-                    minimum: 1
-                },
-                transaction: {
-                    type: "object",
-                    required: [
+            {
+                contractAddress: contractAddressSchema(),
+
+                deploymentBlock: positiveIntegerSchema(),
+                autoRefresh: positiveIntegerSchema(),
+                logChunkSize: positiveIntegerSchema(),
+
+                eventScanOverlap: positiveIntegerSchema(),
+                eventScanConcurrency: positiveIntegerSchema(),
+
+                positionBatchSize: positiveIntegerSchema(),
+                cacheDuration: positiveIntegerSchema(),
+
+                transaction: objectSchema(
+                    [
                         "confirmations",
                         "timeout"
                     ],
-                    properties: {
-                        confirmations: {
-                            type: "integer",
-                            minimum: 1
-                        },
-                        timeout: {
-                            type: "integer",
-                            minimum: 1
-                        }
-                    },
-                    additionalProperties: true
-                }
-            },
-            additionalProperties: true
-        },
+                    {
+                        confirmations: positiveIntegerSchema(),
+                        timeout: positiveIntegerSchema()
+                    }
+                )
+            }
+        ),
 
-        liquidity: {
-            type: "object",
-            required: [
+        liquidity: objectSchema(
+            [
                 "chainId",
                 "poolManager",
                 "reservesLens",
@@ -411,186 +378,138 @@ export const CONFIG_SCHEMA = deepFreeze({
                 "refreshInterval",
                 "poolKey"
             ],
-            properties: {
-                chainId: {
-                    type: "integer",
-                    minimum: 1
-                },
-                poolManager: {
-                    $ref: "#/$defs/contractAddress"
-                },
-                reservesLens: {
-                    $ref: "#/$defs/contractAddress"
-                },
+            {
+                chainId: positiveIntegerSchema(),
+
+                poolManager: contractAddressSchema(),
+                reservesLens: contractAddressSchema(),
+
                 expectedPoolId: {
                     type: "string",
                     pattern: "^0x[a-fA-F0-9]{64}$"
                 },
-                refreshInterval: {
-                    type: "integer",
-                    minimum: 1
-                },
-                poolKey: {
-                    type: "object",
-                    required: [
+
+                refreshInterval: positiveIntegerSchema(),
+
+                poolKey: objectSchema(
+                    [
                         "currency0",
                         "currency1",
                         "fee",
                         "tickSpacing",
                         "hooks"
                     ],
-                    properties: {
-                        currency0: {
-                            $ref: "#/$defs/contractAddress"
-                        },
-                        currency1: {
-                            $ref: "#/$defs/contractAddress"
-                        },
+                    {
+                        currency0: contractAddressSchema(),
+                        currency1: contractAddressSchema(),
+
                         fee: {
                             type: "integer",
-                            minimum: 0
+                            minimum: 0,
+                            maximum: 1000000
                         },
-                        tickSpacing: {
-                            type: "integer",
-                            minimum: 1
-                        },
+
+                        tickSpacing: positiveIntegerSchema(),
+
                         hooks: {
                             $ref: "#/$defs/anyAddress"
                         }
-                    },
-                    additionalProperties: true
-                }
-            },
-            additionalProperties: true
-        },
+                    }
+                )
+            }
+        ),
 
-        donations: {
-            type: "object",
-            required: [
+        donations: objectSchema(
+            [
                 "walletAddress",
                 "supportedTokens"
             ],
-            properties: {
-                walletAddress: {
-                    $ref: "#/$defs/contractAddress"
-                },
+            {
+                walletAddress: contractAddressSchema(),
+
                 supportedTokens: {
                     type: "array",
                     minItems: 1,
                     uniqueItems: true,
-                    items: {
-                        type: "string",
-                        minLength: 1
-                    }
+                    items: stringSchema()
                 }
-            },
-            additionalProperties: true
-        },
+            }
+        ),
 
-        appKit: {
-            type: "object",
-            required: [
+        appKit: objectSchema(
+            [
                 "projectId",
                 "network",
                 "enableReconnect",
                 "enableAnalytics",
                 "metadata"
             ],
-            properties: {
+            {
                 projectId: {
                     type: "string",
-                    minLength: 1
+                    pattern: "^[a-fA-F0-9]{32}$"
                 },
-                network: {
-                    type: "string",
-                    minLength: 1
-                },
+
+                network: stringSchema(),
+
                 enableReconnect: {
                     type: "boolean"
                 },
+
                 enableAnalytics: {
                     type: "boolean"
                 },
-                metadata: {
-                    type: "object",
-                    required: [
+
+                metadata: objectSchema(
+                    [
                         "name",
                         "description",
                         "url",
                         "icons"
                     ],
-                    properties: {
-                        name: {
-                            type: "string",
-                            minLength: 1
-                        },
-                        description: {
-                            type: "string",
-                            minLength: 1
-                        },
-                        url: {
-                            type: "string",
-                            format: "uri"
-                        },
+                    {
+                        name: stringSchema(),
+                        description: stringSchema(),
+                        url: urlSchema(),
+
                         icons: {
                             type: "array",
                             minItems: 1,
-                            items: {
-                                type: "string",
-                                format: "uri"
-                            }
+                            items: urlSchema()
                         }
-                    },
-                    additionalProperties: true
-                }
-            },
-            additionalProperties: true
-        },
+                    }
+                )
+            }
+        ),
 
-        social: {
-            type: "object",
-            properties: {
-                x: {
-                    type: "string",
-                    format: "uri"
-                },
-                telegram: {
-                    type: "string",
-                    format: "uri"
-                },
-                tiktok: {
-                    type: "string",
-                    format: "uri"
-                }
-            },
-            additionalProperties: true
-        }
+        social: objectSchema(
+            [],
+            {
+                x: urlSchema(),
+                telegram: urlSchema(),
+                tiktok: urlSchema()
+            }
+        )
     },
 
     $defs: {
-        dependency: {
-            type: "object",
-            required: [
+        dependency: objectSchema(
+            [
                 "name",
                 "version",
                 "source"
             ],
-            properties: {
-                name: {
-                    type: "string",
-                    minLength: 1
-                },
+            {
+                name: stringSchema(),
+
                 version: {
                     type: "string",
                     pattern: "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
                 },
-                source: {
-                    type: "string",
-                    format: "uri"
-                }
-            },
-            additionalProperties: true
-        },
+
+                source: urlSchema()
+            }
+        ),
 
         contractAddress: {
             type: "string",
@@ -602,51 +521,37 @@ export const CONFIG_SCHEMA = deepFreeze({
             pattern: "^0x[a-fA-F0-9]{40}$"
         },
 
-        token: {
-            type: "object",
-            required: [
+        token: objectSchema(
+            [
                 "name",
                 "symbol",
                 "address",
                 "decimals",
                 "standard"
             ],
-            properties: {
-                name: {
-                    type: "string",
-                    minLength: 1
-                },
-                symbol: {
-                    type: "string",
-                    minLength: 1
-                },
-                address: {
-                    anyOf: [
-                        {
-                            $ref: "#/$defs/contractAddress"
-                        },
-                        {
-                            type: "null"
-                        }
-                    ]
-                },
+            {
+                name: stringSchema(),
+                symbol: stringSchema(),
+
+                address: nullableContractAddressSchema(),
+
                 decimals: {
                     type: "integer",
                     minimum: 0,
                     maximum: 255
                 },
+
                 standard: {
                     enum: [
                         "ERC20",
                         "NATIVE"
                     ]
                 }
-            },
-            additionalProperties: true
-        }
+            }
+        )
     },
 
-    additionalProperties: true
+    additionalProperties: false
 });
 
 export default CONFIG_SCHEMA;

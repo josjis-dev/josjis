@@ -1,14 +1,14 @@
 
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: DATA MANAGER
  * FILE: assets/js/core/data-manager.js
  * ============================================================
  *
  * PURPOSE:
  * Centralizes wallet, token, balance, and dashboard data
- * management for the JosJis ecosystem.
+ * management for the josjis ecosystem.
  *
  * RESPONSIBILITIES:
  * - Retrieve wallet information.
@@ -38,7 +38,8 @@
 import {
     getAllBalances,
     getTokenDetails,
-    getTotalSupply
+    getTotalSupply,
+    getSupportedAssetNames
 } from "./token-manager.js";
 
 
@@ -169,6 +170,8 @@ function cloneData(value) {
 /**
  * Validates and normalizes wallet balance information.
  *
+ * Supported assets are obtained from Token Manager.
+ *
  * @param {Object} balances - Raw balance information.
  * @returns {Object} Validated balance information.
  */
@@ -184,11 +187,16 @@ function validateBalances(balances) {
         );
     }
 
-    const keys = [
-        "JJS",
-        "POL",
-        "USDT0"
-    ];
+    const keys = getSupportedAssetNames();
+
+    if (
+        !Array.isArray(keys) ||
+        keys.length === 0
+    ) {
+        throw new Error(
+            "No supported assets are registered."
+        );
+    }
 
     const output = {};
 
@@ -287,7 +295,7 @@ export async function loadWalletData(
     suppliedBalances = null
 ) {
 
-    const normalizedAddress = normalizeAddress(address);
+    normalizeAddress(address);
 
     // --------------------------------------------------------
     // MODE 1: USE SUPPLIED BALANCES
@@ -328,7 +336,7 @@ export async function loadWalletData(
 
     if (
         walletLoadPromise &&
-        walletLoadAddress === normalizedAddress
+        walletLoadAddress === address.trim().toLowerCase()
     ) {
         return walletLoadPromise;
     }
@@ -336,6 +344,8 @@ export async function loadWalletData(
     // --------------------------------------------------------
     // MODE 3: START A NEW WALLET REQUEST
     // --------------------------------------------------------
+
+    const normalizedAddress = address.trim().toLowerCase();
 
     const requestVersion = ++walletRequestVersion;
     const currentCacheVersion = cacheVersion;
@@ -541,6 +551,7 @@ export async function loadAllTotalSupply() {
                             result.reason
                         )
                     }
+
             ];
 
         })
@@ -555,7 +566,7 @@ export async function loadAllTotalSupply() {
 // ============================================================
 
 /**
- * Collects all required information for the JosJis dashboard.
+ * Collects all required information for the josjis dashboard.
  *
  * @param {string} address - Connected wallet address.
  * @param {Object|null} suppliedBalances - Optional existing balances.

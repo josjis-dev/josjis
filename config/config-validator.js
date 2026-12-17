@@ -1,14 +1,14 @@
 
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: CONFIGURATION VALIDATOR
  * FILE: config/config-validator.js
  * ============================================================
  *
  * PURPOSE:
  * Validates the structure, metadata, compatibility, and
- * business rules of the centralized JosJis configuration.
+ * business rules of the centralized configuration.
  *
  * ============================================================
  */
@@ -77,6 +77,11 @@ const EXPECTED_DEPENDENCIES = Object.freeze({
  * It is not a complete JSON Schema implementation.
  */
 const SUPPORTED_SCHEMA_KEYWORDS = new Set([
+    "$schema",
+    "$id",
+    "$defs",
+    "title",
+    "description",
     "$ref",
     "anyOf",
     "type",
@@ -256,6 +261,48 @@ function validateSchemaDefinition(schema, path = "$schema") {
         if (!SUPPORTED_SCHEMA_KEYWORDS.has(key)) {
             throw new Error(
                 `Unsupported schema keyword: ${key}.`
+            );
+        }
+    }
+
+    for (const key of [
+        "$schema",
+        "$id",
+        "title",
+        "description"
+    ]) {
+        if (
+            schema[key] !== undefined &&
+            typeof schema[key] !== "string"
+        ) {
+            schemaError(
+                path,
+                `Invalid ${key} metadata.`
+            );
+        }
+    }
+
+    if (schema.$defs !== undefined) {
+        if (!isPlainObject(schema.$defs)) {
+            schemaError(
+                path,
+                "Invalid $defs definition."
+            );
+        }
+
+        for (const [key, definition] of Object.entries(
+            schema.$defs
+        )) {
+            if (!key.trim()) {
+                schemaError(
+                    path,
+                    "Schema definition keys cannot be empty."
+                );
+            }
+
+            validateSchemaDefinition(
+                definition,
+                `${path}.$defs.${key}`
             );
         }
     }
@@ -1554,7 +1601,7 @@ function validateSocial(config) {
 }
 
 /**
- * Validate the complete JosJis configuration.
+ * Validate the complete configuration.
  *
  * @param {Object} rawConfig
  * @param {Object} rawVersion

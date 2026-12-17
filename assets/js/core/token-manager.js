@@ -1,37 +1,8 @@
 
 /**
- * ============================================================
- * PROJECT: josjis
- * MODULE: TOKEN MANAGER
- * FILE: assets/js/core/token-manager.js
- * NETWORK: Configured Network
- * ============================================================
- *
- * PURPOSE:
  * Provides read-only access to registered ERC20 tokens
  * and the native network asset.
- *
- * RESPONSIBILITIES:
- * - Create ERC20 contract instances.
- * - Retrieve token metadata.
- * - Retrieve native asset balances.
- * - Retrieve ERC20 token balances.
- * - Retrieve balances for all registered assets.
- * - Retrieve token total supply.
- * - Retrieve ERC20 spending allowances.
- *
- * CONFIGURATION:
- * - Ethers dependency: Central App Configuration.
- * - Token addresses and metadata: Contract Registry.
- * - RPC operations: RPC Manager.
- *
- * IMPORTANT:
- * This module performs read-only blockchain operations.
  */
-
-// ============================================================
-// 1. CENTRAL CONFIGURATION
-// ============================================================
 
 import {
     configReady,
@@ -42,15 +13,14 @@ await configReady;
 
 const APP_CONFIG = getConfig();
 
-if (!APP_CONFIG?.dependencies?.ethers?.source) {
+if (
+    !APP_CONFIG?.dependencies?.ethers?.source ||
+    typeof APP_CONFIG.dependencies.ethers.source !== "string"
+) {
     throw new Error(
         "Ethers dependency is missing from central configuration."
     );
 }
-
-// ============================================================
-// 2. EXTERNAL DEPENDENCIES
-// ============================================================
 
 const {
     Contract,
@@ -59,10 +29,6 @@ const {
 } = await import(
     APP_CONFIG.dependencies.ethers.source
 );
-
-// ============================================================
-// 3. CORE DEPENDENCIES
-// ============================================================
 
 import {
     CONTRACTS,
@@ -75,15 +41,9 @@ import {
 } from "./rpc-manager.js";
 
 // ============================================================
-// 4. TOKEN CONFIGURATION
+// TOKEN CONFIGURATION
 // ============================================================
 
-/**
- * Retrieves and validates a registered ERC20 token.
- *
- * @param {string} tokenName - Registered token identifier.
- * @returns {object} Registered token configuration.
- */
 function getErc20TokenConfig(tokenName) {
     if (
         typeof tokenName !== "string" ||
@@ -109,7 +69,10 @@ function getErc20TokenConfig(tokenName) {
         );
     }
 
-    if (!isAddress(token.address)) {
+    if (
+        typeof token.address !== "string" ||
+        !isAddress(token.address)
+    ) {
         throw new Error(
             `Invalid contract address for ${normalizedName}.`
         );
@@ -137,14 +100,10 @@ function getErc20TokenConfig(tokenName) {
     return token;
 }
 
-/**
- * Returns identifiers for all registered supported assets.
- *
- * ERC20 assets are obtained from Contract Registry.
- * The native asset is obtained from Native Token configuration.
- *
- * @returns {string[]} Supported asset identifiers.
- */
+// ============================================================
+// SUPPORTED ASSETS
+// ============================================================
+
 export function getSupportedAssetNames() {
     const tokenNames = Object.keys(CONTRACTS);
 
@@ -160,6 +119,8 @@ export function getSupportedAssetNames() {
 
     if (
         !NATIVE_TOKEN ||
+        typeof NATIVE_TOKEN.name !== "string" ||
+        !NATIVE_TOKEN.name.trim() ||
         typeof NATIVE_TOKEN.symbol !== "string" ||
         !NATIVE_TOKEN.symbol.trim() ||
         !Number.isInteger(NATIVE_TOKEN.decimals) ||
@@ -182,16 +143,9 @@ export function getSupportedAssetNames() {
 }
 
 // ============================================================
-// 5. WALLET ADDRESS VALIDATION
+// ADDRESS VALIDATION
 // ============================================================
 
-/**
- * Validates an Ethereum-compatible wallet address.
- *
- * @param {string} address - Wallet address.
- * @param {string} label - Address description.
- * @returns {string} Validated address.
- */
 function validateAddress(address, label = "Wallet") {
     if (
         typeof address !== "string" ||
@@ -206,42 +160,93 @@ function validateAddress(address, label = "Wallet") {
 }
 
 // ============================================================
-// 6. ERC20 CONTRACT CREATION
+// PROVIDER VALIDATION
 // ============================================================
 
-/**
- * Creates an ERC20 contract instance.
- *
- * @param {string} tokenName - Registered token identifier.
- * @param {object} provider - Ethers-compatible RPC provider.
- * @returns {Contract} Connected ERC20 contract instance.
- */
-export function getTokenContract(tokenName, provider) {
-    const token = getErc20TokenConfig(tokenName);
-
-    if (!provider) {
+function validateProvider(provider) {
+    if (
+        !provider ||
+        typeof provider !== "object"
+    ) {
         throw new Error(
             "RPC provider is not available."
+        );
+    }
+
+    return provider;
+}
+
+// ============================================================
+// CONTRACT CREATION
+// ============================================================
+
+export function getTokenContract(tokenName, provider) {
+    const token = getErc20TokenConfig(tokenName);
+    const validProvider = validateProvider(provider);
+
+    if (!Array.isArray(ABIS?.ERC20) || ABIS.ERC20.length === 0) {
+        throw new Error(
+            "ERC20 ABI is unavailable."
         );
     }
 
     return new Contract(
         token.address,
         ABIS.ERC20,
-        provider
+        validProvider
     );
 }
 
 // ============================================================
-// 7. TOKEN INFORMATION
+// ON-CHAIN DECIMAL VALIDATION
 // ============================================================
 
-/**
- * Retrieves metadata for a registered token or native asset.
- *
- * @param {string} tokenName - Registered token identifier.
- * @returns {Promise<object>} Token metadata.
- */
+async function validateOnChainDecimals(contract, tokenName) {
+    if (
+        !contract ||
+        typeof contract.decimals !== "function"
+    ) {
+        throw new Error(
+            `Decimals method is unavailable for ${tokenName}.`
+        );
+    }
+
+    const token = getErc20TokenConfig(tokenName);
+    const onChainValue = await contract.decimals();
+
+    let onChainDecimals;
+
+    try {
+        onChainDecimals = Number(onChainValue);
+    } catch {
+        throw new Error(
+            `Invalid on-chain decimals for ${tokenName}.`
+        );
+    }
+
+    if (
+        !Number.isInteger(onChainDecimals) ||
+        onChainDecimals < 0 ||
+        onChainDecimals > 255
+    ) {
+        throw new Error(
+            `Invalid on-chain decimals for ${tokenName}.`
+        );
+    }
+
+    if (onChainDecimals !== token.decimals) {
+        throw new Error(
+            `Decimal mismatch for ${tokenName}. Configured: ${token.decimals}, on-chain: ${onChainDecimals}.`
+        );
+    }
+
+    return onChainDecimals;
+}
+
+// ============================================================
+// TOKEN METADATA
+// ============================================================
+
 export async function getTokenDetails(tokenName) {
     if (
         typeof tokenName !== "string" ||
@@ -272,29 +277,41 @@ export async function getTokenDetails(tokenName) {
             provider
         );
 
-        const [name, symbol, decimals] =
-            await Promise.all([
-                contract.name(),
-                contract.symbol(),
-                contract.decimals()
-            ]);
-
-        const normalizedDecimals = Number(decimals);
+        const [
+            name,
+            symbol,
+            decimals
+        ] = await Promise.all([
+            contract.name(),
+            contract.symbol(),
+            validateOnChainDecimals(
+                contract,
+                normalizedName
+            )
+        ]);
 
         if (
-            !Number.isInteger(normalizedDecimals) ||
-            normalizedDecimals < 0 ||
-            normalizedDecimals > 255
+            typeof name !== "string" ||
+            !name.trim()
         ) {
             throw new Error(
-                `Invalid on-chain decimals for ${normalizedName}.`
+                `Invalid on-chain name for ${normalizedName}.`
+            );
+        }
+
+        if (
+            typeof symbol !== "string" ||
+            !symbol.trim()
+        ) {
+            throw new Error(
+                `Invalid on-chain symbol for ${normalizedName}.`
             );
         }
 
         return {
-            name: String(name),
-            symbol: String(symbol),
-            decimals: normalizedDecimals,
+            name,
+            symbol,
+            decimals,
             address: token.address,
             type: "ERC20"
         };
@@ -302,15 +319,9 @@ export async function getTokenDetails(tokenName) {
 }
 
 // ============================================================
-// 8. NATIVE ASSET BALANCE
+// NATIVE ASSET BALANCE
 // ============================================================
 
-/**
- * Retrieves the native asset balance of a wallet.
- *
- * @param {string} address - Wallet address.
- * @returns {Promise<object>} Raw and formatted balance.
- */
 export async function getNativeBalance(address) {
     const walletAddress = validateAddress(address);
 
@@ -331,16 +342,9 @@ export async function getNativeBalance(address) {
 }
 
 // ============================================================
-// 9. ERC20 TOKEN BALANCE
+// ERC20 TOKEN BALANCE
 // ============================================================
 
-/**
- * Retrieves the balance of a registered ERC20 token.
- *
- * @param {string} tokenName - Registered token identifier.
- * @param {string} address - Wallet address.
- * @returns {Promise<object>} Raw and formatted token balance.
- */
 export async function getTokenBalance(tokenName, address) {
     const walletAddress = validateAddress(address);
     const token = getErc20TokenConfig(tokenName);
@@ -351,9 +355,16 @@ export async function getTokenBalance(tokenName, address) {
             provider
         );
 
-        const balance = await contract.balanceOf(
-            walletAddress
-        );
+        const [
+            ,
+            balance
+        ] = await Promise.all([
+            validateOnChainDecimals(
+                contract,
+                tokenName
+            ),
+            contract.balanceOf(walletAddress)
+        ]);
 
         return {
             raw: balance,
@@ -368,21 +379,15 @@ export async function getTokenBalance(tokenName, address) {
 }
 
 // ============================================================
-// 10. ALL REGISTERED ASSET BALANCES
+// ALL REGISTERED ASSET BALANCES
 // ============================================================
 
-/**
- * Retrieves balances for all registered supported assets.
- *
- * @param {string} address - Wallet address.
- * @returns {Promise<object>} Asset balance collection.
- */
 export async function getAllBalances(address) {
     const walletAddress = validateAddress(address);
     const assetNames = getSupportedAssetNames();
 
     const tasks = assetNames.map(assetName => {
-        if (assetName === "POL") {
+        if (assetName === NATIVE_TOKEN.symbol) {
             return getNativeBalance(walletAddress);
         }
 
@@ -412,15 +417,9 @@ export async function getAllBalances(address) {
 }
 
 // ============================================================
-// 11. TOKEN TOTAL SUPPLY
+// TOKEN TOTAL SUPPLY
 // ============================================================
 
-/**
- * Retrieves the total supply of a registered ERC20 token.
- *
- * @param {string} tokenName - Registered token identifier.
- * @returns {Promise<object>} Raw and formatted total supply.
- */
 export async function getTotalSupply(tokenName) {
     const token = getErc20TokenConfig(tokenName);
 
@@ -430,7 +429,16 @@ export async function getTotalSupply(tokenName) {
             provider
         );
 
-        const supply = await contract.totalSupply();
+        const [
+            ,
+            supply
+        ] = await Promise.all([
+            validateOnChainDecimals(
+                contract,
+                tokenName
+            ),
+            contract.totalSupply()
+        ]);
 
         return {
             raw: supply,
@@ -444,17 +452,9 @@ export async function getTotalSupply(tokenName) {
 }
 
 // ============================================================
-// 12. ERC20 SPENDING ALLOWANCE
+// ERC20 SPENDING ALLOWANCE
 // ============================================================
 
-/**
- * Retrieves the ERC20 allowance granted by an owner to a spender.
- *
- * @param {string} tokenName - Registered token identifier.
- * @param {string} owner - Token owner's wallet address.
- * @param {string} spender - Authorized spender address.
- * @returns {Promise<object>} Raw and formatted allowance.
- */
 export async function getAllowance(
     tokenName,
     owner,
@@ -478,10 +478,19 @@ export async function getAllowance(
             provider
         );
 
-        const allowance = await contract.allowance(
-            ownerAddress,
-            spenderAddress
-        );
+        const [
+            ,
+            allowance
+        ] = await Promise.all([
+            validateOnChainDecimals(
+                contract,
+                tokenName
+            ),
+            contract.allowance(
+                ownerAddress,
+                spenderAddress
+            )
+        ]);
 
         return {
             raw: allowance,
@@ -495,12 +504,9 @@ export async function getAllowance(
 }
 
 // ============================================================
-// 13. TOKEN CONFIGURATION EXPORTS
+// TOKEN CONFIGURATION EXPORTS
 // ============================================================
 
-/**
- * Re-exports centralized token registry configuration.
- */
 export {
     CONTRACTS,
     NATIVE_TOKEN

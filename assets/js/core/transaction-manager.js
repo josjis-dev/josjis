@@ -86,7 +86,7 @@ import {
 
 
 // ============================================================
-// 3. NETWORK CONFIGURATION
+// 3. NETWORK AND TRANSACTION CONFIGURATION
 // ============================================================
 
 const NETWORK_CHAIN_ID = Number(
@@ -105,8 +105,8 @@ if (
 const NETWORK_CAIP2 =
     `eip155:${NETWORK_CHAIN_ID}`;
 
-// Support a general transaction section while retaining
-// compatibility with the existing staking configuration.
+// Prefer general transaction settings.
+// Keep compatibility with the current staking settings.
 const TRANSACTION_CONFIG =
     APP_CONFIG.transaction ??
     APP_CONFIG.staking?.transaction ??

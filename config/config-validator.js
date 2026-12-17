@@ -1,4 +1,3 @@
-
 /**
  * ============================================================
  * PROJECT: josjis
@@ -385,6 +384,22 @@ function validateSchemaDefinition(
                 "Invalid required properties definition."
             );
         }
+
+        if (schema.properties !== undefined) {
+            for (const key of schema.required) {
+                if (
+                    !Object.prototype.hasOwnProperty.call(
+                        schema.properties,
+                        key
+                    )
+                ) {
+                    schemaError(
+                        path,
+                        `Required property "${key}" is missing from properties.`
+                    );
+                }
+            }
+        }
     }
 
     if (
@@ -499,6 +514,48 @@ function validateSchemaDefinition(
         schemaError(
             path,
             "Invalid enum definition."
+        );
+    }
+
+    if (schema.enum !== undefined) {
+        for (
+            let index = 0;
+            index < schema.enum.length;
+            index++
+        ) {
+            for (
+                let comparisonIndex = index + 1;
+                comparisonIndex < schema.enum.length;
+                comparisonIndex++
+            ) {
+                if (
+                    valuesEqual(
+                        schema.enum[index],
+                        schema.enum[comparisonIndex]
+                    )
+                ) {
+                    schemaError(
+                        path,
+                        "Enum values cannot contain duplicates."
+                    );
+                }
+            }
+        }
+    }
+
+    if (
+        Object.prototype.hasOwnProperty.call(
+            schema,
+            "const"
+        ) &&
+        schema.enum !== undefined &&
+        !schema.enum.some((item) =>
+            valuesEqual(item, schema.const)
+        )
+    ) {
+        schemaError(
+            path,
+            "The const value must be included in enum."
         );
     }
 

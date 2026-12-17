@@ -15,18 +15,19 @@
  * - Manage BrowserProvider and wallet signer instances.
  * - Prevent duplicate concurrent provider and signer initialization.
  * - Invalidate sessions when wallet state changes.
- * - Verify signer identity against the active AppKit account.
+ * - Verify signer identity against the active wallet account.
  * - Execute ERC20 and native POL transfers.
  * - Execute ERC20 approval transactions.
  * - Read ERC20 allowances through RPC Manager.
- * - Wait for transaction confirmations.
+ * - Wait for transaction confirmations through public RPC.
  * - Generate explorer URLs from central configuration.
  * - Diagnose wallet signer connectivity.
  *
  * SECURITY:
  * - Validate wallet and recipient addresses.
  * - Verify the active network before transactions.
- * - Verify signer identity before transactions.
+ * - Use the same validated signer for transaction preparation.
+ * - Detect wallet session changes before transaction submission.
  * - Validate token amounts using exact decimal parsing.
  * - Never use the public RPC provider as a transaction signer.
  */
@@ -77,7 +78,7 @@ import {
 } from "./wallet-manager.js";
 
 import {
-    rpcRequest
+    getHealthyProvider
 } from "./rpc-manager.js";
 
 import {
@@ -104,8 +105,15 @@ if (
 const POLYGON_CAIP2 =
     `eip155:${NETWORK_CHAIN_ID}`;
 
+const TRANSACTION_CONFIG =
+    APP_CONFIG.staking?.transaction ?? {};
+
 const TRANSACTION_CONFIRMATIONS = Number(
-    APP_CONFIG.staking?.transaction?.confirmations ?? 1
+    TRANSACTION_CONFIG.confirmations ?? 1
+);
+
+const TRANSACTION_TIMEOUT = Number(
+    TRANSACTION_CONFIG.timeout ?? 180000
 );
 
 if (
@@ -114,6 +122,15 @@ if (
 ) {
     throw new Error(
         "Invalid transaction confirmation configuration."
+    );
+}
+
+if (
+    !Number.isSafeInteger(TRANSACTION_TIMEOUT) ||
+    TRANSACTION_TIMEOUT <= 0
+) {
+    throw new Error(
+        "Invalid transaction timeout configuration."
     );
 }
 
@@ -244,16 +261,8 @@ function invalidateSignerSession() {
 /**
  * Handles wallet account changes.
  */
-function handleAccountsChanged(accounts) {
+function handleAccountsChanged() {
     invalidateSignerSession();
-
-    if (
-        !Array.isArray(accounts) ||
-        accounts.length === 0
-    ) {
-        walletSigner = null;
-        signerAddress = null;
-    }
 }
 
 /**
@@ -602,9 +611,6 @@ async function findWalletProvider() {
         const expectedAddress =
             getAddress();
 
-        /**
-         * Try the AppKit provider API when available.
-         */
         if (
             modal &&
             typeof modal.getWalletProvider === "function"
@@ -627,6 +633,12 @@ async function findWalletProvider() {
                     return walletProvider;
                 }
             } catch (error) {
+                if (
+                    generation !== sessionGeneration
+                ) {
+                    throw error;
+                }
+
                 console.warn(
                     "[JosJis Core] AppKit provider unavailable:",
                     error?.message || String(error)
@@ -634,9 +646,6 @@ async function findWalletProvider() {
             }
         }
 
-        /**
-         * Try a matching injected provider.
-         */
         if (
             typeof window !== "undefined" &&
             window.ethereum &&
@@ -713,11 +722,6 @@ export async function getBrowserProvider() {
     }
 
     const task = (async () => {
-        /**
-         * Important:
-         * Provider discovery may initialize a new wallet session.
-         * Capture the generation only after discovery completes.
-         */
         const provider =
             await findWalletProvider();
 
@@ -775,16 +779,16 @@ export async function getWalletSigner() {
         const provider =
             await getBrowserProvider();
 
-        /**
-         * Capture the generation after provider discovery.
-         */
         const generation =
             sessionGeneration;
 
         const expectedAddress =
             validateWallet();
 
-        if (!walletProvider) {
+        const activeProvider =
+            walletProvider;
+
+        if (!activeProvider) {
             throw new Error(
                 "Wallet provider is unavailable."
             );
@@ -802,7 +806,7 @@ export async function getWalletSigner() {
         }
 
         const accounts =
-            await walletProvider.request({
+            await activeProvider.request({
                 method: "eth_accounts"
             });
 
@@ -820,7 +824,7 @@ export async function getWalletSigner() {
             expectedAddress.toLowerCase()
         ) {
             throw new Error(
-                "Wallet address does not match the active AppKit account."
+                "Wallet address does not match the active wallet account."
             );
         }
 
@@ -896,8 +900,10 @@ export async function getWalletSigner() {
     try {
         return await task;
     } catch (error) {
-        walletSigner = null;
-        signerAddress = null;
+        if (signerPromise === task) {
+            walletSigner = null;
+            signerAddress = null;
+        }
 
         throw error;
     } finally {
@@ -937,9 +943,12 @@ export async function getSignerSession() {
 // ============================================================
 
 /**
- * Creates an ERC20 contract connected to the wallet signer.
+ * Creates an ERC20 contract using a validated signer.
  */
-async function getWritableToken(tokenName) {
+function getWritableToken(
+    tokenName,
+    signer
+) {
     const token =
         CONTRACTS[tokenName];
 
@@ -947,15 +956,19 @@ async function getWritableToken(tokenName) {
         !token ||
         token.type !== "ERC20" ||
         !token.address ||
-        !Number.isInteger(token.decimals)
+        !Number.isInteger(token.decimals) ||
+        token.decimals < 0
     ) {
         throw new Error(
             "ERC20 token is not registered correctly."
         );
     }
 
-    const signer =
-        await getWalletSigner();
+    if (!signer) {
+        throw new Error(
+            "A validated wallet signer is required."
+        );
+    }
 
     return new Contract(
         token.address,
@@ -1070,7 +1083,10 @@ function parseNativeAmount(amount) {
 // ============================================================
 
 /**
- * Revalidates wallet state immediately before a transaction.
+ * Validates the active wallet session before transaction creation.
+ *
+ * Returns the exact signer and session generation that must be
+ * used for the transaction.
  */
 async function validateTransactionSession() {
     const expectedAddress =
@@ -1079,6 +1095,18 @@ async function validateTransactionSession() {
     const signer =
         await getWalletSigner();
 
+    const generation =
+        sessionGeneration;
+
+    const activeProvider =
+        walletProvider;
+
+    if (!activeProvider) {
+        throw new Error(
+            "Wallet provider is unavailable."
+        );
+    }
+
     const actualAddress =
         await signer.getAddress();
 
@@ -1086,14 +1114,37 @@ async function validateTransactionSession() {
         actualAddress.toLowerCase() !==
         expectedAddress.toLowerCase()
     ) {
-        clearWalletSession();
-
         throw new Error(
             "Wallet session changed before transaction submission."
         );
     }
 
+    const accounts =
+        await activeProvider.request({
+            method: "eth_accounts"
+        });
+
     if (
+        generation !== sessionGeneration ||
+        !Array.isArray(accounts) ||
+        typeof accounts[0] !== "string" ||
+        accounts[0].toLowerCase() !==
+            expectedAddress.toLowerCase()
+    ) {
+        throw new Error(
+            "Active wallet account changed before transaction submission."
+        );
+    }
+
+    const provider =
+        await getBrowserProvider();
+
+    const network =
+        await provider.getNetwork();
+
+    if (
+        generation !== sessionGeneration ||
+        Number(network.chainId) !== NETWORK_CHAIN_ID ||
         Number(getChainId()) !== NETWORK_CHAIN_ID
     ) {
         throw new Error(
@@ -1101,7 +1152,53 @@ async function validateTransactionSession() {
         );
     }
 
-    return signer;
+    if (
+        signer !== walletSigner ||
+        activeProvider !== walletProvider
+    ) {
+        throw new Error(
+            "Wallet signer changed before transaction submission."
+        );
+    }
+
+    return {
+        signer,
+        generation,
+        address: expectedAddress
+    };
+}
+
+/**
+ * Performs a final synchronous session check immediately before
+ * submitting a wallet transaction.
+ */
+function assertTransactionSession(
+    session
+) {
+    if (!session?.signer) {
+        throw new Error(
+            "Validated wallet session is unavailable."
+        );
+    }
+
+    const currentAddress =
+        getAddress();
+
+    if (
+        session.generation !== sessionGeneration ||
+        !walletProvider ||
+        !rawWalletProvider ||
+        session.signer !== walletSigner ||
+        typeof currentAddress !== "string" ||
+        !currentAddress.trim() ||
+        currentAddress.toLowerCase() !==
+            session.address.toLowerCase() ||
+        Number(getChainId()) !== NETWORK_CHAIN_ID
+    ) {
+        throw new Error(
+            "Wallet session changed before transaction submission."
+        );
+    }
 }
 
 // ============================================================
@@ -1125,10 +1222,16 @@ export async function transferToken(
             amount
         );
 
-    const contract =
-        await getWritableToken(tokenName);
+    const session =
+        await validateTransactionSession();
 
-    await validateTransactionSession();
+    const contract =
+        getWritableToken(
+            tokenName,
+            session.signer
+        );
+
+    assertTransactionSession(session);
 
     const tx =
         await contract.transfer(
@@ -1159,11 +1262,13 @@ export async function transferNative(
     const value =
         parseNativeAmount(amount);
 
-    const signer =
+    const session =
         await validateTransactionSession();
 
+    assertTransactionSession(session);
+
     const tx =
-        await signer.sendTransaction({
+        await session.signer.sendTransaction({
             to: destination,
             value
         });
@@ -1195,10 +1300,16 @@ export async function approveToken(
             amount
         );
 
-    const contract =
-        await getWritableToken(tokenName);
+    const session =
+        await validateTransactionSession();
 
-    await validateTransactionSession();
+    const contract =
+        getWritableToken(
+            tokenName,
+            session.signer
+        );
+
+    assertTransactionSession(session);
 
     const tx =
         await contract.approve(
@@ -1226,13 +1337,19 @@ export async function approveUnlimited(
     const spenderAddress =
         validateAddress(spender);
 
-    const contract =
-        await getWritableToken(tokenName);
+    const session =
+        await validateTransactionSession();
 
-    await validateTransactionSession();
+    const contract =
+        getWritableToken(
+            tokenName,
+            session.signer
+        );
 
     const maxAmount =
         (1n << 256n) - 1n;
+
+    assertTransactionSession(session);
 
     const tx =
         await contract.approve(
@@ -1278,7 +1395,7 @@ export async function checkAllowance(
     const spenderAddress =
         validateAddress(spender);
 
-    return rpcRequest(async provider => {
+    return getHealthyProvider().then(async provider => {
         const contract =
             new Contract(
                 token.address,
@@ -1309,6 +1426,9 @@ export async function checkAllowance(
 
 /**
  * Waits for a transaction to receive configured confirmations.
+ *
+ * Uses the public RPC provider instead of the wallet provider.
+ * Wallet disconnection therefore does not interrupt receipt polling.
  */
 export async function waitForTransaction(txHash) {
     if (
@@ -1321,12 +1441,13 @@ export async function waitForTransaction(txHash) {
     }
 
     const provider =
-        await getBrowserProvider();
+        await getHealthyProvider();
 
     const receipt =
         await provider.waitForTransaction(
             txHash,
-            TRANSACTION_CONFIRMATIONS
+            TRANSACTION_CONFIRMATIONS,
+            TRANSACTION_TIMEOUT
         );
 
     if (!receipt) {

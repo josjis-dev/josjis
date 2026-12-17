@@ -108,6 +108,15 @@ function validateConfiguration() {
     }
 
     if (
+        typeof appKitConfig.enableReconnect !== "boolean" ||
+        typeof appKitConfig.enableAnalytics !== "boolean"
+    ) {
+        throw new Error(
+            "Invalid Reown AppKit feature configuration."
+        );
+    }
+
+    if (
         !appKitConfig.metadata ||
         typeof appKitConfig.metadata.name !== "string" ||
         typeof appKitConfig.metadata.description !== "string" ||
@@ -331,7 +340,7 @@ const appKitOptions = {
 
     features: {
         analytics:
-            APP_CONFIG.appKit.analytics
+            APP_CONFIG.appKit.enableAnalytics
     }
 
 };

@@ -15,14 +15,16 @@
  * - Define supported data types.
  * - Define nested configuration structures.
  * - Define optional configuration properties.
- * - Provide a reusable schema for configuration validation.
+ * - Provide an immutable configuration schema.
  *
  * ============================================================
  */
 
+import { deepFreeze } from "./config-utils.js";
+
 export const CONFIG_SCHEMA_VERSION = 1;
 
-export const CONFIG_SCHEMA = Object.freeze({
+export const CONFIG_SCHEMA = deepFreeze({
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $id: "https://josjis.dev/config/config-schema.json",
     title: "JosJis Application Configuration",

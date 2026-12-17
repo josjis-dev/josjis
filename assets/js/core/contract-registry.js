@@ -1,30 +1,28 @@
 
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: CONTRACT REGISTRY
  * FILE: assets/js/core/contract-registry.js
- * NETWORK: Polygon Mainnet
  * ============================================================
  *
  * PURPOSE:
- * Provides centralized blockchain network, token,
- * contract, liquidity, dependency, and ABI information.
+ * Centralizes blockchain network, token, contract,
+ * liquidity, dependency, and ABI information.
  *
  * RESPONSIBILITIES:
- * - Load configuration from the central configuration loader.
- * - Register supported ERC-20 tokens.
+ * - Load central application configuration.
+ * - Register supported ERC20 tokens.
  * - Register native blockchain currency.
- * - Register staking and liquidity contracts.
- * - Store smart contract ABI definitions.
+ * - Register smart contracts.
+ * - Store contract ABI definitions.
  * - Provide contract lookup helpers.
  * - Generate blockchain explorer URLs.
  * - Validate registered contract addresses.
  *
- * NOTE:
+ * IMPORTANT:
  * This module stores metadata and ABI definitions.
  * It does not execute blockchain transactions.
- * ============================================================
  */
 
 // ============================================================
@@ -40,28 +38,44 @@ await configReady;
 
 const APP_CONFIG = getConfig();
 
+if (
+    !APP_CONFIG ||
+    typeof APP_CONFIG !== "object"
+) {
+    throw new Error(
+        "Application configuration is unavailable."
+    );
+}
+
 
 // ============================================================
 // 2. INTERNAL HELPERS
 // ============================================================
 
 function isValidAddress(address) {
+
     return (
         typeof address === "string" &&
         /^0x[a-fA-F0-9]{40}$/.test(address) &&
         !/^0x0{40}$/i.test(address)
     );
+
 }
 
 function normalizeAddress(address) {
+
     if (!isValidAddress(address)) {
-        throw new Error("Invalid blockchain address.");
+        throw new Error(
+            "Invalid blockchain address."
+        );
     }
 
     return address.toLowerCase();
+
 }
 
 function deepFreeze(value) {
+
     if (
         value === null ||
         typeof value !== "object" ||
@@ -77,6 +91,17 @@ function deepFreeze(value) {
     }
 
     return value;
+
+}
+
+function hasOwn(object, key) {
+
+    return (
+        object !== null &&
+        typeof object === "object" &&
+        Object.prototype.hasOwnProperty.call(object, key)
+    );
+
 }
 
 
@@ -85,6 +110,16 @@ function deepFreeze(value) {
 // ============================================================
 
 const NETWORK_CONFIG = APP_CONFIG.network;
+
+if (
+    !NETWORK_CONFIG ||
+    !NETWORK_CONFIG.nativeCurrency ||
+    !NETWORK_CONFIG.explorer
+) {
+    throw new Error(
+        "Network configuration is incomplete."
+    );
+}
 
 export const NETWORK = deepFreeze({
 
@@ -120,41 +155,67 @@ export const NETWORK = deepFreeze({
 
 const TOKEN_CONFIG = APP_CONFIG.tokens;
 
-export const CONTRACTS = deepFreeze({
+if (
+    !TOKEN_CONFIG ||
+    typeof TOKEN_CONFIG !== "object"
+) {
+    throw new Error(
+        "Token configuration is unavailable."
+    );
+}
 
-    JJS: {
+const tokenRegistry = {};
 
-        name: TOKEN_CONFIG.JJS.name,
+for (const [tokenName, token] of Object.entries(TOKEN_CONFIG)) {
 
-        symbol: TOKEN_CONFIG.JJS.symbol,
-
-        address: TOKEN_CONFIG.JJS.address,
-
-        decimals: TOKEN_CONFIG.JJS.decimals,
-
-        type: TOKEN_CONFIG.JJS.standard,
-
-        description: "Official JosJis Token"
-
-    },
-
-    USDT0: {
-
-        name: TOKEN_CONFIG.USDT0.name,
-
-        symbol: TOKEN_CONFIG.USDT0.symbol,
-
-        address: TOKEN_CONFIG.USDT0.address,
-
-        decimals: TOKEN_CONFIG.USDT0.decimals,
-
-        type: TOKEN_CONFIG.USDT0.standard,
-
-        description: "USDT on Polygon"
-
+    if (
+        !token ||
+        typeof token !== "object" ||
+        token.standard !== "ERC20"
+    ) {
+        continue;
     }
 
-});
+    if (
+        !isValidAddress(token.address) ||
+        typeof token.symbol !== "string" ||
+        !token.symbol.trim() ||
+        !Number.isInteger(token.decimals) ||
+        token.decimals < 0 ||
+        token.decimals > 255
+    ) {
+        throw new Error(
+            `Invalid ERC20 configuration: ${tokenName}.`
+        );
+    }
+
+    tokenRegistry[tokenName] = {
+
+        name: token.name,
+
+        symbol: token.symbol,
+
+        address: token.address,
+
+        decimals: token.decimals,
+
+        type: token.standard,
+
+        description: token.description
+
+    };
+
+}
+
+if (Object.keys(tokenRegistry).length === 0) {
+
+    throw new Error(
+        "No valid ERC20 tokens are registered."
+    );
+
+}
+
+export const CONTRACTS = deepFreeze(tokenRegistry);
 
 
 // ============================================================
@@ -162,6 +223,15 @@ export const CONTRACTS = deepFreeze({
 // ============================================================
 
 const CONTRACT_CONFIG = APP_CONFIG.contracts;
+
+if (
+    !CONTRACT_CONFIG ||
+    typeof CONTRACT_CONFIG !== "object"
+) {
+    throw new Error(
+        "Smart contract configuration is unavailable."
+    );
+}
 
 export const SMART_CONTRACTS = deepFreeze({
 
@@ -198,6 +268,15 @@ export const SMART_CONTRACTS = deepFreeze({
 
 const STAKING_CONFIG = APP_CONFIG.staking;
 
+if (
+    !STAKING_CONFIG ||
+    !STAKING_CONFIG.transaction
+) {
+    throw new Error(
+        "Staking configuration is incomplete."
+    );
+}
+
 export const STAKING = deepFreeze({
 
     CONTRACT_ADDRESS: STAKING_CONFIG.contractAddress,
@@ -217,8 +296,13 @@ export const STAKING = deepFreeze({
     CACHE_DURATION: STAKING_CONFIG.cacheDuration,
 
     TRANSACTION: {
-        CONFIRMATIONS: STAKING_CONFIG.transaction.confirmations,
-        TIMEOUT: STAKING_CONFIG.transaction.timeout
+
+        CONFIRMATIONS:
+            STAKING_CONFIG.transaction.confirmations,
+
+        TIMEOUT:
+            STAKING_CONFIG.transaction.timeout
+
     }
 
 });
@@ -229,6 +313,15 @@ export const STAKING = deepFreeze({
 // ============================================================
 
 const LIQUIDITY_CONFIG = APP_CONFIG.liquidity;
+
+if (
+    !LIQUIDITY_CONFIG ||
+    !LIQUIDITY_CONFIG.poolKey
+) {
+    throw new Error(
+        "Liquidity configuration is incomplete."
+    );
+}
 
 export const LIQUIDITY = deepFreeze({
 
@@ -264,6 +357,15 @@ export const LIQUIDITY = deepFreeze({
 // ============================================================
 
 const NATIVE_TOKEN_CONFIG = TOKEN_CONFIG.POL;
+
+if (
+    !NATIVE_TOKEN_CONFIG ||
+    NATIVE_TOKEN_CONFIG.standard !== "NATIVE"
+) {
+    throw new Error(
+        "Native token configuration is invalid."
+    );
+}
 
 export const NATIVE_TOKEN = deepFreeze({
 
@@ -397,15 +499,16 @@ export const ABIS = deepFreeze({
 
 export function getContract(name) {
 
-    const contract = CONTRACTS[name];
-
-    if (!contract) {
+    if (
+        typeof name !== "string" ||
+        !hasOwn(CONTRACTS, name)
+    ) {
         throw new Error(
             `Contract ${name} is not registered.`
         );
     }
 
-    return contract;
+    return CONTRACTS[name];
 
 }
 
@@ -479,30 +582,90 @@ export function getAllContracts() {
 
 export function getSmartContract(name) {
 
-    const contract = SMART_CONTRACTS[name];
-
-    if (!contract) {
+    if (
+        typeof name !== "string" ||
+        !hasOwn(SMART_CONTRACTS, name)
+    ) {
         throw new Error(
             `Smart contract ${name} is not registered.`
         );
     }
 
-    return contract;
+    return SMART_CONTRACTS[name];
 
 }
 
 
 // ============================================================
-// 21. GENERATE EXPLORER URLS
+// 21. GET REGISTERED CONTRACT ADDRESS
+// ============================================================
+
+/**
+ * Resolves an address from either the token registry
+ * or the smart contract registry.
+ *
+ * @param {string} name - Registered contract identifier.
+ * @returns {string} Contract address.
+ */
+export function getRegisteredContractAddress(name) {
+
+    if (
+        typeof name !== "string" ||
+        !name.trim()
+    ) {
+        throw new Error(
+            "A valid contract name is required."
+        );
+    }
+
+    if (hasOwn(CONTRACTS, name)) {
+
+        return normalizeAddress(
+            CONTRACTS[name].address
+        );
+
+    }
+
+    if (hasOwn(SMART_CONTRACTS, name)) {
+
+        return normalizeAddress(
+            SMART_CONTRACTS[name].address
+        );
+
+    }
+
+    throw new Error(
+        `Contract ${name} is not registered.`
+    );
+
+}
+
+
+// ============================================================
+// 22. GENERATE EXPLORER ADDRESS URL
 // ============================================================
 
 export function getExplorerAddress(name) {
 
-    const contract = getContract(name);
+    const address = getRegisteredContractAddress(name);
 
-    return `${NETWORK.EXPLORER_ADDRESS}${contract.address}`;
+    if (
+        typeof NETWORK.EXPLORER_ADDRESS !== "string" ||
+        !NETWORK.EXPLORER_ADDRESS
+    ) {
+        throw new Error(
+            "Explorer address URL is not configured."
+        );
+    }
+
+    return `${NETWORK.EXPLORER_ADDRESS}${address}`;
 
 }
+
+
+// ============================================================
+// 23. GENERATE EXPLORER TRANSACTION URL
+// ============================================================
 
 export function getExplorerTransaction(hash) {
 
@@ -510,24 +673,51 @@ export function getExplorerTransaction(hash) {
         typeof hash !== "string" ||
         !/^0x[a-fA-F0-9]{64}$/.test(hash)
     ) {
-        throw new Error("Invalid transaction hash.");
+        throw new Error(
+            "Invalid transaction hash."
+        );
+    }
+
+    if (
+        typeof NETWORK.EXPLORER_TRANSACTION !== "string" ||
+        !NETWORK.EXPLORER_TRANSACTION
+    ) {
+        throw new Error(
+            "Explorer transaction URL is not configured."
+        );
     }
 
     return `${NETWORK.EXPLORER_TRANSACTION}${hash}`;
 
 }
 
+
+// ============================================================
+// 24. GENERATE EXPLORER TOKEN URL
+// ============================================================
+
 export function getExplorerToken(name) {
 
     const contract = getContract(name);
 
-    return `${NETWORK.EXPLORER_TOKEN}${contract.address}`;
+    if (
+        typeof NETWORK.EXPLORER_TOKEN !== "string" ||
+        !NETWORK.EXPLORER_TOKEN
+    ) {
+        throw new Error(
+            "Explorer token URL is not configured."
+        );
+    }
+
+    return `${NETWORK.EXPLORER_TOKEN}${normalizeAddress(
+        contract.address
+    )}`;
 
 }
 
 
 // ============================================================
-// 22. VALIDATE REGISTERED CONTRACT ADDRESS
+// 25. VALIDATE REGISTERED CONTRACT ADDRESS
 // ============================================================
 
 export function isRegisteredContract(address) {
@@ -538,20 +728,37 @@ export function isRegisteredContract(address) {
 
     const normalized = normalizeAddress(address);
 
+    const tokenMatch = Object.values(CONTRACTS).some(
+        contract => {
+
+            return (
+                isValidAddress(contract.address) &&
+                normalizeAddress(contract.address) === normalized
+            );
+
+        }
+    );
+
+    if (tokenMatch) {
+        return true;
+    }
+
     return Object.values(SMART_CONTRACTS).some(
-        (contract) =>
-            contract.address !== null &&
-            normalizeAddress(contract.address) === normalized
-    ) || Object.values(CONTRACTS).some(
-        (contract) =>
-            normalizeAddress(contract.address) === normalized
+        contract => {
+
+            return (
+                isValidAddress(contract.address) &&
+                normalizeAddress(contract.address) === normalized
+            );
+
+        }
     );
 
 }
 
 
 // ============================================================
-// 23. GET CONFIGURATION VERSION
+// 26. GET CONFIGURATION VERSION
 // ============================================================
 
 export function getRegistryConfigVersion() {
@@ -562,7 +769,7 @@ export function getRegistryConfigVersion() {
 
 
 // ============================================================
-// 24. DEFAULT REGISTRY EXPORT
+// 27. DEFAULT REGISTRY EXPORT
 // ============================================================
 
 export default deepFreeze({
@@ -602,6 +809,8 @@ export default deepFreeze({
     getAllContracts,
 
     getSmartContract,
+
+    getRegisteredContractAddress,
 
     getExplorerAddress,
 

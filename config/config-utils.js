@@ -50,7 +50,12 @@ export function removeDocumentationProperties(value) {
             continue;
         }
 
-        result[key] = removeDocumentationProperties(item);
+        Object.defineProperty(result, key, {
+            value: removeDocumentationProperties(item),
+            enumerable: true,
+            configurable: true,
+            writable: true
+        });
     }
 
     return result;
@@ -202,7 +207,12 @@ export function isValidUrl(
         typeof value !== "string" ||
         value.trim() === "" ||
         !Array.isArray(allowedProtocols) ||
-        allowedProtocols.length === 0
+        allowedProtocols.length === 0 ||
+        !allowedProtocols.every(
+            protocol =>
+                typeof protocol === "string" &&
+                /^[a-z][a-z0-9+.-]*:$/i.test(protocol)
+        )
     ) {
         return false;
     }
@@ -212,7 +222,9 @@ export function isValidUrl(
 
         return (
             allowedProtocols.includes(url.protocol) &&
-            Boolean(url.hostname)
+            Boolean(url.hostname) &&
+            !url.username &&
+            !url.password
         );
     } catch {
         return false;
@@ -299,9 +311,10 @@ export function isValidDate(value) {
         .split("-")
         .map(Number);
 
-    const date = new Date(
-        Date.UTC(year, month - 1, day)
-    );
+    const date = new Date(0);
+
+    date.setUTCHours(0, 0, 0, 0);
+    date.setUTCFullYear(year, month - 1, day);
 
     return (
         date.getUTCFullYear() === year &&

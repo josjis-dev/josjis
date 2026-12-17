@@ -7,8 +7,9 @@
  * ============================================================
  *
  * PURPOSE:
- * Validates the structure, metadata, compatibility, and
- * business rules of the centralized configuration.
+ * Validates configuration structure, schema definitions,
+ * version compatibility, network settings, dependencies,
+ * contracts, tokens, and application business rules.
  *
  * ============================================================
  */
@@ -70,12 +71,6 @@ const EXPECTED_DEPENDENCIES = Object.freeze({
     }
 });
 
-/**
- * Supported schema keywords.
- *
- * This is a project-specific schema evaluator.
- * It is not a complete JSON Schema implementation.
- */
 const SUPPORTED_SCHEMA_KEYWORDS = new Set([
     "$schema",
     "$id",
@@ -149,9 +144,7 @@ function resolveSchemaReference(rootSchema, reference) {
         typeof reference !== "string" ||
         !reference.startsWith("#/")
     ) {
-        throw new Error(
-            "Unsupported schema reference."
-        );
+        throw new Error("Unsupported schema reference.");
     }
 
     const parts = reference
@@ -244,22 +237,23 @@ function matchesFormat(value, format) {
 }
 
 /**
- * Validate a schema definition before evaluating its value.
+ * Validate schema definitions and constraints.
  *
  * @param {Object} schema
  * @param {string} path
  */
-function validateSchemaDefinition(schema, path = "$schema") {
+function validateSchemaDefinition(
+    schema,
+    path = "$schema"
+) {
     if (!isPlainObject(schema)) {
-        schemaError(
-            path,
-            "Invalid schema definition."
-        );
+        schemaError(path, "Invalid schema definition.");
     }
 
     for (const key of Object.keys(schema)) {
         if (!SUPPORTED_SCHEMA_KEYWORDS.has(key)) {
-            throw new Error(
+            schemaError(
+                path,
                 `Unsupported schema keyword: ${key}.`
             );
         }
@@ -284,10 +278,7 @@ function validateSchemaDefinition(schema, path = "$schema") {
 
     if (schema.$defs !== undefined) {
         if (!isPlainObject(schema.$defs)) {
-            schemaError(
-                path,
-                "Invalid $defs definition."
-            );
+            schemaError(path, "Invalid $defs definition.");
         }
 
         for (const [key, definition] of Object.entries(
@@ -315,8 +306,10 @@ function validateSchemaDefinition(schema, path = "$schema") {
         if (
             types.length === 0 ||
             !types.every((type) =>
+                typeof type === "string" &&
                 SUPPORTED_SCHEMA_TYPES.has(type)
-            )
+            ) ||
+            new Set(types).size !== types.length
         ) {
             schemaError(
                 path,
@@ -362,6 +355,13 @@ function validateSchemaDefinition(schema, path = "$schema") {
         for (const [key, value] of Object.entries(
             schema.properties
         )) {
+            if (!key.trim()) {
+                schemaError(
+                    path,
+                    "Property names cannot be empty."
+                );
+            }
+
             validateSchemaDefinition(
                 value,
                 `${path}.properties.${key}`
@@ -369,19 +369,22 @@ function validateSchemaDefinition(schema, path = "$schema") {
         }
     }
 
-    if (
-        schema.required !== undefined &&
-        (
+    if (schema.required !== undefined) {
+        if (
             !Array.isArray(schema.required) ||
             !schema.required.every(
-                (item) => typeof item === "string"
-            )
-        )
-    ) {
-        schemaError(
-            path,
-            "Invalid required properties definition."
-        );
+                (item) =>
+                    typeof item === "string" &&
+                    item.length > 0
+            ) ||
+            new Set(schema.required).size !==
+                schema.required.length
+        ) {
+            schemaError(
+                path,
+                "Invalid required properties definition."
+            );
+        }
     }
 
     if (
@@ -429,14 +432,41 @@ function validateSchemaDefinition(schema, path = "$schema") {
         }
     }
 
-    if (
-        schema.pattern !== undefined &&
-        typeof schema.pattern !== "string"
-    ) {
-        schemaError(
-            path,
-            "Invalid pattern definition."
-        );
+    const constraintPairs = [
+        ["minLength", "maxLength"],
+        ["minItems", "maxItems"],
+        ["minimum", "maximum"]
+    ];
+
+    for (const [minimumKey, maximumKey] of constraintPairs) {
+        if (
+            schema[minimumKey] !== undefined &&
+            schema[maximumKey] !== undefined &&
+            schema[minimumKey] > schema[maximumKey]
+        ) {
+            schemaError(
+                path,
+                `${minimumKey} cannot exceed ${maximumKey}.`
+            );
+        }
+    }
+
+    if (schema.pattern !== undefined) {
+        if (typeof schema.pattern !== "string") {
+            schemaError(
+                path,
+                "Invalid pattern definition."
+            );
+        }
+
+        try {
+            new RegExp(schema.pattern);
+        } catch {
+            schemaError(
+                path,
+                "Invalid regular expression in pattern."
+            );
+        }
     }
 
     if (
@@ -459,17 +489,187 @@ function validateSchemaDefinition(schema, path = "$schema") {
         );
     }
 
-    if (schema.$ref !== undefined) {
-        if (
+    if (
+        schema.enum !== undefined &&
+        (
+            !Array.isArray(schema.enum) ||
+            schema.enum.length === 0
+        )
+    ) {
+        schemaError(
+            path,
+            "Invalid enum definition."
+        );
+    }
+
+    if (
+        schema.$ref !== undefined &&
+        (
             typeof schema.$ref !== "string" ||
             !schema.$ref.startsWith("#/")
-        ) {
+        )
+    ) {
+        schemaError(
+            path,
+            "Unsupported schema reference."
+        );
+    }
+}
+
+/**
+ * Validate every schema reference before validating data.
+ *
+ * @param {Object} schema
+ * @param {Object} rootSchema
+ * @param {string} path
+ * @param {Set<string>} visitedReferences
+ */
+function validateSchemaReferences(
+    schema,
+    rootSchema,
+    path = "$schema",
+    visitedReferences = new Set()
+) {
+    if (!isPlainObject(schema)) {
+        schemaError(path, "Invalid schema definition.");
+    }
+
+    if (schema.$ref !== undefined) {
+        let referencedSchema;
+
+        try {
+            referencedSchema = resolveSchemaReference(
+                rootSchema,
+                schema.$ref
+            );
+        } catch (error) {
             schemaError(
                 path,
-                "Unsupported schema reference."
+                error instanceof Error
+                    ? error.message
+                    : "Unable to resolve schema reference."
+            );
+        }
+
+        if (!isPlainObject(referencedSchema)) {
+            schemaError(
+                path,
+                `Referenced schema is invalid: ${schema.$ref}.`
+            );
+        }
+
+        if (!visitedReferences.has(schema.$ref)) {
+            visitedReferences.add(schema.$ref);
+
+            validateSchemaReferences(
+                referencedSchema,
+                rootSchema,
+                `${path}.$ref`,
+                visitedReferences
             );
         }
     }
+
+    if (schema.$defs !== undefined) {
+        for (const [key, definition] of Object.entries(
+            schema.$defs
+        )) {
+            validateSchemaReferences(
+                definition,
+                rootSchema,
+                `${path}.$defs.${key}`,
+                visitedReferences
+            );
+        }
+    }
+
+    if (schema.properties !== undefined) {
+        for (const [key, propertySchema] of Object.entries(
+            schema.properties
+        )) {
+            validateSchemaReferences(
+                propertySchema,
+                rootSchema,
+                `${path}.properties.${key}`,
+                visitedReferences
+            );
+        }
+    }
+
+    if (schema.items !== undefined) {
+        validateSchemaReferences(
+            schema.items,
+            rootSchema,
+            `${path}.items`,
+            visitedReferences
+        );
+    }
+
+    if (schema.anyOf !== undefined) {
+        schema.anyOf.forEach((item, index) => {
+            validateSchemaReferences(
+                item,
+                rootSchema,
+                `${path}.anyOf[${index}]`,
+                visitedReferences
+            );
+        });
+    }
+}
+
+/**
+ * Compare values using JSON-compatible deep equality.
+ *
+ * @param {*} valueA
+ * @param {*} valueB
+ * @returns {boolean}
+ */
+function valuesEqual(valueA, valueB) {
+    if (Object.is(valueA, valueB)) {
+        return true;
+    }
+
+    if (
+        valueA === null ||
+        valueB === null ||
+        typeof valueA !== "object" ||
+        typeof valueB !== "object"
+    ) {
+        return false;
+    }
+
+    if (Array.isArray(valueA) !== Array.isArray(valueB)) {
+        return false;
+    }
+
+    if (Array.isArray(valueA)) {
+        return (
+            valueA.length === valueB.length &&
+            valueA.every((item, index) =>
+                valuesEqual(item, valueB[index])
+            )
+        );
+    }
+
+    if (
+        !isPlainObject(valueA) ||
+        !isPlainObject(valueB)
+    ) {
+        return false;
+    }
+
+    const keysA = Object.keys(valueA);
+    const keysB = Object.keys(valueB);
+
+    if (keysA.length !== keysB.length) {
+        return false;
+    }
+
+    return keysA.every(
+        (key) =>
+            Object.prototype.hasOwnProperty.call(valueB, key) &&
+            valuesEqual(valueA[key], valueB[key])
+    );
 }
 
 /**
@@ -479,12 +679,14 @@ function validateSchemaDefinition(schema, path = "$schema") {
  * @param {Object} schema
  * @param {Object} rootSchema
  * @param {string} path
+ * @param {Set<string>} referenceStack
  */
 function validateSchemaValue(
     value,
     schema,
     rootSchema,
-    path = "$"
+    path = "$",
+    referenceStack = new Set()
 ) {
     if (!isPlainObject(schema)) {
         schemaError(
@@ -494,19 +696,30 @@ function validateSchemaValue(
     }
 
     if (schema.$ref !== undefined) {
+        const reference = schema.$ref;
+
+        if (referenceStack.has(reference)) {
+            schemaError(
+                path,
+                `Circular schema reference detected: ${reference}.`
+            );
+        }
+
         const referencedSchema = resolveSchemaReference(
             rootSchema,
-            schema.$ref
+            reference
         );
+
+        const nextStack = new Set(referenceStack);
+        nextStack.add(reference);
 
         validateSchemaValue(
             value,
             referencedSchema,
             rootSchema,
-            path
+            path,
+            nextStack
         );
-
-        return;
     }
 
     if (schema.anyOf !== undefined) {
@@ -518,12 +731,12 @@ function validateSchemaValue(
                     value,
                     alternative,
                     rootSchema,
-                    path
+                    path,
+                    new Set(referenceStack)
                 );
 
                 matched = true;
                 break;
-
             } catch {
                 // Continue checking other alternatives.
             }
@@ -535,8 +748,6 @@ function validateSchemaValue(
                 "Value does not match any allowed schema."
             );
         }
-
-        return;
     }
 
     if (schema.type !== undefined) {
@@ -544,11 +755,7 @@ function validateSchemaValue(
             ? schema.type
             : [schema.type];
 
-        if (
-            !types.some((type) =>
-                matchesType(value, type)
-            )
-        ) {
+        if (!types.some((type) => matchesType(value, type))) {
             schemaError(
                 path,
                 `Expected type: ${types.join(" or ")}.`
@@ -561,7 +768,7 @@ function validateSchemaValue(
             schema,
             "const"
         ) &&
-        value !== schema.const
+        !valuesEqual(value, schema.const)
     ) {
         schemaError(
             path,
@@ -571,9 +778,8 @@ function validateSchemaValue(
 
     if (
         schema.enum !== undefined &&
-        (
-            !Array.isArray(schema.enum) ||
-            !schema.enum.includes(value)
+        !schema.enum.some((item) =>
+            valuesEqual(value, item)
         )
     ) {
         schemaError(
@@ -604,16 +810,7 @@ function validateSchemaValue(
         }
 
         if (schema.pattern !== undefined) {
-            let pattern;
-
-            try {
-                pattern = new RegExp(schema.pattern);
-            } catch {
-                schemaError(
-                    path,
-                    "Invalid schema pattern."
-                );
-            }
+            const pattern = new RegExp(schema.pattern);
 
             if (!pattern.test(value)) {
                 schemaError(
@@ -681,18 +878,24 @@ function validateSchemaValue(
         }
 
         if (schema.uniqueItems === true) {
-            const serialized = value.map((item) =>
-                JSON.stringify(item)
-            );
-
-            if (
-                new Set(serialized).size !==
-                serialized.length
-            ) {
-                schemaError(
-                    path,
-                    "Array contains duplicate items."
-                );
+            for (let index = 0; index < value.length; index++) {
+                for (
+                    let comparisonIndex = index + 1;
+                    comparisonIndex < value.length;
+                    comparisonIndex++
+                ) {
+                    if (
+                        valuesEqual(
+                            value[index],
+                            value[comparisonIndex]
+                        )
+                    ) {
+                        schemaError(
+                            path,
+                            "Array contains duplicate items."
+                        );
+                    }
+                }
             }
         }
 
@@ -702,7 +905,8 @@ function validateSchemaValue(
                     item,
                     schema.items,
                     rootSchema,
-                    `${path}[${index}]`
+                    `${path}[${index}]`,
+                    new Set(referenceStack)
                 );
             });
         }
@@ -739,7 +943,8 @@ function validateSchemaValue(
                         value[key],
                         propertySchema,
                         rootSchema,
-                        `${path}.${key}`
+                        `${path}.${key}`,
+                        new Set(referenceStack)
                     );
                 }
             }
@@ -930,6 +1135,7 @@ function validateNetwork(config) {
     if (
         !isPlainObject(network) ||
         network.chainId !== EXPECTED_NETWORK.chainId ||
+        typeof network.chainHex !== "string" ||
         network.chainHex.toLowerCase() !== EXPECTED_NETWORK.chainHex ||
         network.name !== EXPECTED_NETWORK.name ||
         network.rpcNetwork !== EXPECTED_NETWORK.rpcNetwork
@@ -1646,6 +1852,11 @@ export function validateConfig(
 
     validateSchemaDefinition(CONFIG_SCHEMA);
 
+    validateSchemaReferences(
+        CONFIG_SCHEMA,
+        CONFIG_SCHEMA
+    );
+
     validateSchemaValue(
         config,
         CONFIG_SCHEMA,
@@ -1697,7 +1908,6 @@ export function checkConfig(
             valid: true,
             error: null
         };
-
     } catch (error) {
         return {
             valid: false,

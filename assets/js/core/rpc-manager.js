@@ -252,27 +252,50 @@ const healthStates = providers.map(() => ({
     cooldownUntil: 0
 }));
 
+const healthCheckRequestIds = providers.map(() => 0);
+
 // ============================================================
 // TIMEOUT HANDLER
 // ============================================================
 
-function withTimeout(promise, timeout = RPC_TIMEOUT) {
+function createTimeoutError(timeout, operation) {
+    const error = new Error(
+        `${operation} timed out after ${timeout} ms.`
+    );
+
+    error.name = "RpcTimeoutError";
+    error.code = "TIMEOUT";
+    error.timeout = timeout;
+    error.operation = operation;
+
+    return error;
+}
+
+function withTimeout(
+    promise,
+    timeout = RPC_TIMEOUT,
+    operation = "RPC operation"
+) {
+    if (!isPositiveInteger(timeout)) {
+        return Promise.reject(
+            new Error("Invalid RPC operation timeout.")
+        );
+    }
+
     let timer;
+
+    const sourcePromise = Promise.resolve(promise);
 
     const timeoutPromise = new Promise((_, reject) => {
         timer = setTimeout(() => {
-            const error = new Error(
-                `RPC operation timed out after ${timeout} ms.`
+            reject(
+                createTimeoutError(timeout, operation)
             );
-
-            error.code = "TIMEOUT";
-
-            reject(error);
         }, timeout);
     });
 
     return Promise.race([
-        Promise.resolve(promise),
+        sourcePromise,
         timeoutPromise
     ]).finally(() => {
         clearTimeout(timer);
@@ -470,16 +493,32 @@ function isRetryableRpcError(error) {
 // PROVIDER HEALTH STATE
 // ============================================================
 
-function markProviderHealthy(index) {
+function markProviderHealthy(index, requestId = null) {
+    if (
+        requestId !== null &&
+        requestId !== healthCheckRequestIds[index]
+    ) {
+        return false;
+    }
+
     const state = healthStates[index];
 
     state.healthy = true;
     state.checkedAt = Date.now();
     state.failures = 0;
     state.cooldownUntil = 0;
+
+    return true;
 }
 
-function markProviderFailed(index) {
+function markProviderFailed(index, requestId = null) {
+    if (
+        requestId !== null &&
+        requestId !== healthCheckRequestIds[index]
+    ) {
+        return false;
+    }
+
     const state = healthStates[index];
 
     state.healthy = false;
@@ -490,6 +529,8 @@ function markProviderFailed(index) {
         state.cooldownUntil =
             Date.now() + COOLDOWN_PERIOD;
     }
+
+    return true;
 }
 
 // ============================================================
@@ -589,9 +630,13 @@ async function checkProvider(index, force = false) {
         return true;
     }
 
+    const requestId = ++healthCheckRequestIds[index];
+
     try {
         const remoteChainId = await withTimeout(
-            endpoint.provider.send("eth_chainId", [])
+            endpoint.provider.send("eth_chainId", []),
+            RPC_TIMEOUT,
+            `${endpoint.name} chain ID check`
         );
 
         if (
@@ -617,14 +662,16 @@ async function checkProvider(index, force = false) {
         }
 
         await withTimeout(
-            endpoint.provider.getBlockNumber()
+            endpoint.provider.getBlockNumber(),
+            RPC_TIMEOUT,
+            `${endpoint.name} block number check`
         );
 
-        markProviderHealthy(index);
+        markProviderHealthy(index, requestId);
 
         return true;
     } catch (error) {
-        markProviderFailed(index);
+        markProviderFailed(index, requestId);
 
         console.warn(
             `[josjis RPC] ${endpoint.name} health check failed:`,
@@ -751,7 +798,9 @@ export async function rpcRequest(callback) {
                 const result = await withTimeout(
                     Promise.resolve().then(() =>
                         callback(endpoint.provider)
-                    )
+                    ),
+                    RPC_TIMEOUT,
+                    `${endpoint.name} RPC request`
                 );
 
                 markProviderHealthy(index);

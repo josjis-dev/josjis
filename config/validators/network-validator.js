@@ -6,6 +6,25 @@ import {
     isPlainObject
 } from "../config-utils.js";
 
+const POLYGON_NETWORK = Object.freeze({
+    chainId: 137,
+    chainHex: "0x89",
+    rpcNetwork: "polygon",
+    nativeCurrency: Object.freeze({
+        symbol: "POL",
+        decimals: 18
+    }),
+    explorer: Object.freeze({
+        hostname: "polygonscan.com",
+        baseUrl: "https://polygonscan.com",
+        paths: Object.freeze({
+            addressUrl: "/address/",
+            tokenUrl: "/token/",
+            transactionUrl: "/tx/"
+        })
+    })
+});
+
 /**
  * Validate blockchain network configuration.
  *
@@ -13,7 +32,13 @@ import {
  * @returns {boolean}
  */
 export function validateNetwork(config) {
-    const network = config?.network;
+    if (!isPlainObject(config)) {
+        throw new Error(
+            "Invalid application configuration."
+        );
+    }
+
+    const network = config.network;
 
     if (
         !isPlainObject(network) ||
@@ -47,17 +72,27 @@ export function validateNetwork(config) {
         );
     }
 
+    if (
+        network.chainId !== POLYGON_NETWORK.chainId ||
+        hexChainId !== BigInt(POLYGON_NETWORK.chainHex) ||
+        network.rpcNetwork !== POLYGON_NETWORK.rpcNetwork
+    ) {
+        throw new Error(
+            "Unsupported blockchain network. Polygon Mainnet is required."
+        );
+    }
+
     const nativeCurrency = network.nativeCurrency;
 
     if (
         !isPlainObject(nativeCurrency) ||
         !isNonEmptyString(nativeCurrency.name) ||
-        !isNonEmptyString(nativeCurrency.symbol) ||
+        nativeCurrency.symbol !== POLYGON_NETWORK.nativeCurrency.symbol ||
         !isNonNegativeInteger(nativeCurrency.decimals) ||
-        nativeCurrency.decimals > 255
+        nativeCurrency.decimals !== POLYGON_NETWORK.nativeCurrency.decimals
     ) {
         throw new Error(
-            "Invalid native currency configuration."
+            "Invalid Polygon native currency configuration."
         );
     }
 
@@ -76,21 +111,56 @@ export function validateNetwork(config) {
         );
     }
 
-    const baseUrl = explorer.baseUrl.replace(/\/+$/, "");
+    let baseUrl;
 
-    for (const key of [
-        "addressUrl",
-        "tokenUrl",
-        "transactionUrl"
-    ]) {
-        const url = explorer[key];
+    try {
+        baseUrl = new URL(explorer.baseUrl);
+    } catch {
+        throw new Error(
+            "Invalid blockchain explorer base URL."
+        );
+    }
+
+    if (
+        baseUrl.protocol !== "https:" ||
+        baseUrl.hostname !== POLYGON_NETWORK.explorer.hostname ||
+        baseUrl.port ||
+        baseUrl.username ||
+        baseUrl.password ||
+        baseUrl.pathname !== "/" ||
+        baseUrl.search ||
+        baseUrl.hash
+    ) {
+        throw new Error(
+            "Polygon Mainnet requires the official Polygonscan explorer."
+        );
+    }
+
+    for (const [key, expectedPath] of Object.entries(
+        POLYGON_NETWORK.explorer.paths
+    )) {
+        let explorerUrl;
+
+        try {
+            explorerUrl = new URL(explorer[key]);
+        } catch {
+            throw new Error(
+                `Invalid explorer URL: ${key}.`
+            );
+        }
 
         if (
-            !url.startsWith(`${baseUrl}/`) ||
-            url.length <= baseUrl.length + 1
+            explorerUrl.protocol !== "https:" ||
+            explorerUrl.hostname !== POLYGON_NETWORK.explorer.hostname ||
+            explorerUrl.port ||
+            explorerUrl.username ||
+            explorerUrl.password ||
+            explorerUrl.pathname !== expectedPath ||
+            explorerUrl.search ||
+            explorerUrl.hash
         ) {
             throw new Error(
-                `Explorer URL does not match base URL: ${key}.`
+                `Invalid Polygonscan explorer endpoint: ${key}.`
             );
         }
     }

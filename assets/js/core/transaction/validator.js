@@ -66,7 +66,7 @@ import {
 // 3. NETWORK CONFIGURATION
 // ============================================================
 
-const NETWORK_CHAIN_ID = Number(NETWORK.CHAIN_ID);
+const NETWORK_CHAIN_ID = Number(NETWORK?.CHAIN_ID);
 
 if (
     !Number.isSafeInteger(NETWORK_CHAIN_ID) ||
@@ -82,6 +82,7 @@ if (
 // ============================================================
 
 const NATIVE_TOKEN_SYMBOL = NATIVE_TOKEN?.symbol;
+
 const NATIVE_TOKEN_DECIMALS = Number(
     NATIVE_TOKEN?.decimals
 );
@@ -102,6 +103,9 @@ if (
 // 5. ADDRESS VALIDATION
 // ============================================================
 
+const ZERO_ADDRESS =
+    "0x0000000000000000000000000000000000000000";
+
 export function validateAddress(address) {
     if (
         typeof address !== "string" ||
@@ -112,11 +116,20 @@ export function validateAddress(address) {
         );
     }
 
+    if (
+        address.toLowerCase() ===
+        ZERO_ADDRESS.toLowerCase()
+    ) {
+        throw new Error(
+            "Zero address is not allowed."
+        );
+    }
+
     try {
         return ethersGetAddress(address);
     } catch {
         throw new Error(
-            "Invalid wallet address."
+            "Invalid wallet address checksum."
         );
     }
 }
@@ -149,56 +162,112 @@ export function validateWallet() {
 }
 
 // ============================================================
-// 7. TOKEN AMOUNT VALIDATION
+// 7. TOKEN CONFIGURATION VALIDATION
 // ============================================================
 
-export function parseTokenAmount(tokenName, amount) {
-    const token = CONTRACTS[tokenName];
-
+function getERC20Token(tokenName) {
     if (
-        !token ||
-        token.type !== "ERC20"
+        typeof tokenName !== "string" ||
+        !tokenName.trim() ||
+        !Object.prototype.hasOwnProperty.call(
+            CONTRACTS,
+            tokenName
+        )
     ) {
         throw new Error(
             "ERC20 token is not registered."
         );
     }
 
+    const token = CONTRACTS[tokenName];
+
     if (
+        !token ||
+        token.type !== "ERC20" ||
         !Number.isInteger(token.decimals) ||
         token.decimals < 0 ||
         token.decimals > 255
     ) {
         throw new Error(
-            "Invalid ERC20 token decimals configuration."
+            "Invalid ERC20 token configuration."
         );
     }
 
+    return token;
+}
+
+// ============================================================
+// 8. AMOUNT INPUT VALIDATION
+// ============================================================
+
+function normalizeAmount(amount, symbol) {
     if (
         amount === null ||
         amount === undefined
     ) {
         throw new Error(
-            "Token amount is unavailable."
+            `${symbol} amount is unavailable.`
+        );
+    }
+
+    if (
+        typeof amount !== "string" &&
+        typeof amount !== "number" &&
+        typeof amount !== "bigint"
+    ) {
+        throw new Error(
+            `Invalid ${symbol} amount format.`
+        );
+    }
+
+    if (
+        typeof amount === "number" &&
+        !Number.isFinite(amount)
+    ) {
+        throw new Error(
+            `Invalid ${symbol} amount format.`
         );
     }
 
     const amountString = String(amount).trim();
 
-    if (!/^\d+(\.\d+)?$/.test(amountString)) {
+    if (
+        !/^\d+(\.\d+)?$/.test(amountString)
+    ) {
         throw new Error(
-            "Invalid token amount format."
+            `Invalid ${symbol} amount format.`
         );
     }
 
-    const value = parseUnits(
-        amountString,
-        token.decimals
+    return amountString;
+}
+
+function parsePositiveAmount(
+    amount,
+    decimals,
+    symbol
+) {
+    const amountString = normalizeAmount(
+        amount,
+        symbol
     );
+
+    let value;
+
+    try {
+        value = parseUnits(
+            amountString,
+            decimals
+        );
+    } catch {
+        throw new Error(
+            `Invalid ${symbol} amount precision.`
+        );
+    }
 
     if (value <= 0n) {
         throw new Error(
-            "Token amount must be greater than zero."
+            `${symbol} amount must be greater than zero.`
         );
     }
 
@@ -206,55 +275,59 @@ export function parseTokenAmount(tokenName, amount) {
 }
 
 // ============================================================
-// 8. NATIVE TOKEN AMOUNT VALIDATION
+// 9. TOKEN AMOUNT VALIDATION
+// ============================================================
+
+export function parseTokenAmount(
+    tokenName,
+    amount
+) {
+    const token = getERC20Token(tokenName);
+
+    return parsePositiveAmount(
+        amount,
+        token.decimals,
+        token.symbol || tokenName
+    );
+}
+
+// ============================================================
+// 10. NATIVE TOKEN AMOUNT VALIDATION
 // ============================================================
 
 export function parseNativeAmount(amount) {
-    if (
-        amount === null ||
-        amount === undefined
-    ) {
-        throw new Error(
-            `${NATIVE_TOKEN_SYMBOL} amount is unavailable.`
-        );
-    }
-
-    const amountString = String(amount).trim();
-
-    if (!/^\d+(\.\d+)?$/.test(amountString)) {
-        throw new Error(
-            `Invalid ${NATIVE_TOKEN_SYMBOL} amount format.`
-        );
-    }
-
-    const value = parseUnits(
-        amountString,
-        NATIVE_TOKEN_DECIMALS
+    return parsePositiveAmount(
+        amount,
+        NATIVE_TOKEN_DECIMALS,
+        NATIVE_TOKEN_SYMBOL
     );
-
-    if (value <= 0n) {
-        throw new Error(
-            `${NATIVE_TOKEN_SYMBOL} amount must be greater than zero.`
-        );
-    }
-
-    return value;
 }
 
 // ============================================================
-// 9. VALIDATE TRANSACTION SESSION
+// 11. VALIDATE TRANSACTION SESSION
 // ============================================================
 
 export async function validateTransactionSession() {
     const expectedAddress = validateWallet();
-    const signer = await getWalletSigner();
 
     const generation = getSessionGeneration();
+
     const activeProvider = getWalletProvider();
 
     if (!activeProvider) {
         throw new Error(
             "Wallet provider is unavailable."
+        );
+    }
+
+    const signer = await getWalletSigner();
+
+    if (
+        generation !== getSessionGeneration() ||
+        activeProvider !== getWalletProvider()
+    ) {
+        throw new Error(
+            "Wallet session changed during validation."
         );
     }
 
@@ -286,6 +359,7 @@ export async function validateTransactionSession() {
     }
 
     const provider = await getBrowserProvider();
+
     const network = await provider.getNetwork();
 
     if (
@@ -300,7 +374,8 @@ export async function validateTransactionSession() {
 
     if (
         signer !== await getWalletSigner() ||
-        activeProvider !== getWalletProvider()
+        activeProvider !== getWalletProvider() ||
+        generation !== getSessionGeneration()
     ) {
         throw new Error(
             "Wallet signer changed before transaction submission."
@@ -315,11 +390,16 @@ export async function validateTransactionSession() {
 }
 
 // ============================================================
-// 10. ASSERT TRANSACTION SESSION
+// 12. ASSERT TRANSACTION SESSION
 // ============================================================
 
 export function assertTransactionSession(session) {
-    if (!session?.signer) {
+    if (
+        !session ||
+        typeof session !== "object" ||
+        !session.signer ||
+        !Number.isSafeInteger(session.generation)
+    ) {
         throw new Error(
             "Validated wallet session is unavailable."
         );
@@ -328,12 +408,25 @@ export function assertTransactionSession(session) {
     const currentAddress = getAddress();
 
     if (
+        typeof currentAddress !== "string" ||
+        !currentAddress.trim()
+    ) {
+        throw new Error(
+            "Wallet is not connected."
+        );
+    }
+
+    const normalizedSessionAddress =
+        validateAddress(session.address);
+
+    const normalizedCurrentAddress =
+        validateAddress(currentAddress);
+
+    if (
         session.generation !== getSessionGeneration() ||
         !getWalletProvider() ||
-        typeof currentAddress !== "string" ||
-        !currentAddress.trim() ||
-        currentAddress.toLowerCase() !==
-            session.address.toLowerCase() ||
+        normalizedCurrentAddress.toLowerCase() !==
+            normalizedSessionAddress.toLowerCase() ||
         Number(getChainId()) !== NETWORK_CHAIN_ID
     ) {
         throw new Error(
@@ -343,7 +436,7 @@ export function assertTransactionSession(session) {
 }
 
 // ============================================================
-// 11. DEFAULT EXPORT
+// 13. DEFAULT EXPORT
 // ============================================================
 
 export default {

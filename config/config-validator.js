@@ -6,7 +6,8 @@
  * ============================================================
  *
  * PURPOSE:
- * Coordinates configuration validation using modular validators.
+ * Coordinates validation of the complete application
+ * configuration using dedicated validation modules.
  *
  * ============================================================
  */
@@ -124,53 +125,58 @@ export function validateConfig(
         );
     }
 
-    // Validate configuration structure.
     validateSchema(
         config,
         CONFIG_SCHEMA
     );
 
-    // Validate configuration version compatibility.
     validateVersion(
         config,
         version,
         loaderVersion
     );
 
-    // Validate application settings.
     validateApp(config);
 
-    // Validate blockchain network.
     validateNetwork(config);
 
-    // Validate RPC endpoints and settings.
     validateRPC(config);
 
-    // Validate smart contract addresses.
     validateContracts(config);
 
-    // Validate token metadata and consistency.
     validateTokens(config);
 
-    // Validate external dependencies.
     validateDependencies(config);
 
-    // Validate staking configuration.
     validateStaking(config);
 
-    // Validate liquidity configuration.
     validateLiquidity(config);
 
-    // Validate donation configuration.
     validateDonations(config);
 
-    // Validate Reown AppKit configuration.
     validateAppKit(config);
 
-    // Validate social links.
     validateSocial(config);
 
     return true;
+}
+
+/**
+ * Convert an unknown validation error into a safe message.
+ *
+ * @param {*} error
+ * @returns {string}
+ */
+function getValidationErrorMessage(error) {
+    if (
+        error instanceof Error &&
+        typeof error.message === "string" &&
+        error.message.trim().length > 0
+    ) {
+        return error.message;
+    }
+
+    return "Unknown configuration validation error.";
 }
 
 /**
@@ -200,9 +206,7 @@ export function checkConfig(
     } catch (error) {
         return {
             valid: false,
-            error: error instanceof Error
-                ? error.message
-                : "Unknown configuration validation error."
+            error: getValidationErrorMessage(error)
         };
     }
 }

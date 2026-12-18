@@ -1,15 +1,8 @@
 
 /**
- * ============================================================
- * PROJECT: josjis
- * MODULE: TRANSACTION MONITOR
- * FILE: assets/js/core/transaction/transaction-monitor.js
- * ============================================================
- *
- * PURPOSE:
  * Monitors blockchain transactions and waits for confirmations.
  *
- * SECURITY:
+ * Security:
  * - Uses public RPC only for transaction monitoring.
  * - Does not sign or submit transactions.
  * - Uses transaction settings from central configuration.
@@ -124,12 +117,8 @@ export async function waitForTransaction(txHash) {
         );
     }
 
-    if (Number(receipt.status) !== 1) {
-        throw new Error(
-            "Transaction execution failed."
-        );
-    }
-
+    // Return both successful and failed transaction receipts.
+    // The transaction manager determines the final status.
     return receipt;
 }
 

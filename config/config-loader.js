@@ -1,5 +1,3 @@
-File: "config/config-loader.js"
-
 /**
  * ============================================================
  * PROJECT: josjis
@@ -44,6 +42,7 @@ const MAX_CACHE_AGE = 7 * 24 * 60 * 60 * 1000;
 let currentConfig = null;
 let currentVersion = null;
 let loadingPromise = null;
+let forceRefreshPromise = null;
 
 function createErrorMessage(error) {
     if (
@@ -325,20 +324,11 @@ function validateLoaderOptions(options) {
 }
 
 /**
- * Load centralized configuration.
+ * Start a configuration loading operation.
  *
- * @param {Object} options
  * @returns {Promise<Object>}
  */
-export async function loadConfig(options = {}) {
-    validateLoaderOptions(options);
-
-    const forceRefresh = options.forceRefresh === true;
-
-    if (currentConfig && !forceRefresh) {
-        return currentConfig;
-    }
-
+function startLoading() {
     if (loadingPromise) {
         return loadingPromise;
     }
@@ -410,6 +400,53 @@ export async function loadConfig(options = {}) {
 }
 
 /**
+ * Load centralized configuration.
+ *
+ * @param {Object} options
+ * @returns {Promise<Object>}
+ */
+export async function loadConfig(options = {}) {
+    validateLoaderOptions(options);
+
+    const forceRefresh = options.forceRefresh === true;
+
+    if (!forceRefresh) {
+        if (currentConfig) {
+            return currentConfig;
+        }
+
+        if (loadingPromise) {
+            return loadingPromise;
+        }
+
+        return startLoading();
+    }
+
+    if (forceRefreshPromise) {
+        return forceRefreshPromise;
+    }
+
+    const refreshOperation = (async () => {
+        if (loadingPromise) {
+            await loadingPromise.catch(() => null);
+        }
+
+        return startLoading();
+    })();
+
+    forceRefreshPromise = refreshOperation;
+
+    try {
+        return await refreshOperation;
+
+    } finally {
+        if (forceRefreshPromise === refreshOperation) {
+            forceRefreshPromise = null;
+        }
+    }
+}
+
+/**
  * Get active configuration.
  *
  * @returns {Object}
@@ -467,6 +504,12 @@ export function getConfigValue(path, fallback = undefined) {
  * Clear in-memory configuration.
  */
 export function clearConfigMemory() {
+    if (loadingPromise || forceRefreshPromise) {
+        throw new Error(
+            "Cannot clear configuration while loading is in progress."
+        );
+    }
+
     currentConfig = null;
     currentVersion = null;
 }

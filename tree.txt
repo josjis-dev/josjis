@@ -43,6 +43,8 @@
 │   ├── config-schema.js
 │   ├── config-utils.js
 │   ├── config-validator.js
+│   ├── validators
+│   │   └── schema-validator.js
 │   └── version.json
 ├── contact.html
 ├── core-test.html
@@ -88,4 +90,4 @@
     ├── README.md
     └── web3-config.js
 
-14 directories, 75 files
+15 directories, 76 files

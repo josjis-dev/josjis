@@ -1,7 +1,7 @@
 
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: SYSTEM DIAGNOSTIC
  * FILE: assets/js/diagnostic/system-diagnostic.js
  * ============================================================
@@ -9,48 +9,13 @@
  * PURPOSE:
  * Runs read-only health checks across the JosJis Core modules.
  *
- * RESPONSIBILITIES:
- * - Inspect RPC connectivity and Polygon network information.
- * - Validate centralized contract and liquidity configuration.
- * - Read wallet connection state without opening wallet modals.
- * - Synchronize the existing AppKit provider with Transaction Manager.
- * - Read token metadata, total supply, and wallet balances.
- * - Populate and inspect centralized Data Manager cache.
- * - Test Error Manager classification with simulated errors.
- * - Capture global runtime errors and unhandled rejections.
- * - Import early errors captured by the HTML bootstrap.
- * - Inspect transaction provider readiness without requesting
- *   a signer, signature, approval, or transaction.
- * - Read the configured Uniswap V4 pool through RPC Manager.
- * - Report staking configuration availability.
- *
- * ARCHITECTURE:
- * - Central Configuration Loader: Dependency configuration.
- * - Wallet Manager: AppKit wallet state and provider subscription.
- * - Transaction Manager: Wallet provider configuration.
- * - RPC Manager: Read-only blockchain communication.
- * - Contract Registry: Centralized network and contract settings.
- * - Token Manager: Blockchain token reads.
- * - Data Manager: Centralized application data and cache.
- * - Error Manager: Error classification and runtime monitoring.
- *
  * SECURITY:
  * - No wallet connection request.
  * - No signature request.
  * - No transaction or token approval.
  * - No cache clearing.
  * - No automatic signer initialization.
- * - Provider synchronization only configures an existing provider.
- * - Runtime error capture does not suppress browser errors.
  * - No private keys or wallet secrets are collected.
- *
- * NOTE:
- * Each HTML page has its own JavaScript runtime.
- * Provider synchronization performed on another page is not shared
- * automatically with this diagnostic page.
- *
- * Staking checks remain skipped until the staking contract
- * configuration and read ABI are exposed through Contract Registry.
  *
  * ============================================================
  */
@@ -103,12 +68,6 @@ import {
 // 3. GLOBAL RUNTIME ERROR MONITOR
 // ============================================================
 
-/**
- * Activates global runtime error capture.
- *
- * The monitor is installed after Core modules are loaded.
- * Early errors are handled separately by the HTML bootstrap.
- */
 let globalErrorCaptureActive = false;
 
 try {
@@ -129,12 +88,7 @@ try {
 /**
  * Imports errors captured by the HTML bootstrap.
  *
- * The HTML bootstrap stores errors before ES modules load.
- * Each imported record is passed into Error Manager history.
- *
- * The buffer is cleared only after the import attempt.
- *
- * @returns {number} Number of imported error records.
+ * @returns {number}
  */
 function importEarlyRuntimeErrors() {
     const buffer = window.__JOSJIS_EARLY_ERRORS__;
@@ -180,9 +134,6 @@ function importEarlyRuntimeErrors() {
 // 4. DOM REFERENCES AND STATE
 // ============================================================
 
-/**
- * References to diagnostic interface elements.
- */
 const elements = {
     runButton: document.getElementById("runDiagnostic"),
     copyButton: document.getElementById("copyReport"),
@@ -194,21 +145,9 @@ const elements = {
     skipped: document.getElementById("skippedCount")
 };
 
-/**
- * Stores diagnostic results for the current execution.
- *
- * @type {Array<object>}
- */
 const diagnosticResults = [];
 
-/**
- * Tracks asynchronous provider synchronization requests.
- */
 let providerSyncSequence = 0;
-
-/**
- * Tracks the number of imported early runtime errors.
- */
 let earlyRuntimeErrorCount = 0;
 
 
@@ -216,15 +155,6 @@ let earlyRuntimeErrorCount = 0;
 // 5. GENERAL HELPERS
 // ============================================================
 
-/**
- * Adds one diagnostic result to the current report.
- *
- * @param {string} section - Diagnostic section.
- * @param {string} name - Check name.
- * @param {"PASS"|"WARNING"|"FAIL"|"SKIPPED"} status - Result status.
- * @param {string} detail - Human-readable result detail.
- * @returns {void}
- */
 function addResult(section, name, status, detail) {
     diagnosticResults.push({
         section,
@@ -235,24 +165,12 @@ function addResult(section, name, status, detail) {
     });
 }
 
-/**
- * Converts an error into a readable message.
- *
- * @param {*} error - Original error.
- * @returns {string} Error message.
- */
 function getErrorMessage(error) {
     return error?.shortMessage ||
         error?.message ||
         String(error || "Unknown error");
 }
 
-/**
- * Formats large integer values without converting them to Number.
- *
- * @param {bigint|string|number} value - Value to format.
- * @returns {string} Formatted integer.
- */
 function formatInteger(value) {
     try {
         return BigInt(value).toLocaleString("en-US");
@@ -261,11 +179,6 @@ function formatInteger(value) {
     }
 }
 
-/**
- * Updates the diagnostic summary counters.
- *
- * @returns {void}
- */
 function updateSummary() {
     const counts = {
         PASS: 0,
@@ -285,12 +198,6 @@ function updateSummary() {
     elements.skipped.textContent = counts.SKIPPED;
 }
 
-/**
- * Escapes text before inserting it into diagnostic HTML.
- *
- * @param {*} value - Text value.
- * @returns {string} Safe HTML text.
- */
 function escapeHtml(value) {
     return String(value)
         .replaceAll("&", "&amp;")
@@ -300,11 +207,6 @@ function escapeHtml(value) {
         .replaceAll("'", "&#039;");
 }
 
-/**
- * Renders all diagnostic results grouped by section.
- *
- * @returns {void}
- */
 function renderResults() {
     const grouped = new Map();
 
@@ -353,15 +255,6 @@ function renderResults() {
     updateSummary();
 }
 
-/**
- * Adds a result and immediately refreshes the interface.
- *
- * @param {string} section - Diagnostic section.
- * @param {string} name - Check name.
- * @param {"PASS"|"WARNING"|"FAIL"|"SKIPPED"} status - Result status.
- * @param {string} detail - Result detail.
- * @returns {void}
- */
 function report(section, name, status, detail) {
     addResult(section, name, status, detail);
     renderResults();
@@ -372,12 +265,6 @@ function report(section, name, status, detail) {
 // 6. RPC MANAGER DIAGNOSTIC
 // ============================================================
 
-/**
- * Checks RPC endpoint health, active endpoint, chain ID, and block.
- *
- * @async
- * @returns {Promise<void>}
- */
 async function runRpcDiagnostic() {
     const section = "RPC Manager";
 
@@ -427,14 +314,15 @@ async function runRpcDiagnostic() {
         );
 
         const actualChainId = Number(network.chainId);
+        const expectedChainId = Number(NETWORK.CHAIN_ID);
 
         report(
             section,
             "RPC chain ID",
-            actualChainId === Number(NETWORK.CHAIN_ID)
+            actualChainId === expectedChainId
                 ? "PASS"
                 : "FAIL",
-            `Expected ${NETWORK.CHAIN_ID}; received ${actualChainId}.`
+            `Expected ${expectedChainId}; received ${actualChainId}.`
         );
 
     } catch (error) {
@@ -452,23 +340,24 @@ async function runRpcDiagnostic() {
 // 7. CONTRACT REGISTRY DIAGNOSTIC
 // ============================================================
 
-/**
- * Validates centralized network, token, ABI, and liquidity settings.
- *
- * @returns {void}
- */
 function runRegistryDiagnostic() {
     const section = "Contract Registry";
 
-    const chainIdValid =
-        Number(NETWORK.CHAIN_ID) === 137 &&
-        Number(LIQUIDITY.NETWORK_CHAIN_ID) === 137;
+    const configuredChainId = Number(NETWORK.CHAIN_ID);
+    const liquidityChainId = Number(LIQUIDITY.NETWORK_CHAIN_ID);
+
+    const chainIdValid = Boolean(
+        Number.isSafeInteger(configuredChainId) &&
+        configuredChainId > 0 &&
+        Number.isSafeInteger(liquidityChainId) &&
+        liquidityChainId === configuredChainId
+    );
 
     report(
         section,
         "Polygon network configuration",
         chainIdValid ? "PASS" : "FAIL",
-        `Network: ${NETWORK.NAME}; Chain ID: ${NETWORK.CHAIN_ID}.`
+        `Network: ${NETWORK.NAME}; Chain ID: ${NETWORK.CHAIN_ID}; Liquidity Chain ID: ${LIQUIDITY.NETWORK_CHAIN_ID}.`
     );
 
     const contracts = getAllContracts();
@@ -545,11 +434,6 @@ function runRegistryDiagnostic() {
 // 8. WALLET MANAGER DIAGNOSTIC
 // ============================================================
 
-/**
- * Reads the current AppKit wallet state without opening any modal.
- *
- * @returns {void}
- */
 function runWalletDiagnostic() {
     const section = "Wallet Manager";
 
@@ -619,13 +503,6 @@ function runWalletDiagnostic() {
 // 9. TOKEN MANAGER DIAGNOSTIC
 // ============================================================
 
-/**
- * Reads token metadata, total supply, and wallet balances
- * through Data Manager.
- *
- * @async
- * @returns {Promise<void>}
- */
 async function runTokenDiagnostic() {
     const section = "Token Manager";
 
@@ -722,13 +599,6 @@ async function runTokenDiagnostic() {
 // 10. DATA MANAGER DIAGNOSTIC
 // ============================================================
 
-/**
- * Inspects the centralized in-memory cache.
- *
- * Does not clear or directly modify cached data.
- *
- * @returns {void}
- */
 function runDataDiagnostic() {
     const section = "Data Manager";
 
@@ -817,11 +687,6 @@ function runDataDiagnostic() {
 // 11. ERROR MANAGER DIAGNOSTIC
 // ============================================================
 
-/**
- * Tests error classification with local simulated errors only.
- *
- * @returns {void}
- */
 function runErrorDiagnostic() {
     const section = "Error Manager";
 
@@ -909,11 +774,6 @@ function runErrorDiagnostic() {
 // 12. RUNTIME ERROR DIAGNOSTIC
 // ============================================================
 
-/**
- * Reads runtime error history and reports captured errors.
- *
- * @returns {void}
- */
 function runRuntimeErrorDiagnostic() {
     const section = "Runtime Error Monitor";
 
@@ -999,12 +859,6 @@ function runRuntimeErrorDiagnostic() {
 // 13. TRANSACTION PROVIDER SYNCHRONIZATION
 // ============================================================
 
-/**
- * Extracts an EIP-1193 provider from AppKit provider data.
- *
- * @param {*} providers - AppKit provider collection.
- * @returns {object|null} EVM provider or null.
- */
 function getEvmProvider(providers) {
     if (!providers) {
         return null;
@@ -1041,12 +895,6 @@ function getEvmProvider(providers) {
     return null;
 }
 
-/**
- * Synchronizes an existing AppKit provider with Transaction Manager.
- *
- * @param {*} providers - AppKit provider collection.
- * @returns {void}
- */
 function syncTransactionProvider(providers) {
     const provider = getEvmProvider(providers);
 
@@ -1082,12 +930,6 @@ function syncTransactionProvider(providers) {
     }
 }
 
-/**
- * Retrieves the initial provider from the shared AppKit instance.
- *
- * @async
- * @returns {Promise<void>}
- */
 async function syncInitialTransactionProvider() {
     const requestSequence = ++providerSyncSequence;
     const connectedAddress = Core.Wallet.getAddress();
@@ -1136,11 +978,6 @@ async function syncInitialTransactionProvider() {
     }
 }
 
-/**
- * Registers the AppKit provider listener for this page.
- *
- * @returns {void}
- */
 function initializeTransactionProviderListener() {
     try {
         Core.Wallet.subscribeProviders(providers => {
@@ -1164,13 +1001,6 @@ function initializeTransactionProviderListener() {
 // 14. TRANSACTION MANAGER DIAGNOSTIC
 // ============================================================
 
-/**
- * Inspects existing provider readiness only.
- *
- * Does not initialize BrowserProvider or signer.
- *
- * @returns {void}
- */
 function runTransactionDiagnostic() {
     const section = "Transaction Manager";
 
@@ -1235,15 +1065,6 @@ function runTransactionDiagnostic() {
 // 15. LIQUIDITY DIAGNOSTIC
 // ============================================================
 
-/**
- * Reads the configured Uniswap V4 pool through RPC Manager.
- *
- * Uses the explicit ABI function signature to ensure that
- * the intended overloaded function is selected.
- *
- * @async
- * @returns {Promise<void>}
- */
 async function runLiquidityDiagnostic() {
     const section = "Liquidity Center";
 
@@ -1402,12 +1223,6 @@ async function runLiquidityDiagnostic() {
 // 16. STAKING DIAGNOSTIC
 // ============================================================
 
-/**
- * Keeps staking verification skipped until its address and read ABI
- * are exposed through the centralized Contract Registry.
- *
- * @returns {void}
- */
 function runStakingDiagnostic() {
     report(
         "Staking",
@@ -1422,11 +1237,6 @@ function runStakingDiagnostic() {
 // 17. REPORT EXPORT
 // ============================================================
 
-/**
- * Builds a plain-text diagnostic report.
- *
- * @returns {string} Diagnostic report.
- */
 function buildReport() {
     const counts = {
         PASS: 0,
@@ -1478,12 +1288,6 @@ function buildReport() {
 // 18. RUN ALL DIAGNOSTICS
 // ============================================================
 
-/**
- * Runs all diagnostic sections in a predictable sequence.
- *
- * @async
- * @returns {Promise<void>}
- */
 async function runAllDiagnostics() {
     if (elements.runButton.disabled) {
         return;
@@ -1524,7 +1328,6 @@ async function runAllDiagnostics() {
 
         runStakingDiagnostic();
 
-        // Refresh runtime history after all diagnostic operations.
         runRuntimeErrorDiagnostic();
 
         const failed = diagnosticResults.filter(
@@ -1561,7 +1364,6 @@ async function runAllDiagnostics() {
 // 19. INITIALIZE PROVIDER LISTENER
 // ============================================================
 
-// Register the listener before diagnostic checks begin.
 initializeTransactionProviderListener();
 
 
@@ -1569,17 +1371,11 @@ initializeTransactionProviderListener();
 // 20. EVENT LISTENERS
 // ============================================================
 
-/**
- * Starts the complete diagnostic sequence when requested.
- */
 elements.runButton.addEventListener(
     "click",
     runAllDiagnostics
 );
 
-/**
- * Copies the current diagnostic report to the clipboard.
- */
 elements.copyButton.addEventListener(
     "click",
     async () => {
@@ -1598,5 +1394,4 @@ elements.copyButton.addEventListener(
     }
 );
 
-// Disable report export until diagnostic results are available.
 elements.copyButton.disabled = true;

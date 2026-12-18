@@ -1,33 +1,8 @@
 
 /**
- * ============================================================
- * PROJECT: josjis
- * MODULE: CONTRACT REGISTRY
- * FILE: assets/js/core/contract-registry.js
- * ============================================================
- *
- * PURPOSE:
- * Centralizes blockchain network, token, contract,
- * liquidity, dependency, and ABI information.
- *
- * RESPONSIBILITIES:
- * - Load central application configuration.
- * - Register supported ERC20 tokens.
- * - Register native blockchain currency.
- * - Register smart contracts.
- * - Store contract ABI definitions.
- * - Provide contract lookup helpers.
- * - Generate blockchain explorer URLs.
- * - Validate registered contract addresses.
- *
- * IMPORTANT:
- * This module stores metadata and ABI definitions.
- * It does not execute blockchain transactions.
+ * Central registry for blockchain network, tokens, contracts,
+ * application dependencies, and ABI definitions.
  */
-
-// ============================================================
-// 1. CENTRAL CONFIGURATION
-// ============================================================
 
 import {
     configReady,
@@ -38,44 +13,116 @@ await configReady;
 
 const APP_CONFIG = getConfig();
 
-if (
-    !APP_CONFIG ||
-    typeof APP_CONFIG !== "object"
-) {
-    throw new Error(
-        "Application configuration is unavailable."
+// ============================================================
+// 1. INTERNAL HELPERS
+// ============================================================
+
+function isPlainObject(value) {
+    return (
+        value !== null &&
+        typeof value === "object" &&
+        !Array.isArray(value)
     );
 }
 
-
-// ============================================================
-// 2. INTERNAL HELPERS
-// ============================================================
-
-function isValidAddress(address) {
-
+function hasOwn(object, key) {
     return (
-        typeof address === "string" &&
-        /^0x[a-fA-F0-9]{40}$/.test(address) &&
-        !/^0x0{40}$/i.test(address)
+        isPlainObject(object) &&
+        Object.prototype.hasOwnProperty.call(object, key)
     );
+}
 
+function isValidAddress(address, allowZero = false) {
+    if (
+        typeof address !== "string" ||
+        !/^0x[a-fA-F0-9]{40}$/.test(address)
+    ) {
+        return false;
+    }
+
+    return allowZero || !/^0x0{40}$/i.test(address);
 }
 
 function normalizeAddress(address) {
-
     if (!isValidAddress(address)) {
-        throw new Error(
-            "Invalid blockchain address."
-        );
+        throw new Error("Invalid blockchain address.");
     }
 
     return address.toLowerCase();
+}
 
+function addressesEqual(first, second) {
+    return (
+        isValidAddress(first) &&
+        isValidAddress(second) &&
+        first.toLowerCase() === second.toLowerCase()
+    );
+}
+
+function isPositiveInteger(value) {
+    return (
+        Number.isSafeInteger(value) &&
+        value > 0
+    );
+}
+
+function isNonNegativeInteger(value) {
+    return (
+        Number.isSafeInteger(value) &&
+        value >= 0
+    );
+}
+
+function isValidUrl(value) {
+    if (
+        typeof value !== "string" ||
+        !value.trim()
+    ) {
+        return false;
+    }
+
+    try {
+        const url = new URL(value);
+
+        return (
+            url.protocol === "https:" &&
+            Boolean(url.hostname) &&
+            !url.username &&
+            !url.password
+        );
+    } catch {
+        return false;
+    }
+}
+
+function validateRequiredAddress(address, name) {
+    if (!isValidAddress(address)) {
+        throw new Error(
+            `Invalid or missing contract address: ${name}.`
+        );
+    }
+}
+
+function validateOptionalAddress(address, name) {
+    if (
+        address !== null &&
+        !isValidAddress(address)
+    ) {
+        throw new Error(
+            `Invalid optional contract address: ${name}.`
+        );
+    }
+}
+
+function validateUrl(value, name) {
+    if (!isValidUrl(value)) {
+        throw new Error(
+            `Invalid HTTPS URL: ${name}.`
+        );
+    }
 }
 
 function deepFreeze(value) {
-
     if (
         value === null ||
         typeof value !== "object" ||
@@ -91,93 +138,164 @@ function deepFreeze(value) {
     }
 
     return value;
-
 }
 
-function hasOwn(object, key) {
+// ============================================================
+// 2. ROOT CONFIGURATION VALIDATION
+// ============================================================
 
-    return (
-        object !== null &&
-        typeof object === "object" &&
-        Object.prototype.hasOwnProperty.call(object, key)
+if (!isPlainObject(APP_CONFIG)) {
+    throw new Error(
+        "Application configuration is unavailable."
     );
-
 }
 
+const requiredSections = [
+    "network",
+    "rpc",
+    "tokens",
+    "contracts",
+    "staking",
+    "liquidity",
+    "dependencies",
+    "appKit",
+    "donations"
+];
+
+for (const section of requiredSections) {
+    if (!isPlainObject(APP_CONFIG[section])) {
+        throw new Error(
+            `Missing configuration section: ${section}.`
+        );
+    }
+}
 
 // ============================================================
 // 3. NETWORK CONFIGURATION
 // ============================================================
 
 const NETWORK_CONFIG = APP_CONFIG.network;
+const NATIVE_CURRENCY = NETWORK_CONFIG.nativeCurrency;
+const EXPLORER_CONFIG = NETWORK_CONFIG.explorer;
 
 if (
-    !NETWORK_CONFIG ||
-    !NETWORK_CONFIG.nativeCurrency ||
-    !NETWORK_CONFIG.explorer
+    !isPlainObject(NATIVE_CURRENCY) ||
+    !isPlainObject(EXPLORER_CONFIG)
 ) {
     throw new Error(
         "Network configuration is incomplete."
     );
 }
 
-export const NETWORK = deepFreeze({
-
-    NAME: NETWORK_CONFIG.name,
-
-    CHAIN_ID: NETWORK_CONFIG.chainId,
-
-    CHAIN_HEX: NETWORK_CONFIG.chainHex,
-
-    SYMBOL: NETWORK_CONFIG.nativeCurrency.symbol,
-
-    DECIMALS: NETWORK_CONFIG.nativeCurrency.decimals,
-
-    RPC_NETWORK: NETWORK_CONFIG.rpcNetwork,
-
-    EXPLORER: NETWORK_CONFIG.explorer.baseUrl,
-
-    EXPLORER_ADDRESS:
-        NETWORK_CONFIG.explorer.addressUrl,
-
-    EXPLORER_TOKEN:
-        NETWORK_CONFIG.explorer.tokenUrl,
-
-    EXPLORER_TRANSACTION:
-        NETWORK_CONFIG.explorer.transactionUrl
-
-});
-
-
-// ============================================================
-// 4. TOKEN CONTRACT REGISTRY
-// ============================================================
-
-const TOKEN_CONFIG = APP_CONFIG.tokens;
-
 if (
-    !TOKEN_CONFIG ||
-    typeof TOKEN_CONFIG !== "object"
+    !isPositiveInteger(NETWORK_CONFIG.chainId) ||
+    NETWORK_CONFIG.chainHex !==
+        `0x${NETWORK_CONFIG.chainId.toString(16)}` ||
+    typeof NETWORK_CONFIG.name !== "string" ||
+    !NETWORK_CONFIG.name.trim() ||
+    typeof NETWORK_CONFIG.rpcNetwork !== "string" ||
+    !NETWORK_CONFIG.rpcNetwork.trim()
 ) {
     throw new Error(
-        "Token configuration is unavailable."
+        "Invalid blockchain network configuration."
     );
 }
 
+if (
+    typeof NATIVE_CURRENCY.symbol !== "string" ||
+    !NATIVE_CURRENCY.symbol.trim() ||
+    !Number.isInteger(NATIVE_CURRENCY.decimals) ||
+    NATIVE_CURRENCY.decimals < 0 ||
+    NATIVE_CURRENCY.decimals > 255
+) {
+    throw new Error(
+        "Invalid native currency configuration."
+    );
+}
+
+validateUrl(
+    EXPLORER_CONFIG.baseUrl,
+    "network.explorer.baseUrl"
+);
+
+validateUrl(
+    EXPLORER_CONFIG.addressUrl,
+    "network.explorer.addressUrl"
+);
+
+validateUrl(
+    EXPLORER_CONFIG.tokenUrl,
+    "network.explorer.tokenUrl"
+);
+
+validateUrl(
+    EXPLORER_CONFIG.transactionUrl,
+    "network.explorer.transactionUrl"
+);
+
+export const NETWORK = deepFreeze({
+    NAME: NETWORK_CONFIG.name,
+    CHAIN_ID: NETWORK_CONFIG.chainId,
+    CHAIN_HEX: NETWORK_CONFIG.chainHex,
+    SYMBOL: NATIVE_CURRENCY.symbol,
+    DECIMALS: NATIVE_CURRENCY.decimals,
+    RPC_NETWORK: NETWORK_CONFIG.rpcNetwork,
+    EXPLORER: EXPLORER_CONFIG.baseUrl,
+    EXPLORER_ADDRESS: EXPLORER_CONFIG.addressUrl,
+    EXPLORER_TOKEN: EXPLORER_CONFIG.tokenUrl,
+    EXPLORER_TRANSACTION: EXPLORER_CONFIG.transactionUrl
+});
+
+// ============================================================
+// 4. TOKEN REGISTRY
+// ============================================================
+
+const TOKEN_CONFIG = APP_CONFIG.tokens;
 const tokenRegistry = {};
 
 for (const [tokenName, token] of Object.entries(TOKEN_CONFIG)) {
+    if (!isPlainObject(token)) {
+        throw new Error(
+            `Invalid token configuration: ${tokenName}.`
+        );
+    }
 
-    if (
-        !token ||
-        typeof token !== "object" ||
-        token.standard !== "ERC20"
-    ) {
+    if (token.standard === "NATIVE") {
+        if (token.address !== null) {
+            throw new Error(
+                `Native token address must be null: ${tokenName}.`
+            );
+        }
+
+        if (
+            typeof token.symbol !== "string" ||
+            !token.symbol.trim() ||
+            !Number.isInteger(token.decimals) ||
+            token.decimals < 0 ||
+            token.decimals > 255
+        ) {
+            throw new Error(
+                `Invalid native token metadata: ${tokenName}.`
+            );
+        }
+
         continue;
     }
 
+    if (token.standard !== "ERC20") {
+        throw new Error(
+            `Unsupported token standard: ${tokenName}.`
+        );
+    }
+
+    validateRequiredAddress(
+        token.address,
+        `tokens.${tokenName}.address`
+    );
+
     if (
-        !isValidAddress(token.address) ||
+        typeof token.name !== "string" ||
+        !token.name.trim() ||
         typeof token.symbol !== "string" ||
         !token.symbol.trim() ||
         !Number.isInteger(token.decimals) ||
@@ -185,38 +303,27 @@ for (const [tokenName, token] of Object.entries(TOKEN_CONFIG)) {
         token.decimals > 255
     ) {
         throw new Error(
-            `Invalid ERC20 configuration: ${tokenName}.`
+            `Invalid ERC20 metadata: ${tokenName}.`
         );
     }
 
     tokenRegistry[tokenName] = {
-
         name: token.name,
-
         symbol: token.symbol,
-
         address: token.address,
-
         decimals: token.decimals,
-
         type: token.standard,
-
         description: token.description
-
     };
-
 }
 
 if (Object.keys(tokenRegistry).length === 0) {
-
     throw new Error(
         "No valid ERC20 tokens are registered."
     );
-
 }
 
 export const CONTRACTS = deepFreeze(tokenRegistry);
-
 
 // ============================================================
 // 5. SMART CONTRACT REGISTRY
@@ -224,43 +331,87 @@ export const CONTRACTS = deepFreeze(tokenRegistry);
 
 const CONTRACT_CONFIG = APP_CONFIG.contracts;
 
+const smartContractDefinitions = {
+    JJS_TOKEN: {
+        type: "ERC20",
+        address: CONTRACT_CONFIG.JJS_TOKEN
+    },
+    JJS_STAKING: {
+        type: "STAKING",
+        address: CONTRACT_CONFIG.JJS_STAKING
+    },
+    JJS_LOCKER: {
+        type: "LIQUIDITY_LOCKER",
+        address: CONTRACT_CONFIG.JJS_LOCKER
+    },
+    JJS_LIQUIDITY: {
+        type: "LIQUIDITY",
+        address: CONTRACT_CONFIG.JJS_LIQUIDITY
+    }
+};
+
+for (const [name, contract] of Object.entries(
+    smartContractDefinitions
+)) {
+    if (
+        contract.address !== null &&
+        !isValidAddress(contract.address)
+    ) {
+        throw new Error(
+            `Invalid smart contract address: ${name}.`
+        );
+    }
+}
+
+validateRequiredAddress(
+    CONTRACT_CONFIG.JJS_TOKEN,
+    "contracts.JJS_TOKEN"
+);
+
 if (
-    !CONTRACT_CONFIG ||
-    typeof CONTRACT_CONFIG !== "object"
+    !addressesEqual(
+        CONTRACT_CONFIG.JJS_TOKEN,
+        TOKEN_CONFIG.JJS?.address
+    )
 ) {
     throw new Error(
-        "Smart contract configuration is unavailable."
+        "JJS token address does not match the token registry."
+    );
+}
+
+if (
+    !addressesEqual(
+        CONTRACT_CONFIG.JJS_STAKING,
+        APP_CONFIG.staking.contractAddress
+    )
+) {
+    throw new Error(
+        "Staking contract address does not match the staking configuration."
     );
 }
 
 export const SMART_CONTRACTS = deepFreeze({
-
     JJS_TOKEN: {
         address: CONTRACT_CONFIG.JJS_TOKEN,
         type: "ERC20",
         network: NETWORK.NAME
     },
-
     JJS_STAKING: {
         address: CONTRACT_CONFIG.JJS_STAKING,
         type: "STAKING",
         network: NETWORK.NAME
     },
-
     JJS_LOCKER: {
         address: CONTRACT_CONFIG.JJS_LOCKER,
         type: "LIQUIDITY_LOCKER",
         network: NETWORK.NAME
     },
-
     JJS_LIQUIDITY: {
         address: CONTRACT_CONFIG.JJS_LIQUIDITY,
         type: "LIQUIDITY",
         network: NETWORK.NAME
     }
-
 });
-
 
 // ============================================================
 // 6. STAKING CONFIGURATION
@@ -268,237 +419,377 @@ export const SMART_CONTRACTS = deepFreeze({
 
 const STAKING_CONFIG = APP_CONFIG.staking;
 
+if (!isPlainObject(STAKING_CONFIG.transaction)) {
+    throw new Error(
+        "Staking transaction configuration is incomplete."
+    );
+}
+
+validateRequiredAddress(
+    STAKING_CONFIG.contractAddress,
+    "staking.contractAddress"
+);
+
 if (
-    !STAKING_CONFIG ||
-    !STAKING_CONFIG.transaction
+    !isPositiveInteger(STAKING_CONFIG.deploymentBlock) ||
+    !isPositiveInteger(STAKING_CONFIG.autoRefresh) ||
+    !isPositiveInteger(STAKING_CONFIG.logChunkSize) ||
+    !isNonNegativeInteger(STAKING_CONFIG.eventScanOverlap) ||
+    !isPositiveInteger(STAKING_CONFIG.eventScanConcurrency) ||
+    !isPositiveInteger(STAKING_CONFIG.positionBatchSize) ||
+    !isPositiveInteger(STAKING_CONFIG.cacheDuration) ||
+    !isPositiveInteger(STAKING_CONFIG.transaction.confirmations) ||
+    !isPositiveInteger(STAKING_CONFIG.transaction.timeout)
 ) {
     throw new Error(
-        "Staking configuration is incomplete."
+        "Invalid staking configuration values."
     );
 }
 
 export const STAKING = deepFreeze({
-
     CONTRACT_ADDRESS: STAKING_CONFIG.contractAddress,
-
     DEPLOYMENT_BLOCK: STAKING_CONFIG.deploymentBlock,
-
     AUTO_REFRESH: STAKING_CONFIG.autoRefresh,
-
     LOG_CHUNK_SIZE: STAKING_CONFIG.logChunkSize,
-
     EVENT_SCAN_OVERLAP: STAKING_CONFIG.eventScanOverlap,
-
     EVENT_SCAN_CONCURRENCY: STAKING_CONFIG.eventScanConcurrency,
-
     POSITION_BATCH_SIZE: STAKING_CONFIG.positionBatchSize,
-
     CACHE_DURATION: STAKING_CONFIG.cacheDuration,
-
     TRANSACTION: {
-
         CONFIRMATIONS:
             STAKING_CONFIG.transaction.confirmations,
-
         TIMEOUT:
             STAKING_CONFIG.transaction.timeout
-
     }
-
 });
-
 
 // ============================================================
 // 7. LIQUIDITY CONFIGURATION
 // ============================================================
 
 const LIQUIDITY_CONFIG = APP_CONFIG.liquidity;
+const POOL_KEY_CONFIG = LIQUIDITY_CONFIG.poolKey;
+
+if (!isPlainObject(POOL_KEY_CONFIG)) {
+    throw new Error(
+        "Liquidity pool key configuration is incomplete."
+    );
+}
 
 if (
-    !LIQUIDITY_CONFIG ||
-    !LIQUIDITY_CONFIG.poolKey
+    LIQUIDITY_CONFIG.chainId !== NETWORK.CHAIN_ID
 ) {
     throw new Error(
-        "Liquidity configuration is incomplete."
+        "Liquidity chain ID does not match the network configuration."
+    );
+}
+
+validateRequiredAddress(
+    LIQUIDITY_CONFIG.poolManager,
+    "liquidity.poolManager"
+);
+
+validateRequiredAddress(
+    LIQUIDITY_CONFIG.reservesLens,
+    "liquidity.reservesLens"
+);
+
+if (
+    typeof LIQUIDITY_CONFIG.expectedPoolId !== "string" ||
+    !/^0x[a-fA-F0-9]{64}$/.test(
+        LIQUIDITY_CONFIG.expectedPoolId
+    )
+) {
+    throw new Error(
+        "Invalid liquidity expected pool ID."
+    );
+}
+
+if (!isPositiveInteger(LIQUIDITY_CONFIG.refreshInterval)) {
+    throw new Error(
+        "Invalid liquidity refresh interval."
+    );
+}
+
+validateRequiredAddress(
+    POOL_KEY_CONFIG.currency0,
+    "liquidity.poolKey.currency0"
+);
+
+validateRequiredAddress(
+    POOL_KEY_CONFIG.currency1,
+    "liquidity.poolKey.currency1"
+);
+
+if (
+    addressesEqual(
+        POOL_KEY_CONFIG.currency0,
+        POOL_KEY_CONFIG.currency1
+    )
+) {
+    throw new Error(
+        "Liquidity pool currencies must be different."
+    );
+}
+
+if (
+    normalizeAddress(POOL_KEY_CONFIG.currency0) >=
+    normalizeAddress(POOL_KEY_CONFIG.currency1)
+) {
+    throw new Error(
+        "Liquidity pool currencies must be sorted by address."
+    );
+}
+
+if (
+    !Number.isSafeInteger(POOL_KEY_CONFIG.fee) ||
+    POOL_KEY_CONFIG.fee < 0 ||
+    POOL_KEY_CONFIG.fee > 1000000
+) {
+    throw new Error(
+        "Invalid liquidity pool fee."
+    );
+}
+
+if (
+    !Number.isSafeInteger(POOL_KEY_CONFIG.tickSpacing) ||
+    POOL_KEY_CONFIG.tickSpacing < 1 ||
+    POOL_KEY_CONFIG.tickSpacing > 32767
+) {
+    throw new Error(
+        "Invalid liquidity pool tick spacing."
+    );
+}
+
+if (
+    !isValidAddress(POOL_KEY_CONFIG.hooks, true)
+) {
+    throw new Error(
+        "Invalid liquidity pool hooks address."
+    );
+}
+
+const configuredJJS = TOKEN_CONFIG.JJS?.address;
+const configuredUSDT0 = TOKEN_CONFIG.USDT0?.address;
+
+if (
+    !addressesEqual(
+        POOL_KEY_CONFIG.currency0,
+        configuredJJS
+    ) ||
+    !addressesEqual(
+        POOL_KEY_CONFIG.currency1,
+        configuredUSDT0
+    )
+) {
+    throw new Error(
+        "Liquidity pool currencies do not match the configured JJS and USDT0 tokens."
     );
 }
 
 export const LIQUIDITY = deepFreeze({
-
     NETWORK_CHAIN_ID: LIQUIDITY_CONFIG.chainId,
-
     POOL_MANAGER: LIQUIDITY_CONFIG.poolManager,
-
     RESERVES_LENS: LIQUIDITY_CONFIG.reservesLens,
-
     EXPECTED_POOL_ID: LIQUIDITY_CONFIG.expectedPoolId,
-
     REFRESH_INTERVAL: LIQUIDITY_CONFIG.refreshInterval,
-
     POOL_KEY: {
-
-        currency0: LIQUIDITY_CONFIG.poolKey.currency0,
-
-        currency1: LIQUIDITY_CONFIG.poolKey.currency1,
-
-        fee: LIQUIDITY_CONFIG.poolKey.fee,
-
-        tickSpacing: LIQUIDITY_CONFIG.poolKey.tickSpacing,
-
-        hooks: LIQUIDITY_CONFIG.poolKey.hooks
-
+        currency0: POOL_KEY_CONFIG.currency0,
+        currency1: POOL_KEY_CONFIG.currency1,
+        fee: POOL_KEY_CONFIG.fee,
+        tickSpacing: POOL_KEY_CONFIG.tickSpacing,
+        hooks: POOL_KEY_CONFIG.hooks
     }
-
 });
 
-
 // ============================================================
-// 8. NATIVE TOKEN CONFIGURATION
+// 8. NATIVE TOKEN
 // ============================================================
 
 const NATIVE_TOKEN_CONFIG = TOKEN_CONFIG.POL;
 
 if (
-    !NATIVE_TOKEN_CONFIG ||
-    NATIVE_TOKEN_CONFIG.standard !== "NATIVE"
+    !isPlainObject(NATIVE_TOKEN_CONFIG) ||
+    NATIVE_TOKEN_CONFIG.standard !== "NATIVE" ||
+    NATIVE_TOKEN_CONFIG.address !== null ||
+    NATIVE_TOKEN_CONFIG.symbol !== NETWORK.SYMBOL ||
+    NATIVE_TOKEN_CONFIG.decimals !== NETWORK.DECIMALS
 ) {
     throw new Error(
-        "Native token configuration is invalid."
+        "Native token configuration does not match the network."
     );
 }
 
 export const NATIVE_TOKEN = deepFreeze({
-
     name: NATIVE_TOKEN_CONFIG.name,
-
     symbol: NATIVE_TOKEN_CONFIG.symbol,
-
     decimals: NATIVE_TOKEN_CONFIG.decimals,
-
     type: NATIVE_TOKEN_CONFIG.standard,
-
-    address: NATIVE_TOKEN_CONFIG.address
-
+    address: null
 });
-
 
 // ============================================================
 // 9. DEPENDENCY CONFIGURATION
 // ============================================================
 
+const DEPENDENCY_CONFIG = APP_CONFIG.dependencies;
+
+for (const name of [
+    "ethers",
+    "reownAppKit",
+    "reownEthersAdapter"
+]) {
+    const dependency = DEPENDENCY_CONFIG[name];
+
+    if (
+        !isPlainObject(dependency) ||
+        typeof dependency.name !== "string" ||
+        !dependency.name.trim() ||
+        typeof dependency.version !== "string" ||
+        typeof dependency.source !== "string"
+    ) {
+        throw new Error(
+            `Invalid dependency configuration: ${name}.`
+        );
+    }
+
+    validateUrl(
+        dependency.source,
+        `dependencies.${name}.source`
+    );
+}
+
 export const DEPENDENCIES = deepFreeze({
-
-    ETHERS: APP_CONFIG.dependencies.ethers,
-
-    REOWN_APPKIT: APP_CONFIG.dependencies.reownAppKit,
-
+    ETHERS: DEPENDENCY_CONFIG.ethers,
+    REOWN_APPKIT: DEPENDENCY_CONFIG.reownAppKit,
     REOWN_ETHERS_ADAPTER:
-        APP_CONFIG.dependencies.reownEthersAdapter
-
+        DEPENDENCY_CONFIG.reownEthersAdapter
 });
-
 
 // ============================================================
 // 10. APPKIT CONFIGURATION
 // ============================================================
 
+const APPKIT_SOURCE_CONFIG = APP_CONFIG.appKit;
+
+if (
+    typeof APPKIT_SOURCE_CONFIG.projectId !== "string" ||
+    !/^[a-fA-F0-9]{32}$/.test(
+        APPKIT_SOURCE_CONFIG.projectId
+    ) ||
+    APPKIT_SOURCE_CONFIG.network !== NETWORK.RPC_NETWORK ||
+    typeof APPKIT_SOURCE_CONFIG.enableReconnect !== "boolean" ||
+    typeof APPKIT_SOURCE_CONFIG.enableAnalytics !== "boolean" ||
+    !isPlainObject(APPKIT_SOURCE_CONFIG.metadata)
+) {
+    throw new Error(
+        "Invalid AppKit configuration."
+    );
+}
+
 export const APPKIT_CONFIG = deepFreeze({
-
-    PROJECT_ID: APP_CONFIG.appKit.projectId,
-
-    NETWORK: APP_CONFIG.appKit.network,
-
-    ENABLE_RECONNECT: APP_CONFIG.appKit.enableReconnect,
-
-    ENABLE_ANALYTICS: APP_CONFIG.appKit.enableAnalytics,
-
-    METADATA: APP_CONFIG.appKit.metadata
-
+    PROJECT_ID: APPKIT_SOURCE_CONFIG.projectId,
+    NETWORK: APPKIT_SOURCE_CONFIG.network,
+    ENABLE_RECONNECT: APPKIT_SOURCE_CONFIG.enableReconnect,
+    ENABLE_ANALYTICS: APPKIT_SOURCE_CONFIG.enableAnalytics,
+    METADATA: APPKIT_SOURCE_CONFIG.metadata
 });
-
 
 // ============================================================
 // 11. RPC CONFIGURATION
 // ============================================================
 
+const RPC_SOURCE_CONFIG = APP_CONFIG.rpc;
+
+if (
+    !Array.isArray(RPC_SOURCE_CONFIG.endpoints) ||
+    RPC_SOURCE_CONFIG.endpoints.length === 0 ||
+    !isPositiveInteger(RPC_SOURCE_CONFIG.timeout) ||
+    !isNonNegativeInteger(RPC_SOURCE_CONFIG.retryAttempts) ||
+    !isNonNegativeInteger(RPC_SOURCE_CONFIG.retryDelay) ||
+    !isPositiveInteger(RPC_SOURCE_CONFIG.healthCheckInterval) ||
+    !isPositiveInteger(RPC_SOURCE_CONFIG.failureThreshold) ||
+    !isPositiveInteger(RPC_SOURCE_CONFIG.cooldownPeriod)
+) {
+    throw new Error(
+        "Invalid RPC configuration."
+    );
+}
+
 export const RPC_CONFIG = deepFreeze({
-
-    TIMEOUT: APP_CONFIG.rpc.timeout,
-
-    RETRY_ATTEMPTS: APP_CONFIG.rpc.retryAttempts,
-
-    RETRY_DELAY: APP_CONFIG.rpc.retryDelay,
-
+    TIMEOUT: RPC_SOURCE_CONFIG.timeout,
+    RETRY_ATTEMPTS: RPC_SOURCE_CONFIG.retryAttempts,
+    RETRY_DELAY: RPC_SOURCE_CONFIG.retryDelay,
     HEALTH_CHECK_INTERVAL:
-        APP_CONFIG.rpc.healthCheckInterval,
-
+        RPC_SOURCE_CONFIG.healthCheckInterval,
     FAILURE_THRESHOLD:
-        APP_CONFIG.rpc.failureThreshold,
-
+        RPC_SOURCE_CONFIG.failureThreshold,
     COOLDOWN_PERIOD:
-        APP_CONFIG.rpc.cooldownPeriod,
-
-    ENDPOINTS: APP_CONFIG.rpc.endpoints
-
+        RPC_SOURCE_CONFIG.cooldownPeriod,
+    ENDPOINTS: RPC_SOURCE_CONFIG.endpoints
 });
-
 
 // ============================================================
 // 12. DONATION CONFIGURATION
 // ============================================================
 
+const DONATION_SOURCE_CONFIG = APP_CONFIG.donations;
+
+validateRequiredAddress(
+    DONATION_SOURCE_CONFIG.walletAddress,
+    "donations.walletAddress"
+);
+
+if (
+    !Array.isArray(DONATION_SOURCE_CONFIG.supportedTokens) ||
+    DONATION_SOURCE_CONFIG.supportedTokens.length === 0
+) {
+    throw new Error(
+        "Invalid donation supported tokens configuration."
+    );
+}
+
+for (const tokenName of DONATION_SOURCE_CONFIG.supportedTokens) {
+    if (!hasOwn(CONTRACTS, tokenName) &&
+        tokenName !== "POL") {
+        throw new Error(
+            `Unsupported donation token: ${tokenName}.`
+        );
+    }
+}
+
 export const DONATION_CONFIG = deepFreeze({
-
-    WALLET_ADDRESS: APP_CONFIG.donations.walletAddress,
-
-    SUPPORTED_TOKENS: APP_CONFIG.donations.supportedTokens
-
+    WALLET_ADDRESS: DONATION_SOURCE_CONFIG.walletAddress,
+    SUPPORTED_TOKENS: DONATION_SOURCE_CONFIG.supportedTokens
 });
-
 
 // ============================================================
 // 13. SMART CONTRACT ABI REGISTRY
 // ============================================================
 
 export const ABIS = deepFreeze({
-
     ERC20: [
-
         "function name() view returns (string)",
-
         "function symbol() view returns (string)",
-
         "function decimals() view returns (uint8)",
-
         "function totalSupply() view returns (uint256)",
-
         "function balanceOf(address account) view returns (uint256)",
-
         "function transfer(address to, uint256 amount) returns (bool)",
-
         "function allowance(address owner, address spender) view returns (uint256)",
-
         "function approve(address spender, uint256 amount) returns (bool)",
-
         "function transferFrom(address from, address to, uint256 amount) returns (bool)"
-
     ],
 
     UNISWAP_V4_RESERVES_LENS: [
-
         "function getPoolTVL(address poolManager, (address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) key) view returns ((uint256 coreAmount0,uint256 coreAmount1,uint256 hookReserves0,uint256 hookReserves1,uint256 hookEffective0,uint256 hookEffective1,uint160 sqrtPriceX96,int24 tick,uint128 activeLiquidity,uint256 blockNumber,address statsProvider,uint16 hookPermissions,bool hasCustomAccounting,uint8 statsStatus))"
-
     ]
-
 });
 
-
 // ============================================================
-// 14. GET CONTRACT INFORMATION
+// 14. TOKEN LOOKUP FUNCTIONS
 // ============================================================
 
 export function getContract(name) {
-
     if (
         typeof name !== "string" ||
         !hasOwn(CONTRACTS, name)
@@ -509,79 +800,38 @@ export function getContract(name) {
     }
 
     return CONTRACTS[name];
-
 }
-
-
-// ============================================================
-// 15. GET CONTRACT ADDRESS
-// ============================================================
 
 export function getContractAddress(name) {
-
     return getContract(name).address;
-
 }
-
-
-// ============================================================
-// 16. GET TOKEN DECIMALS
-// ============================================================
 
 export function getTokenDecimals(name) {
-
     return getContract(name).decimals;
-
 }
-
-
-// ============================================================
-// 17. GET TOKEN SYMBOL
-// ============================================================
 
 export function getTokenSymbol(name) {
-
     return getContract(name).symbol;
-
 }
-
-
-// ============================================================
-// 18. GET TOKEN INFORMATION
-// ============================================================
 
 export function getTokenInfo(name) {
-
     return getContract(name);
-
 }
-
-
-// ============================================================
-// 19. GET ALL REGISTERED CONTRACTS
-// ============================================================
 
 export function getAllContracts() {
-
     return Object.entries(CONTRACTS).map(
         ([key, contract]) => ({
-
             id: key,
-
             ...contract
-
         })
     );
-
 }
 
-
 // ============================================================
-// 20. GET SMART CONTRACT INFORMATION
+// 15. SMART CONTRACT LOOKUP FUNCTIONS
 // ============================================================
 
 export function getSmartContract(name) {
-
     if (
         typeof name !== "string" ||
         !hasOwn(SMART_CONTRACTS, name)
@@ -592,23 +842,9 @@ export function getSmartContract(name) {
     }
 
     return SMART_CONTRACTS[name];
-
 }
 
-
-// ============================================================
-// 21. GET REGISTERED CONTRACT ADDRESS
-// ============================================================
-
-/**
- * Resolves an address from either the token registry
- * or the smart contract registry.
- *
- * @param {string} name - Registered contract identifier.
- * @returns {string} Contract address.
- */
 export function getRegisteredContractAddress(name) {
-
     if (
         typeof name !== "string" ||
         !name.trim()
@@ -619,56 +855,39 @@ export function getRegisteredContractAddress(name) {
     }
 
     if (hasOwn(CONTRACTS, name)) {
-
         return normalizeAddress(
             CONTRACTS[name].address
         );
-
     }
 
     if (hasOwn(SMART_CONTRACTS, name)) {
+        const address = SMART_CONTRACTS[name].address;
 
-        return normalizeAddress(
-            SMART_CONTRACTS[name].address
-        );
+        if (!isValidAddress(address)) {
+            throw new Error(
+                `Contract address is not configured: ${name}.`
+            );
+        }
 
+        return normalizeAddress(address);
     }
 
     throw new Error(
         `Contract ${name} is not registered.`
     );
-
 }
 
-
 // ============================================================
-// 22. GENERATE EXPLORER ADDRESS URL
+// 16. EXPLORER URL FUNCTIONS
 // ============================================================
 
 export function getExplorerAddress(name) {
-
     const address = getRegisteredContractAddress(name);
 
-    if (
-        typeof NETWORK.EXPLORER_ADDRESS !== "string" ||
-        !NETWORK.EXPLORER_ADDRESS
-    ) {
-        throw new Error(
-            "Explorer address URL is not configured."
-        );
-    }
-
     return `${NETWORK.EXPLORER_ADDRESS}${address}`;
-
 }
 
-
-// ============================================================
-// 23. GENERATE EXPLORER TRANSACTION URL
-// ============================================================
-
 export function getExplorerTransaction(hash) {
-
     if (
         typeof hash !== "string" ||
         !/^0x[a-fA-F0-9]{64}$/.test(hash)
@@ -678,65 +897,32 @@ export function getExplorerTransaction(hash) {
         );
     }
 
-    if (
-        typeof NETWORK.EXPLORER_TRANSACTION !== "string" ||
-        !NETWORK.EXPLORER_TRANSACTION
-    ) {
-        throw new Error(
-            "Explorer transaction URL is not configured."
-        );
-    }
-
     return `${NETWORK.EXPLORER_TRANSACTION}${hash}`;
-
 }
-
-
-// ============================================================
-// 24. GENERATE EXPLORER TOKEN URL
-// ============================================================
 
 export function getExplorerToken(name) {
-
     const contract = getContract(name);
 
-    if (
-        typeof NETWORK.EXPLORER_TOKEN !== "string" ||
-        !NETWORK.EXPLORER_TOKEN
-    ) {
-        throw new Error(
-            "Explorer token URL is not configured."
-        );
-    }
-
-    return `${NETWORK.EXPLORER_TOKEN}${normalizeAddress(
-        contract.address
-    )}`;
-
+    return (
+        NETWORK.EXPLORER_TOKEN +
+        normalizeAddress(contract.address)
+    );
 }
 
-
 // ============================================================
-// 25. VALIDATE REGISTERED CONTRACT ADDRESS
+// 17. REGISTERED ADDRESS VALIDATION
 // ============================================================
 
 export function isRegisteredContract(address) {
-
     if (!isValidAddress(address)) {
         return false;
     }
 
-    const normalized = normalizeAddress(address);
+    const normalized = address.toLowerCase();
 
     const tokenMatch = Object.values(CONTRACTS).some(
-        contract => {
-
-            return (
-                isValidAddress(contract.address) &&
-                normalizeAddress(contract.address) === normalized
-            );
-
-        }
+        contract =>
+            contract.address.toLowerCase() === normalized
     );
 
     if (tokenMatch) {
@@ -744,82 +930,47 @@ export function isRegisteredContract(address) {
     }
 
     return Object.values(SMART_CONTRACTS).some(
-        contract => {
-
-            return (
-                isValidAddress(contract.address) &&
-                normalizeAddress(contract.address) === normalized
-            );
-
-        }
+        contract =>
+            isValidAddress(contract.address) &&
+            contract.address.toLowerCase() === normalized
     );
-
 }
 
-
 // ============================================================
-// 26. GET CONFIGURATION VERSION
+// 18. CONFIGURATION VERSION
 // ============================================================
 
 export function getRegistryConfigVersion() {
-
     return APP_CONFIG.configVersion;
-
 }
 
-
 // ============================================================
-// 27. DEFAULT REGISTRY EXPORT
+// 19. DEFAULT EXPORT
 // ============================================================
 
 export default deepFreeze({
-
     NETWORK,
-
     CONTRACTS,
-
     SMART_CONTRACTS,
-
     STAKING,
-
     LIQUIDITY,
-
     NATIVE_TOKEN,
-
     DEPENDENCIES,
-
     APPKIT_CONFIG,
-
     RPC_CONFIG,
-
     DONATION_CONFIG,
-
     ABIS,
-
     getContract,
-
     getContractAddress,
-
     getTokenDecimals,
-
     getTokenSymbol,
-
     getTokenInfo,
-
     getAllContracts,
-
     getSmartContract,
-
     getRegisteredContractAddress,
-
     getExplorerAddress,
-
     getExplorerTransaction,
-
     getExplorerToken,
-
     isRegisteredContract,
-
     getRegistryConfigVersion
-
 });

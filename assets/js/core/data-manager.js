@@ -22,6 +22,7 @@
  * - Manage loading status and cache cleanup.
  *
  * DATA SOURCES:
+ * - Central Configuration
  * - Token Manager
  * - Wallet Manager
  * - Contract Registry
@@ -32,7 +33,23 @@
  */
 
 // ============================================================
-// 1. IMPORT TOKEN MANAGER
+// 1. CENTRAL CONFIGURATION
+// ============================================================
+
+import {
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+await configReady;
+
+const APP_CONFIG = getConfig();
+
+const DEFAULT_TOKEN_SYMBOL =
+    APP_CONFIG.app?.defaultTokenSymbol;
+
+// ============================================================
+// 2. IMPORT TOKEN MANAGER
 // ============================================================
 
 import {
@@ -42,27 +59,24 @@ import {
     getSupportedAssetNames
 } from "./token-manager.js";
 
-
 // ============================================================
-// 2. IMPORT WALLET MANAGER
+// 3. IMPORT WALLET MANAGER
 // ============================================================
 
 import {
     getWalletInfo
 } from "./wallet-manager.js";
 
-
 // ============================================================
-// 3. IMPORT CONTRACT REGISTRY
+// 4. IMPORT CONTRACT REGISTRY
 // ============================================================
 
 import {
     CONTRACTS
 } from "./contract-registry.js";
 
-
 // ============================================================
-// 4. CENTRAL DATA STORE
+// 5. CENTRAL DATA STORE
 // ============================================================
 
 const dataStore = {
@@ -73,9 +87,8 @@ const dataStore = {
     lastUpdated: null
 };
 
-
 // ============================================================
-// 5. DATA LOADING STATE
+// 6. DATA LOADING STATE
 // ============================================================
 
 let loading = false;
@@ -88,9 +101,8 @@ let walletRequestVersion = 0;
 
 let cacheVersion = 0;
 
-
 // ============================================================
-// 6. ERROR MESSAGE HELPER
+// 7. ERROR MESSAGE HELPER
 // ============================================================
 
 function getErrorMessage(error) {
@@ -106,9 +118,8 @@ function getErrorMessage(error) {
 
 }
 
-
 // ============================================================
-// 7. WALLET ADDRESS HELPER
+// 8. WALLET ADDRESS HELPER
 // ============================================================
 
 function normalizeAddress(address) {
@@ -126,9 +137,8 @@ function normalizeAddress(address) {
 
 }
 
-
 // ============================================================
-// 8. DATA CLONE HELPER
+// 9. DATA CLONE HELPER
 // ============================================================
 
 /**
@@ -162,9 +172,8 @@ function cloneData(value) {
 
 }
 
-
 // ============================================================
-// 9. VALIDATE WALLET BALANCE DATA
+// 10. VALIDATE WALLET BALANCE DATA
 // ============================================================
 
 /**
@@ -258,9 +267,8 @@ function validateBalances(balances) {
 
 }
 
-
 // ============================================================
-// 10. GET REGISTERED ERC20 TOKENS
+// 11. GET REGISTERED ERC20 TOKENS
 // ============================================================
 
 /**
@@ -278,9 +286,42 @@ function getRegisteredTokenNames() {
 
 }
 
+// ============================================================
+// 12. VALIDATE DEFAULT TOKEN CONFIGURATION
+// ============================================================
+
+/**
+ * Validates the configured primary token.
+ *
+ * @returns {string} Primary token identifier.
+ */
+function getDefaultTokenSymbol() {
+
+    if (
+        typeof DEFAULT_TOKEN_SYMBOL !== "string" ||
+        !DEFAULT_TOKEN_SYMBOL.trim()
+    ) {
+        throw new Error(
+            "Default token symbol is missing from configuration."
+        );
+    }
+
+    const tokenSymbol = DEFAULT_TOKEN_SYMBOL.trim();
+
+    if (
+        CONTRACTS[tokenSymbol]?.type !== "ERC20"
+    ) {
+        throw new Error(
+            "Configured default token is not a registered ERC20 token."
+        );
+    }
+
+    return tokenSymbol;
+
+}
 
 // ============================================================
-// 11. LOAD WALLET DATA
+// 13. LOAD WALLET DATA
 // ============================================================
 
 /**
@@ -413,9 +454,8 @@ export async function loadWalletData(
 
 }
 
-
 // ============================================================
-// 12. LOAD INDIVIDUAL TOKEN DETAILS
+// 14. LOAD INDIVIDUAL TOKEN DETAILS
 // ============================================================
 
 /**
@@ -441,9 +481,8 @@ export async function loadTokenDetails(tokenName) {
 
 }
 
-
 // ============================================================
-// 13. LOAD INDIVIDUAL TOKEN TOTAL SUPPLY
+// 15. LOAD INDIVIDUAL TOKEN TOTAL SUPPLY
 // ============================================================
 
 /**
@@ -469,9 +508,8 @@ export async function loadTotalSupply(tokenName) {
 
 }
 
-
 // ============================================================
-// 14. LOAD ALL TOKEN DETAILS
+// 16. LOAD ALL TOKEN DETAILS
 // ============================================================
 
 /**
@@ -514,19 +552,22 @@ export async function loadAllTokenDetails() {
 
 }
 
-
 // ============================================================
-// 15. LOAD ALL TOKEN TOTAL SUPPLY
+// 17. LOAD ALL TOKEN TOTAL SUPPLY
 // ============================================================
 
 /**
  * Retrieves total supply information for the primary token.
  *
+ * The primary token is determined by central configuration.
+ *
  * @returns {Promise<Object>} Total supply results.
  */
 export async function loadAllTotalSupply() {
 
-    const tokens = ["JJS"];
+    const tokens = [
+        getDefaultTokenSymbol()
+    ];
 
     const results = await Promise.allSettled(
 
@@ -551,7 +592,6 @@ export async function loadAllTotalSupply() {
                             result.reason
                         )
                     }
-
             ];
 
         })
@@ -560,9 +600,8 @@ export async function loadAllTotalSupply() {
 
 }
 
-
 // ============================================================
-// 16. LOAD COMPLETE DASHBOARD DATA
+// 18. LOAD COMPLETE DASHBOARD DATA
 // ============================================================
 
 /**
@@ -661,9 +700,8 @@ export async function loadDashboardData(
 
 }
 
-
 // ============================================================
-// 17. GET COMPLETE CACHED DATA
+// 19. GET COMPLETE CACHED DATA
 // ============================================================
 
 /**
@@ -677,9 +715,8 @@ export function getCachedData() {
 
 }
 
-
 // ============================================================
-// 18. GET CACHED WALLET BALANCES
+// 20. GET CACHED WALLET BALANCES
 // ============================================================
 
 /**
@@ -693,9 +730,8 @@ export function getCachedBalances() {
 
 }
 
-
 // ============================================================
-// 19. CLEAR DATA CACHE
+// 21. CLEAR DATA CACHE
 // ============================================================
 
 /**
@@ -728,9 +764,8 @@ export function clearDataCache() {
 
 }
 
-
 // ============================================================
-// 20. GET DATA LOADING STATUS
+// 22. GET DATA LOADING STATUS
 // ============================================================
 
 /**
@@ -744,9 +779,8 @@ export function isDataLoading() {
 
 }
 
-
 // ============================================================
-// 21. GET LAST DATA UPDATE TIMESTAMP
+// 23. GET LAST DATA UPDATE TIMESTAMP
 // ============================================================
 
 /**

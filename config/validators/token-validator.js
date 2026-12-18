@@ -5,6 +5,12 @@ import {
     addressesEqual
 } from "../config-utils.js";
 
+const REQUIRED_TOKENS = Object.freeze([
+    "JJS",
+    "USDT0",
+    "POL"
+]);
+
 /**
  * Validate token metadata and contract consistency.
  *
@@ -20,11 +26,7 @@ export function validateTokens(config) {
         );
     }
 
-    for (const symbol of [
-        "JJS",
-        "USDT0",
-        "POL"
-    ]) {
+    for (const symbol of REQUIRED_TOKENS) {
         const token = tokens[symbol];
 
         if (
@@ -46,17 +48,23 @@ export function validateTokens(config) {
                     `Native token address must be null: ${symbol}.`
                 );
             }
-        } else if (token.standard === "ERC20") {
+
+            continue;
+        }
+
+        if (token.standard === "ERC20") {
             if (!isValidAddress(token.address)) {
                 throw new Error(
                     `Invalid ERC-20 address: ${symbol}.`
                 );
             }
-        } else {
-            throw new Error(
-                `Unsupported token standard: ${symbol}.`
-            );
+
+            continue;
         }
+
+        throw new Error(
+            `Unsupported token standard: ${symbol}.`
+        );
     }
 
     if (
@@ -69,26 +77,18 @@ export function validateTokens(config) {
         );
     }
 
+    const contracts = config.contracts;
+
     if (
-        !isPlainObject(config.contracts) ||
-        !isValidAddress(config.contracts.JJS_TOKEN) ||
+        !isPlainObject(contracts) ||
+        !isValidAddress(contracts.JJS_TOKEN) ||
         !addressesEqual(
             tokens.JJS.address,
-            config.contracts.JJS_TOKEN
+            contracts.JJS_TOKEN
         )
     ) {
         throw new Error(
             "JJS token address mismatch."
-        );
-    }
-
-    if (
-        !isPlainObject(config.network?.nativeCurrency) ||
-        tokens.POL.symbol !== config.network.nativeCurrency.symbol ||
-        tokens.POL.decimals !== config.network.nativeCurrency.decimals
-    ) {
-        throw new Error(
-            "Native token metadata mismatch."
         );
     }
 
@@ -100,6 +100,18 @@ export function validateTokens(config) {
     ) {
         throw new Error(
             "JJS and USDT0 cannot use the same contract address."
+        );
+    }
+
+    const nativeCurrency = config.network?.nativeCurrency;
+
+    if (
+        !isPlainObject(nativeCurrency) ||
+        tokens.POL.symbol !== nativeCurrency.symbol ||
+        tokens.POL.decimals !== nativeCurrency.decimals
+    ) {
+        throw new Error(
+            "Native token metadata mismatch."
         );
     }
 

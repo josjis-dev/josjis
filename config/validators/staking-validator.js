@@ -5,6 +5,17 @@ import {
     addressesEqual
 } from "../config-utils.js";
 
+const STAKING_LIMITS = Object.freeze({
+    autoRefresh: 3600000,
+    logChunkSize: 10000,
+    eventScanOverlap: 1000,
+    eventScanConcurrency: 20,
+    positionBatchSize: 100,
+    cacheDuration: 3600000,
+    confirmations: 100,
+    transactionTimeout: 600000
+});
+
 /**
  * Validate staking configuration.
  *
@@ -33,27 +44,47 @@ export function validateStaking(config) {
         );
     }
 
-    for (const key of [
+    const requiredSettings = [
         "deploymentBlock",
         "autoRefresh",
         "logChunkSize",
         "positionBatchSize",
         "cacheDuration"
-    ]) {
-        if (!isPositiveInteger(staking[key])) {
+    ];
+
+    for (const key of requiredSettings) {
+        const value = staking[key];
+
+        if (!isPositiveInteger(value)) {
             throw new Error(
                 `Invalid staking setting: ${key}.`
             );
         }
+
+        const limit = STAKING_LIMITS[key];
+
+        if (limit !== undefined && value > limit) {
+            throw new Error(
+                `Staking setting exceeds the allowed limit: ${key}.`
+            );
+        }
     }
 
-    for (const key of [
+    const optionalSettings = [
         "eventScanOverlap",
         "eventScanConcurrency"
-    ]) {
+    ];
+
+    for (const key of optionalSettings) {
+        const value = staking[key];
+
+        if (value === undefined) {
+            continue;
+        }
+
         if (
-            staking[key] !== undefined &&
-            !isPositiveInteger(staking[key])
+            !isPositiveInteger(value) ||
+            value > STAKING_LIMITS[key]
         ) {
             throw new Error(
                 `Invalid staking setting: ${key}.`
@@ -61,19 +92,14 @@ export function validateStaking(config) {
         }
     }
 
-    if (
-        staking.eventScanConcurrency !== undefined &&
-        staking.eventScanConcurrency > 20
-    ) {
-        throw new Error(
-            "Staking event scan concurrency exceeds the allowed limit."
-        );
-    }
+    const transaction = staking.transaction;
 
     if (
-        !isPlainObject(staking.transaction) ||
-        !isPositiveInteger(staking.transaction.confirmations) ||
-        !isPositiveInteger(staking.transaction.timeout)
+        !isPlainObject(transaction) ||
+        !isPositiveInteger(transaction.confirmations) ||
+        transaction.confirmations > STAKING_LIMITS.confirmations ||
+        !isPositiveInteger(transaction.timeout) ||
+        transaction.timeout > STAKING_LIMITS.transactionTimeout
     ) {
         throw new Error(
             "Invalid staking transaction configuration."

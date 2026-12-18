@@ -1,5 +1,3 @@
-File: "config/validators/liquidity-validator.js"
-
 import {
     isValidAddress,
     isPositiveInteger,
@@ -21,18 +19,19 @@ const POOL_ID_PATTERN = /^0x[a-fA-F0-9]{64}$/;
  * @returns {boolean}
  */
 export function validateLiquidity(config) {
-    if (config?.liquidity === undefined) {
-        return true;
-    }
-
     if (!isPlainObject(config)) {
         throw new Error(
             "Invalid application configuration."
         );
     }
 
+    if (config.liquidity === undefined) {
+        return true;
+    }
+
     const liquidity = config.liquidity;
     const network = config.network;
+    const tokens = config.tokens;
 
     if (
         !isPlainObject(liquidity) ||
@@ -44,6 +43,7 @@ export function validateLiquidity(config) {
     }
 
     if (
+        !isPositiveInteger(network.chainId) ||
         !isPositiveInteger(liquidity.chainId) ||
         liquidity.chainId !== network.chainId
     ) {
@@ -66,7 +66,7 @@ export function validateLiquidity(config) {
         !POOL_ID_PATTERN.test(liquidity.expectedPoolId)
     ) {
         throw new Error(
-            "Invalid liquidity pool ID."
+            "Invalid liquidity pool ID format."
         );
     }
 
@@ -132,8 +132,6 @@ export function validateLiquidity(config) {
         );
     }
 
-    const tokens = config.tokens;
-
     if (
         !isPlainObject(tokens) ||
         !isPlainObject(tokens.JJS) ||
@@ -153,18 +151,19 @@ export function validateLiquidity(config) {
         );
     }
 
-    const expectedCurrencies = [
-        tokens.JJS.address.toLowerCase(),
-        tokens.USDT0.address.toLowerCase()
-    ].sort();
+    const jjsAddress = tokens.JJS.address.toLowerCase();
+    const usdt0Address = tokens.USDT0.address.toLowerCase();
 
-    if (
-        expectedCurrencies[0] === expectedCurrencies[1]
-    ) {
+    if (jjsAddress === usdt0Address) {
         throw new Error(
             "Liquidity token addresses must be different."
         );
     }
+
+    const expectedCurrencies = [
+        jjsAddress,
+        usdt0Address
+    ].sort();
 
     if (
         currency0 !== expectedCurrencies[0] ||

@@ -18,7 +18,7 @@ export function validateNetwork(config) {
     if (
         !isPlainObject(network) ||
         !isPositiveInteger(network.chainId) ||
-        typeof network.chainHex !== "string" ||
+        !isNonEmptyString(network.chainHex) ||
         !/^0x[0-9a-f]+$/i.test(network.chainHex) ||
         !isNonEmptyString(network.name) ||
         !isNonEmptyString(network.rpcNetwork)
@@ -38,7 +38,10 @@ export function validateNetwork(config) {
         );
     }
 
-    if (hexChainId !== BigInt(network.chainId)) {
+    if (
+        hexChainId <= 0n ||
+        hexChainId !== BigInt(network.chainId)
+    ) {
         throw new Error(
             "Network chain ID and hexadecimal value do not match."
         );
@@ -50,7 +53,8 @@ export function validateNetwork(config) {
         !isPlainObject(nativeCurrency) ||
         !isNonEmptyString(nativeCurrency.name) ||
         !isNonEmptyString(nativeCurrency.symbol) ||
-        !isNonNegativeInteger(nativeCurrency.decimals)
+        !isNonNegativeInteger(nativeCurrency.decimals) ||
+        nativeCurrency.decimals > 255
     ) {
         throw new Error(
             "Invalid native currency configuration."
@@ -79,7 +83,12 @@ export function validateNetwork(config) {
         "tokenUrl",
         "transactionUrl"
     ]) {
-        if (!explorer[key].startsWith(`${baseUrl}/`)) {
+        const url = explorer[key];
+
+        if (
+            !url.startsWith(`${baseUrl}/`) ||
+            url.length <= baseUrl.length + 1
+        ) {
             throw new Error(
                 `Explorer URL does not match base URL: ${key}.`
             );

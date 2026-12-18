@@ -4,11 +4,14 @@ import {
     isPlainObject
 } from "../config-utils.js";
 
+const LIQUIDITY_LIMITS = Object.freeze({
+    fee: 1000000,
+    tickSpacing: 32767,
+    refreshInterval: 3600000
+});
+
 /**
  * Validate liquidity configuration.
- *
- * This validates PoolKey structure and configuration consistency.
- * It does not calculate or cryptographically verify the PoolId.
  *
  * @param {Object} config
  * @returns {boolean}
@@ -22,13 +25,15 @@ export function validateLiquidity(config) {
 
     if (
         !isPlainObject(liquidity) ||
+        !isPositiveInteger(liquidity.chainId) ||
         liquidity.chainId !== config.network?.chainId ||
         !isValidAddress(liquidity.poolManager) ||
         !isValidAddress(liquidity.reservesLens) ||
         !/^0x[a-fA-F0-9]{64}$/.test(
             liquidity.expectedPoolId || ""
         ) ||
-        !isPositiveInteger(liquidity.refreshInterval)
+        !isPositiveInteger(liquidity.refreshInterval) ||
+        liquidity.refreshInterval > LIQUIDITY_LIMITS.refreshInterval
     ) {
         throw new Error(
             "Invalid liquidity configuration."
@@ -44,10 +49,10 @@ export function validateLiquidity(config) {
         !isValidAddress(poolKey.hooks, true) ||
         !Number.isSafeInteger(poolKey.fee) ||
         poolKey.fee < 0 ||
-        poolKey.fee > 1000000 ||
+        poolKey.fee > LIQUIDITY_LIMITS.fee ||
         !Number.isSafeInteger(poolKey.tickSpacing) ||
         poolKey.tickSpacing <= 0 ||
-        poolKey.tickSpacing > 32767
+        poolKey.tickSpacing > LIQUIDITY_LIMITS.tickSpacing
     ) {
         throw new Error(
             "Invalid liquidity pool key."
@@ -69,12 +74,14 @@ export function validateLiquidity(config) {
         );
     }
 
+    const tokens = config.tokens;
+
     if (
-        !isPlainObject(config.tokens) ||
-        !isPlainObject(config.tokens.JJS) ||
-        !isPlainObject(config.tokens.USDT0) ||
-        !isValidAddress(config.tokens.JJS.address) ||
-        !isValidAddress(config.tokens.USDT0.address)
+        !isPlainObject(tokens) ||
+        !isPlainObject(tokens.JJS) ||
+        !isPlainObject(tokens.USDT0) ||
+        !isValidAddress(tokens.JJS.address) ||
+        !isValidAddress(tokens.USDT0.address)
     ) {
         throw new Error(
             "Invalid liquidity token configuration."
@@ -82,8 +89,8 @@ export function validateLiquidity(config) {
     }
 
     const expectedCurrencies = [
-        config.tokens.JJS.address.toLowerCase(),
-        config.tokens.USDT0.address.toLowerCase()
+        tokens.JJS.address.toLowerCase(),
+        tokens.USDT0.address.toLowerCase()
     ].sort();
 
     if (

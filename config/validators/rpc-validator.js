@@ -6,6 +6,23 @@ import {
     isPlainObject
 } from "../config-utils.js";
 
+const RPC_LIMITS = Object.freeze({
+    retryAttempts: 10,
+    timeout: 120000,
+    retryDelay: 300000,
+    healthCheckInterval: 3600000,
+    failureThreshold: 100,
+    cooldownPeriod: 3600000
+});
+
+const OPTIONAL_SETTINGS = Object.freeze([
+    "retryAttempts",
+    "retryDelay",
+    "healthCheckInterval",
+    "failureThreshold",
+    "cooldownPeriod"
+]);
+
 /**
  * Validate RPC configuration.
  *
@@ -19,27 +36,17 @@ export function validateRPC(config) {
         !isPlainObject(rpc) ||
         !Array.isArray(rpc.endpoints) ||
         rpc.endpoints.length === 0 ||
-        !isPositiveInteger(rpc.timeout)
+        !isPositiveInteger(rpc.timeout) ||
+        rpc.timeout > RPC_LIMITS.timeout
     ) {
         throw new Error(
             "Invalid RPC configuration."
         );
     }
 
-    const enabledEndpoints = rpc.endpoints.filter(
-        (endpoint) =>
-            isPlainObject(endpoint) &&
-            endpoint.enabled === true
-    );
-
-    if (enabledEndpoints.length === 0) {
-        throw new Error(
-            "No enabled RPC endpoint is available."
-        );
-    }
-
     const names = new Set();
     const priorities = new Set();
+    let enabledCount = 0;
 
     for (const endpoint of rpc.endpoints) {
         if (
@@ -65,6 +72,10 @@ export function validateRPC(config) {
 
         names.add(normalizedName);
 
+        if (endpoint.enabled) {
+            enabledCount++;
+        }
+
         if (endpoint.priority !== undefined) {
             if (!isPositiveInteger(endpoint.priority)) {
                 throw new Error(
@@ -82,30 +93,33 @@ export function validateRPC(config) {
         }
     }
 
-    for (const key of [
-        "retryAttempts",
-        "retryDelay",
-        "healthCheckInterval",
-        "failureThreshold",
-        "cooldownPeriod"
-    ]) {
-        if (
-            rpc[key] !== undefined &&
-            !isNonNegativeInteger(rpc[key])
-        ) {
+    if (enabledCount === 0) {
+        throw new Error(
+            "No enabled RPC endpoint is available."
+        );
+    }
+
+    for (const key of OPTIONAL_SETTINGS) {
+        const value = rpc[key];
+
+        if (value === undefined) {
+            continue;
+        }
+
+        if (!isNonNegativeInteger(value)) {
             throw new Error(
                 `Invalid RPC setting: ${key}.`
             );
         }
-    }
 
-    if (
-        rpc.retryAttempts !== undefined &&
-        rpc.retryAttempts > 10
-    ) {
-        throw new Error(
-            "RPC retry attempts exceed the allowed limit."
-        );
+        if (
+            RPC_LIMITS[key] !== undefined &&
+            value > RPC_LIMITS[key]
+        ) {
+            throw new Error(
+                `RPC setting exceeds the allowed limit: ${key}.`
+            );
+        }
     }
 
     return true;

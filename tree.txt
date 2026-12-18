@@ -28,7 +28,8 @@
 │       │   ├── token-manager.js
 │       │   ├── transaction
 │       │   │   ├── provider-manager.js.
-│       │   │   └── signer-manager.js
+│       │   │   ├── signer-manager.js
+│       │   │   └── validator.js
 │       │   ├── transaction-manager.js
 │       │   └── wallet-manager.js
 │       ├── diagnostic
@@ -105,4 +106,4 @@
     ├── README.md
     └── web3-config.js
 
-16 directories, 90 files
+16 directories, 91 files

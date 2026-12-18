@@ -9,13 +9,23 @@ import {
     getConfig
 } from "../../../config/config-loader.js";
 
+import {
+    CONTRACTS,
+    ABIS,
+    NATIVE_TOKEN
+} from "./contract-registry.js";
+
+import {
+    rpcRequest
+} from "./rpc-manager.js";
+
 await configReady;
 
 const APP_CONFIG = getConfig();
 
 if (
-    !APP_CONFIG?.dependencies?.ethers?.source ||
-    typeof APP_CONFIG.dependencies.ethers.source !== "string"
+    typeof APP_CONFIG?.dependencies?.ethers?.source !== "string" ||
+    !APP_CONFIG.dependencies.ethers.source.trim()
 ) {
     throw new Error(
         "Ethers dependency is missing from central configuration."
@@ -30,15 +40,11 @@ const {
     APP_CONFIG.dependencies.ethers.source
 );
 
-import {
-    CONTRACTS,
-    ABIS,
-    NATIVE_TOKEN
-} from "./contract-registry.js";
+// ============================================================
+// INTERNAL STATE
+// ============================================================
 
-import {
-    rpcRequest
-} from "./rpc-manager.js";
+const decimalsCache = new WeakMap();
 
 // ============================================================
 // TOKEN CONFIGURATION
@@ -101,22 +107,10 @@ function getErc20TokenConfig(tokenName) {
 }
 
 // ============================================================
-// SUPPORTED ASSETS
+// NATIVE TOKEN VALIDATION
 // ============================================================
 
-export function getSupportedAssetNames() {
-    const tokenNames = Object.keys(CONTRACTS);
-
-    if (
-        tokenNames.some(
-            name => name.toUpperCase() === "POL"
-        )
-    ) {
-        throw new Error(
-            "The POL identifier is reserved for the native asset."
-        );
-    }
-
+function validateNativeToken() {
     if (
         !NATIVE_TOKEN ||
         typeof NATIVE_TOKEN.name !== "string" ||
@@ -132,13 +126,34 @@ export function getSupportedAssetNames() {
         );
     }
 
+    return NATIVE_TOKEN;
+}
+
+// ============================================================
+// SUPPORTED ASSETS
+// ============================================================
+
+export function getSupportedAssetNames() {
+    const nativeToken = validateNativeToken();
+    const tokenNames = Object.keys(CONTRACTS);
+
+    if (
+        tokenNames.some(
+            name => name.toUpperCase() === nativeToken.symbol.toUpperCase()
+        )
+    ) {
+        throw new Error(
+            "Native asset identifier conflicts with an ERC20 token."
+        );
+    }
+
     for (const tokenName of tokenNames) {
         getErc20TokenConfig(tokenName);
     }
 
     return [
         ...tokenNames,
-        "POL"
+        nativeToken.symbol
     ];
 }
 
@@ -184,7 +199,10 @@ export function getTokenContract(tokenName, provider) {
     const token = getErc20TokenConfig(tokenName);
     const validProvider = validateProvider(provider);
 
-    if (!Array.isArray(ABIS?.ERC20) || ABIS.ERC20.length === 0) {
+    if (
+        !Array.isArray(ABIS?.ERC20) ||
+        ABIS.ERC20.length === 0
+    ) {
         throw new Error(
             "ERC20 ABI is unavailable."
         );
@@ -201,7 +219,11 @@ export function getTokenContract(tokenName, provider) {
 // ON-CHAIN DECIMAL VALIDATION
 // ============================================================
 
-async function validateOnChainDecimals(contract, tokenName) {
+async function validateOnChainDecimals(
+    contract,
+    tokenName,
+    provider
+) {
     if (
         !contract ||
         typeof contract.decimals !== "function"
@@ -212,35 +234,55 @@ async function validateOnChainDecimals(contract, tokenName) {
     }
 
     const token = getErc20TokenConfig(tokenName);
-    const onChainValue = await contract.decimals();
+    const validProvider = validateProvider(provider);
 
-    let onChainDecimals;
+    let providerCache = decimalsCache.get(validProvider);
+
+    if (!providerCache) {
+        providerCache = new Map();
+        decimalsCache.set(validProvider, providerCache);
+    }
+
+    const cacheKey = token.address.toLowerCase();
+
+    if (providerCache.has(cacheKey)) {
+        return providerCache.get(cacheKey);
+    }
+
+    const validationPromise = (async () => {
+        const onChainValue = await contract.decimals();
+        const onChainDecimals = Number(onChainValue);
+
+        if (
+            !Number.isInteger(onChainDecimals) ||
+            onChainDecimals < 0 ||
+            onChainDecimals > 255
+        ) {
+            throw new Error(
+                `Invalid on-chain decimals for ${tokenName}.`
+            );
+        }
+
+        if (onChainDecimals !== token.decimals) {
+            throw new Error(
+                `Decimal mismatch for ${tokenName}. Configured: ${token.decimals}, on-chain: ${onChainDecimals}.`
+            );
+        }
+
+        return onChainDecimals;
+    })();
+
+    providerCache.set(
+        cacheKey,
+        validationPromise
+    );
 
     try {
-        onChainDecimals = Number(onChainValue);
-    } catch {
-        throw new Error(
-            `Invalid on-chain decimals for ${tokenName}.`
-        );
+        return await validationPromise;
+    } catch (error) {
+        providerCache.delete(cacheKey);
+        throw error;
     }
-
-    if (
-        !Number.isInteger(onChainDecimals) ||
-        onChainDecimals < 0 ||
-        onChainDecimals > 255
-    ) {
-        throw new Error(
-            `Invalid on-chain decimals for ${tokenName}.`
-        );
-    }
-
-    if (onChainDecimals !== token.decimals) {
-        throw new Error(
-            `Decimal mismatch for ${tokenName}. Configured: ${token.decimals}, on-chain: ${onChainDecimals}.`
-        );
-    }
-
-    return onChainDecimals;
 }
 
 // ============================================================
@@ -258,12 +300,13 @@ export async function getTokenDetails(tokenName) {
     }
 
     const normalizedName = tokenName.trim();
+    const nativeToken = validateNativeToken();
 
-    if (normalizedName === "POL") {
+    if (normalizedName === nativeToken.symbol) {
         return {
-            name: NATIVE_TOKEN.name,
-            symbol: NATIVE_TOKEN.symbol,
-            decimals: NATIVE_TOKEN.decimals,
+            name: nativeToken.name,
+            symbol: nativeToken.symbol,
+            decimals: nativeToken.decimals,
             address: null,
             type: "NATIVE"
         };
@@ -286,7 +329,8 @@ export async function getTokenDetails(tokenName) {
             contract.symbol(),
             validateOnChainDecimals(
                 contract,
-                normalizedName
+                normalizedName,
+                provider
             )
         ]);
 
@@ -324,6 +368,7 @@ export async function getTokenDetails(tokenName) {
 
 export async function getNativeBalance(address) {
     const walletAddress = validateAddress(address);
+    const nativeToken = validateNativeToken();
 
     return rpcRequest(async provider => {
         const balance = await provider.getBalance(
@@ -334,9 +379,9 @@ export async function getNativeBalance(address) {
             raw: balance,
             formatted: formatUnits(
                 balance,
-                NATIVE_TOKEN.decimals
+                nativeToken.decimals
             ),
-            symbol: NATIVE_TOKEN.symbol
+            symbol: nativeToken.symbol
         };
     });
 }
@@ -355,16 +400,15 @@ export async function getTokenBalance(tokenName, address) {
             provider
         );
 
-        const [
-            ,
-            balance
-        ] = await Promise.all([
-            validateOnChainDecimals(
-                contract,
-                tokenName
-            ),
-            contract.balanceOf(walletAddress)
-        ]);
+        await validateOnChainDecimals(
+            contract,
+            tokenName,
+            provider
+        );
+
+        const balance = await contract.balanceOf(
+            walletAddress
+        );
 
         return {
             raw: balance,
@@ -384,10 +428,11 @@ export async function getTokenBalance(tokenName, address) {
 
 export async function getAllBalances(address) {
     const walletAddress = validateAddress(address);
+    const nativeToken = validateNativeToken();
     const assetNames = getSupportedAssetNames();
 
     const tasks = assetNames.map(assetName => {
-        if (assetName === NATIVE_TOKEN.symbol) {
+        if (assetName === nativeToken.symbol) {
             return getNativeBalance(walletAddress);
         }
 
@@ -407,7 +452,8 @@ export async function getAllBalances(address) {
             output[assetName] = result.value;
         } else {
             output[assetName] = {
-                error: result.reason?.message ||
+                error:
+                    result.reason?.message ||
                     "Failed to retrieve balance."
             };
         }
@@ -429,16 +475,13 @@ export async function getTotalSupply(tokenName) {
             provider
         );
 
-        const [
-            ,
-            supply
-        ] = await Promise.all([
-            validateOnChainDecimals(
-                contract,
-                tokenName
-            ),
-            contract.totalSupply()
-        ]);
+        await validateOnChainDecimals(
+            contract,
+            tokenName,
+            provider
+        );
+
+        const supply = await contract.totalSupply();
 
         return {
             raw: supply,
@@ -478,19 +521,16 @@ export async function getAllowance(
             provider
         );
 
-        const [
-            ,
-            allowance
-        ] = await Promise.all([
-            validateOnChainDecimals(
-                contract,
-                tokenName
-            ),
-            contract.allowance(
-                ownerAddress,
-                spenderAddress
-            )
-        ]);
+        await validateOnChainDecimals(
+            contract,
+            tokenName,
+            provider
+        );
+
+        const allowance = await contract.allowance(
+            ownerAddress,
+            spenderAddress
+        );
 
         return {
             raw: allowance,

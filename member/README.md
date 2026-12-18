@@ -1,52 +1,109 @@
 JosJis Member Area
 
-Overview
+The JosJis Member Area provides access to wallet-based services within the JosJis Web3 ecosystem.
 
-The Member Area is the central access point for the JosJis Web3 ecosystem.
+It uses Polygon Mainnet and shared JosJis Web3 infrastructure to retrieve blockchain information and perform supported user-authorized transactions.
 
-Users can connect their wallets to access available and upcoming ecosystem services.
+1. Available Services
 
-Main Services
+Service| Directory| Description
+My Assets| "my-assets/"| Displays supported asset balances for the connected wallet.
+Staking| "staking/"| Provides the JJS staking interface and position management functionality.
 
-- My Assets
-- Staking
-- Governance
-- Utilities
-- Community
-- Member Benefits
+Additional services should only be listed as available after their implementations are published.
 
-Technology
+2. Network Configuration
 
-- HTML
-- CSS
-- JavaScript
-- Reown AppKit
-- Ethers.js
-- Polygon Network
+Property| Value
+Network| Polygon Mainnet
+Chain ID| 137
+Native Token| POL
+Main Token| JJS
+Wallet Integration| Reown AppKit
+Web3 Library| Ethers.js
 
-Wallet Integration
+Dependency sources and versions are managed through the central configuration.
 
-Wallet connection is managed through the shared Web3 configuration.
+3. Project Structure
 
-Configuration file:
+member/
+├── README.md
+├── my-assets/
+│   ├── README.md
+│   └── index.html
+└── staking/
+    ├── README.md
+    ├── index.html
+    ├── index.js
+    ├── staking.css
+    ├── staking.js
+    ├── staking-test.html
+    └── modules/
+        ├── README.md
+        ├── config.js
+        ├── contracts.js
+        ├── dashboard.js
+        ├── helpers.js
+        ├── positions.js
+        ├── staking-actions.js
+        └── wallet.js
 
-"../web3/web3-config.js"
+4. Architecture
 
-Development Status
+The Member Area uses the following shared infrastructure:
 
-Feature| Status
-Wallet Connection| Implemented
-Wallet Profile| Implemented
-JJS Balance| Implemented
-My Assets| Planned
-Staking| Planned
-Governance| Planned
-Utilities| Planned
-Community| Planned
-Member Benefits| Planned
+Component| Responsibility
+Central Configuration| Shared public network, token, and contract settings.
+Configuration Loader| Loads and validates application configuration.
+JosJis Core| Reusable Web3 services.
+Reown AppKit| Wallet connection interface.
+Ethers.js| Blockchain provider and contract interaction.
 
-Notes
+Service-specific functionality remains inside its respective directory.
 
-The Member Area is designed as the central hub for future JosJis Web3 services.
+5. Wallet Connection
 
-This project aims to use on-chain data and wallet-based interactions without requiring a traditional user database.
+Users connect their own supported wallet through the wallet interface.
+
+The application uses the connected public wallet address to retrieve relevant blockchain information.
+
+Wallet connection does not automatically authorize token approvals or blockchain transactions.
+
+6. Security
+
+- JosJis does not request private keys or seed phrases.
+- Users remain responsible for their wallet security.
+- Every transaction requires explicit user action.
+- Wallet confirmation is required before transaction execution.
+- Verify the active network before signing.
+- Verify contract addresses before interacting.
+- Never send tokens directly to arbitrary contract addresses.
+
+7. Development Guidelines
+
+1. Use the central configuration system.
+2. Reuse JosJis Core modules.
+3. Avoid duplicate wallet initialization.
+4. Keep service-specific code in its relevant directory.
+5. Preserve existing application functionality.
+6. Keep documentation synchronized with actual implementations.
+7. Do not describe planned features as available.
+8. Do not hardcode shared contract addresses or dependency versions.
+
+8. Related Documentation
+
+- "My Assets" (my-assets/README.md)
+- "Staking" (staking/README.md)
+- "Central Configuration" (../config/README.md)
+- "Web3 Configuration" (../web3/README.md)
+
+9. Official Links
+
+- Website: https://josjis.dev/
+- GitHub: https://github.com/josjis-dev/josjis
+- X: https://x.com/JosJisToken
+- Telegram: https://t.me/josjis_token
+
+---
+
+JosJis — One token. One community. Many possibilities.

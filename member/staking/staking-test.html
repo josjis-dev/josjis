@@ -70,12 +70,12 @@
             cursor: not-allowed;
         }
 
-        .secondary {
+        .secondary,
+        .copy-button {
             background: #34394d;
         }
 
         .copy-button {
-            background: #34394d;
             margin-top: 8px;
         }
 
@@ -158,7 +158,7 @@
     <div class="subtitle">
         Core Transaction Manager ·
         Staking Actions ·
-        Polygon Mainnet · Chain ID 137
+        Polygon Mainnet
     </div>
 
     <div class="panel">
@@ -198,7 +198,7 @@
 
         <div class="notice">
             Tes ini hanya membaca allowance dan mengestimasi gas.
-            Tidak mengirim transaksi dan tidak meminta persetujuan MetaMask.
+            Tidak mengirim transaksi dan tidak meminta persetujuan wallet.
         </div>
 
         <pre id="gasInfo">Not tested.</pre>
@@ -270,25 +270,33 @@
 // MODULE CONFIGURATION
 // ============================================================
 
-const EXPECTED_CHAIN_ID = 137;
+const CONFIG_LOADER_URL =
+    "../../config/config-loader.js";
 
 const CORE_URL =
-    "/josjis/assets/js/core/transaction-manager.js";
+    "../../assets/js/core/transaction-manager.js";
+
+const RPC_MANAGER_URL =
+    "../../assets/js/core/rpc-manager.js";
 
 const STAKING_ACTIONS_URL =
-    "/josjis/member/staking/modules/staking-actions.js";
+    "./modules/staking-actions.js";
 
 const CONFIG_URL =
-    "/josjis/member/staking/modules/config.js";
+    "./modules/config.js";
 
 const WEB3_CONFIG_URL =
-    "/josjis/web3/web3-config.js";
+    "../../web3/web3-config.js";
+
+let EXPECTED_CHAIN_ID = null;
 
 let modal = null;
 let core = null;
+let rpcManager = null;
 let stakingActions = null;
 let ethersTools = null;
 let stakingConfig = null;
+let appConfig = null;
 
 let initialized = false;
 let running = false;
@@ -406,12 +414,6 @@ function setStatus(message, type = "yellow") {
 // COPY UTILITIES
 // ============================================================
 
-/**
- * Copies text using the legacy clipboard API as a fallback.
- *
- * @param {string} text - Text to copy.
- * @returns {boolean} Whether copying succeeded.
- */
 function copyTextFallback(text) {
     const textArea = document.createElement("textarea");
 
@@ -443,11 +445,6 @@ function copyTextFallback(text) {
     return true;
 }
 
-/**
- * Copies the contents of a diagnostic output element.
- *
- * @param {string} elementId - Output element ID.
- */
 async function copyDiagnostic(elementId) {
     const output = $(elementId);
     const status = $("copyStatus-" + elementId);
@@ -458,7 +455,11 @@ async function copyDiagnostic(elementId) {
 
     const text = output.textContent.trim();
 
-    if (!text || text === "Not checked." || text === "Waiting...") {
+    if (
+        !text ||
+        text === "Not checked." ||
+        text === "Waiting..."
+    ) {
         status.textContent = "No diagnostic data available.";
         status.style.color = "#ffd477";
         return;
@@ -485,9 +486,6 @@ async function copyDiagnostic(elementId) {
     }
 }
 
-/**
- * Clears all copy feedback messages.
- */
 function clearCopyStatuses() {
     document.querySelectorAll(".copy-status").forEach(status => {
         status.textContent = "";
@@ -505,14 +503,54 @@ async function initialize() {
     log("Starting JosJis Staking Diagnostic...");
 
     try {
+        log("Loading central configuration...");
+
+        const configLoader =
+            await import(CONFIG_LOADER_URL);
+
+        await configLoader.configReady;
+
+        appConfig = configLoader.getConfig();
+
+        EXPECTED_CHAIN_ID = Number(
+            appConfig.network?.chainId
+        );
+
+        if (
+            !Number.isSafeInteger(EXPECTED_CHAIN_ID) ||
+            EXPECTED_CHAIN_ID <= 0
+        ) {
+            throw new Error(
+                "Invalid configured network chain ID."
+            );
+        }
+
+        if (
+            typeof appConfig.dependencies?.ethers?.source !==
+            "string"
+        ) {
+            throw new Error(
+                "Ethers.js source is missing from central configuration."
+            );
+        }
+
+        log(
+            "Central configuration loaded. Version: " +
+            (appConfig.configVersion || "Available"),
+            "OK"
+        );
+
         log("Loading shared AppKit configuration...");
 
-        const config = await import(WEB3_CONFIG_URL);
+        const web3Config =
+            await import(WEB3_CONFIG_URL);
 
-        modal = config.modal;
+        modal = web3Config.modal;
 
         if (!modal) {
-            throw new Error("AppKit modal export not found.");
+            throw new Error(
+                "AppKit modal export not found."
+            );
         }
 
         log("Shared AppKit configuration loaded.", "OK");
@@ -551,9 +589,24 @@ async function initialize() {
 
         log("Core Transaction Manager loaded.", "OK");
 
+        log("Loading RPC Manager...");
+
+        rpcManager = await import(RPC_MANAGER_URL);
+
+        if (
+            typeof rpcManager.getHealthyProvider !== "function"
+        ) {
+            throw new Error(
+                "RPC Manager provider function is unavailable."
+            );
+        }
+
+        log("RPC Manager loaded.", "OK");
+
         log("Loading Staking Actions...");
 
-        stakingActions = await import(STAKING_ACTIONS_URL);
+        stakingActions =
+            await import(STAKING_ACTIONS_URL);
 
         if (
             typeof stakingActions.getJJSWalletStatus !== "function" ||
@@ -566,10 +619,10 @@ async function initialize() {
 
         log("Staking Actions loaded.", "OK");
 
-        log("Loading ethers diagnostic tools...");
+        log("Loading configured Ethers.js dependency...");
 
         ethersTools = await import(
-            "https://esm.sh/ethers@6.15.0"
+            appConfig.dependencies.ethers.source
         );
 
         stakingConfig = await import(CONFIG_URL);
@@ -583,14 +636,37 @@ async function initialize() {
             );
         }
 
-        log("Ethers diagnostic tools loaded.", "OK");
+        if (
+            Number(stakingConfig.CONFIG.chainId) !==
+            EXPECTED_CHAIN_ID
+        ) {
+            throw new Error(
+                "Staking network configuration does not match the central network."
+            );
+        }
+
+        log(
+            "Ethers.js " +
+            appConfig.dependencies.ethers.version +
+            " loaded.",
+            "OK"
+        );
 
         print("coreInfo", {
+            network: {
+                chainId: EXPECTED_CHAIN_ID,
+                name: appConfig.network.name
+            },
+            ethers: {
+                version: appConfig.dependencies.ethers.version,
+                source: appConfig.dependencies.ethers.source
+            },
             requiredFunctions: coreFunctions,
             stakingFunctions: {
                 getJJSWalletStatus: true,
                 approveJJS: true
-            }
+            },
+            rpcManagerAvailable: true
         });
 
         initialized = true;
@@ -608,6 +684,9 @@ async function initialize() {
 
     } catch (error) {
         initialized = false;
+
+        $("runButton").disabled = true;
+        $("gasTestButton").disabled = true;
 
         setStatus(
             "Initialization failed: " + errorText(error),
@@ -681,7 +760,7 @@ async function checkAppKit() {
     );
 
     log(
-        "AppKit Polygon: " + result.polygon,
+        "AppKit configured network: " + result.polygon,
         result.polygon ? "OK" : "ERROR"
     );
 
@@ -1142,14 +1221,14 @@ async function runDiagnostic() {
 
         const summary = {
             appKitConnected: appkit.connected,
-            appKitOnPolygon: appkit.polygon,
+            appKitOnConfiguredNetwork: appkit.polygon,
             providerAvailable: provider.providerAvailable,
-            providerOnPolygon:
+            providerOnConfiguredNetwork:
                 provider.chainId === EXPECTED_CHAIN_ID,
             providerMatchesAppKit:
                 provider.addressMatchesAppKit,
             browserProviderAvailable: browser.available,
-            browserProviderOnPolygon: browser.polygon,
+            browserProviderOnConfiguredNetwork: browser.polygon,
             signerAvailable: signer.signerAvailable,
             signerMatchesAppKit:
                 signer.addressMatchesAppKit,
@@ -1304,17 +1383,14 @@ async function runApproveGasTest() {
             EXPECTED_CHAIN_ID
         ) {
             throw new Error(
-                "Wallet is not connected to Polygon."
+                "Wallet is not connected to the configured network."
             );
         }
 
         stage = "CONNECT_PUBLIC_RPC";
 
         const provider =
-            new ethersTools.JsonRpcProvider(
-                "https://polygon-bor-rpc.publicnode.com",
-                EXPECTED_CHAIN_ID
-            );
+            await rpcManager.getHealthyProvider();
 
         const network = await provider.getNetwork();
 
@@ -1323,7 +1399,7 @@ async function runApproveGasTest() {
             EXPECTED_CHAIN_ID
         ) {
             throw new Error(
-                "Public RPC is not connected to Polygon."
+                "Configured RPC is not connected to the expected network."
             );
         }
 
@@ -1405,7 +1481,7 @@ async function runApproveGasTest() {
         stage = "ESTIMATE_GAS";
 
         log(
-            "Estimating gas through Public Polygon RPC..."
+            "Estimating gas through the configured RPC Manager..."
         );
 
         const estimatedGas =
@@ -1425,6 +1501,7 @@ async function runApproveGasTest() {
             transactionSent: false,
             wallet: address,
             chainId: Number(network.chainId),
+            rpc: rpcManager.getActiveRPC?.() || null,
             tokenAddress,
             stakingAddress,
             amount,
@@ -1497,7 +1574,6 @@ $("clearButton").addEventListener(
     }
 );
 
-// Register all diagnostic copy buttons.
 document.querySelectorAll("[data-copy]").forEach(button => {
     button.addEventListener("click", () => {
         copyDiagnostic(button.dataset.copy);

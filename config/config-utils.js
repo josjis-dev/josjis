@@ -1,7 +1,6 @@
-
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: CONFIGURATION UTILITIES
  * FILE: config/config-utils.js
  * ============================================================
@@ -9,16 +8,6 @@
  * PURPOSE:
  * Provides reusable utility functions for the centralized
  * JosJis configuration system.
- *
- * RESPONSIBILITIES:
- * - Remove documentation-only properties.
- * - Deep-freeze configuration objects.
- * - Parse and compare semantic versions.
- * - Validate blockchain addresses.
- * - Validate URLs and common data types.
- * - Validate dates and numeric ranges.
- * - Read nested configuration values.
- * - Compare blockchain addresses safely.
  *
  * ============================================================
  */
@@ -36,14 +25,11 @@ export function removeDocumentationProperties(value) {
         return value.map(removeDocumentationProperties);
     }
 
-    if (
-        value === null ||
-        typeof value !== "object"
-    ) {
+    if (!isPlainObject(value)) {
         return value;
     }
 
-    const result = {};
+    const result = Object.create(null);
 
     for (const [key, item] of Object.entries(value)) {
         if (key.startsWith("_")) {
@@ -64,7 +50,7 @@ export function removeDocumentationProperties(value) {
 /**
  * Deep-freeze an object and all nested objects.
  *
- * Handles circular references and already-frozen parents.
+ * Handles circular references and symbol properties.
  *
  * @param {*} value
  * @param {WeakSet} visited
@@ -73,9 +59,14 @@ export function removeDocumentationProperties(value) {
 export function deepFreeze(value, visited = new WeakSet()) {
     if (
         value === null ||
-        typeof value !== "object"
+        (typeof value !== "object" &&
+            typeof value !== "function")
     ) {
         return value;
+    }
+
+    if (!(visited instanceof WeakSet)) {
+        throw new TypeError("Invalid deep-freeze tracking object.");
     }
 
     if (visited.has(value)) {
@@ -84,8 +75,15 @@ export function deepFreeze(value, visited = new WeakSet()) {
 
     visited.add(value);
 
-    for (const item of Object.values(value)) {
-        deepFreeze(item, visited);
+    for (const key of Reflect.ownKeys(value)) {
+        const descriptor = Object.getOwnPropertyDescriptor(
+            value,
+            key
+        );
+
+        if (descriptor && "value" in descriptor) {
+            deepFreeze(descriptor.value, visited);
+        }
     }
 
     if (!Object.isFrozen(value)) {
@@ -133,11 +131,7 @@ export function parseVersion(version) {
         );
     }
 
-    return {
-        major,
-        minor,
-        patch
-    };
+    return { major, minor, patch };
 }
 
 /**
@@ -169,23 +163,27 @@ export function compareVersions(versionA, versionB) {
 /**
  * Validate an Ethereum-compatible address.
  *
- * This checks the hexadecimal format and zero address.
- * It does not perform EIP-55 checksum validation.
+ * Checks hexadecimal format and rejects the zero address
+ * unless explicitly allowed.
+ *
+ * This does not perform EIP-55 checksum validation.
  *
  * @param {*} address
  * @param {boolean} allowZero
  * @returns {boolean}
  */
 export function isValidAddress(address, allowZero = false) {
-    if (typeof address !== "string") {
+    if (
+        typeof address !== "string" ||
+        !/^0x[a-fA-F0-9]{40}$/.test(address)
+    ) {
         return false;
     }
 
-    if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
-        return false;
-    }
-
-    if (!allowZero && /^0x0{40}$/i.test(address)) {
+    if (
+        !allowZero &&
+        /^0x0{40}$/i.test(address)
+    ) {
         return false;
     }
 
@@ -193,7 +191,7 @@ export function isValidAddress(address, allowZero = false) {
 }
 
 /**
- * Validate a URL.
+ * Validate an absolute URL.
  *
  * @param {*} value
  * @param {string[]} allowedProtocols
@@ -205,23 +203,34 @@ export function isValidUrl(
 ) {
     if (
         typeof value !== "string" ||
-        value.trim() === "" ||
+        value.length === 0 ||
+        value !== value.trim() ||
         !Array.isArray(allowedProtocols) ||
-        allowedProtocols.length === 0 ||
-        !allowedProtocols.every(
-            protocol =>
-                typeof protocol === "string" &&
-                /^[a-z][a-z0-9+.-]*:$/i.test(protocol)
-        )
+        allowedProtocols.length === 0
     ) {
         return false;
+    }
+
+    const normalizedProtocols = [];
+
+    for (const protocol of allowedProtocols) {
+        if (
+            typeof protocol !== "string" ||
+            !/^[a-z][a-z0-9+.-]*:$/i.test(protocol)
+        ) {
+            return false;
+        }
+
+        normalizedProtocols.push(
+            protocol.toLowerCase()
+        );
     }
 
     try {
         const url = new URL(value);
 
         return (
-            allowedProtocols.includes(url.protocol) &&
+            normalizedProtocols.includes(url.protocol) &&
             Boolean(url.hostname) &&
             !url.username &&
             !url.password
@@ -369,8 +378,7 @@ export function wait(milliseconds) {
 /**
  * Get a nested value using a dot-separated path.
  *
- * Example:
- * getNestedValue(config, "network.chainId", 137)
+ * Unsafe property names are rejected.
  *
  * @param {Object} object
  * @param {string} path
@@ -393,13 +401,33 @@ export function getNestedValue(
 
     const keys = path.split(".");
 
+    const blockedKeys = new Set([
+        "__proto__",
+        "prototype",
+        "constructor"
+    ]);
+
+    if (
+        keys.some(
+            key =>
+                key.length === 0 ||
+                blockedKeys.has(key)
+        )
+    ) {
+        return fallback;
+    }
+
     let current = object;
 
     for (const key of keys) {
         if (
             current === null ||
-            typeof current !== "object" ||
-            !Object.prototype.hasOwnProperty.call(current, key)
+            (typeof current !== "object" &&
+                typeof current !== "function") ||
+            !Object.prototype.hasOwnProperty.call(
+                current,
+                key
+            )
         ) {
             return fallback;
         }

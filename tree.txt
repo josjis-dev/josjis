@@ -31,7 +31,7 @@
 │       │   │   ├── diagnostics.js
 │       │   │   ├── explorer-helper.js
 │       │   │   ├── native-transactions.js
-│       │   │   ├── provider-manager.js.
+│       │   │   ├── provider-manager.js
 │       │   │   ├── signer-manager.js
 │       │   │   ├── token-transactions.js
 │       │   │   ├── transaction-monitor.js

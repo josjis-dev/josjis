@@ -191,7 +191,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
     <div class="test-item"><span>Connection</span><span id="walletStatus" class="test-value pending">Waiting</span></div>
     <div class="test-item"><span>Address</span><span id="walletAddress" class="test-value">-</span></div>
     <div class="test-item"><span>Wallet Chain</span><span id="walletChain" class="test-value">-</span></div>
-    <div class="test-item"><span>Polygon Network</span><span id="walletNetwork" class="test-value">-</span></div>
+    <div class="test-item"><span>Configured Network</span><span id="walletNetwork" class="test-value">-</span></div>
     <div class="test-item"><span>Session Listener</span><span id="sessionStatus" class="test-value pending">Waiting</span></div>
 </div>
 
@@ -345,6 +345,26 @@ function formatError(error) {
     return error?.message || String(error);
 }
 
+function getConfiguredChainId() {
+    const chainId = Number(APP_CONFIG?.network?.chainId);
+
+    if (!Number.isSafeInteger(chainId) || chainId <= 0) {
+        throw new Error("Invalid configured network chain ID.");
+    }
+
+    return chainId;
+}
+
+function getConfiguredNetworkName() {
+    const name = APP_CONFIG?.network?.name;
+
+    if (typeof name !== "string" || !name.trim()) {
+        throw new Error("Configured network name is unavailable.");
+    }
+
+    return name;
+}
+
 /*
  * INITIALIZATION
  */
@@ -359,6 +379,17 @@ async function initialize() {
 
         if (!APP_CONFIG) {
             throw new Error("Central configuration is unavailable.");
+        }
+
+        getConfiguredChainId();
+        getConfiguredNetworkName();
+
+        if (
+            !APP_CONFIG.tokens?.JJS?.symbol ||
+            !APP_CONFIG.tokens?.USDT0?.symbol ||
+            !APP_CONFIG.tokens?.POL?.symbol
+        ) {
+            throw new Error("Required token configuration is incomplete.");
         }
 
         setStatus("configStatus", "Loaded");
@@ -433,7 +464,8 @@ async function initialize() {
         log("Core Test initialized successfully.", "success");
 
     } catch (error) {
-        setStatus("configStatus",
+        setStatus(
+            "configStatus",
             APP_CONFIG ? "Loaded" : "Failed",
             APP_CONFIG ? "success" : "failed"
         );
@@ -464,7 +496,11 @@ function updateWalletDisplay(session) {
     }
 
     const chainId = Number(session.chainId);
-    const isPolygon = chainId === 137;
+    const expectedChainId = getConfiguredChainId();
+    const networkName = getConfiguredNetworkName();
+    const isExpectedNetwork =
+        Number.isSafeInteger(chainId) &&
+        chainId === expectedChainId;
 
     setStatus("walletStatus", "Connected");
     setValue("walletAddress", session.address);
@@ -472,8 +508,8 @@ function updateWalletDisplay(session) {
 
     setStatus(
         "walletNetwork",
-        isPolygon ? "Polygon Mainnet" : "Wrong Network",
-        isPolygon ? "success" : "failed"
+        isExpectedNetwork ? networkName : "Wrong Network",
+        isExpectedNetwork ? "success" : "failed"
     );
 }
 
@@ -530,6 +566,8 @@ async function testRPC() {
     log("Testing RPC Manager...");
 
     try {
+        const expectedChainId = getConfiguredChainId();
+
         const result = await Core.RPC.rpcRequest(async provider => {
             const [network, block] = await Promise.all([
                 provider.getNetwork(),
@@ -542,8 +580,10 @@ async function testRPC() {
             };
         });
 
-        if (Number(result.chainId) !== 137) {
-            throw new Error(`Unexpected chain ID: ${result.chainId}`);
+        if (Number(result.chainId) !== expectedChainId) {
+            throw new Error(
+                `Unexpected chain ID: ${result.chainId}. Expected: ${expectedChainId}.`
+            );
         }
 
         setStatus("rpcStatus", "Connected");
@@ -593,7 +633,7 @@ function testRegistry() {
 
         setStatus("jjsContract", jjsAddress);
         setStatus("usdtContract", usdtAddress);
-        setStatus("networkStatus", APP_CONFIG.network?.name || "Configured");
+        setStatus("networkStatus", getConfiguredNetworkName());
 
         log("Contract Registry successful.", "success");
         recordTest("Contract Registry", true);
@@ -639,10 +679,13 @@ async function testTokens() {
 
     try {
         const supply = await Core.Token.getTotalSupply("JJS");
+        const symbol = APP_CONFIG.tokens.JJS.symbol;
+
         setStatus(
             "supplyStatus",
-            formatBalance(supply.formatted, 0) + " JJS"
+            formatBalance(supply.formatted, 0) + ` ${symbol}`
         );
+
         log("JJS total supply loaded.", "success");
     } catch (error) {
         success = false;
@@ -673,9 +716,9 @@ async function testBalances(address) {
         const balances = await Core.Token.getAllBalances(address);
 
         const assets = [
-            ["JJS", "jjsBalance", "JJS"],
-            ["POL", "polBalance", "POL"],
-            ["USDT0", "usdtBalance", "USDT"]
+            ["JJS", "jjsBalance", APP_CONFIG.tokens.JJS.symbol],
+            ["POL", "polBalance", APP_CONFIG.tokens.POL.symbol],
+            ["USDT0", "usdtBalance", APP_CONFIG.tokens.USDT0.symbol]
         ];
 
         let successCount = 0;
@@ -697,10 +740,12 @@ async function testBalances(address) {
             successCount++;
         }
 
-        const success = successCount === 3;
+        const success = successCount === assets.length;
 
-        log(`Balance result: ${successCount}/3 assets loaded.`,
-            success ? "success" : "error");
+        log(
+            `Balance result: ${successCount}/${assets.length} assets loaded.`,
+            success ? "success" : "error"
+        );
 
         recordTest("Wallet Balances", success);
         return balances;

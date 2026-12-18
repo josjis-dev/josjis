@@ -27,6 +27,7 @@
 │       │   ├── rpc-manager.js
 │       │   ├── token-manager.js
 │       │   ├── transaction
+│       │   │   ├── native-transactions.js
 │       │   │   ├── provider-manager.js.
 │       │   │   ├── signer-manager.js
 │       │   │   ├── token-transactions.js
@@ -107,4 +108,4 @@
     ├── README.md
     └── web3-config.js
 
-16 directories, 92 files
+16 directories, 93 files

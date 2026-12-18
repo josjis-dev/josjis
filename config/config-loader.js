@@ -1,3 +1,19 @@
+File: "config/config-loader.js"
+
+/**
+ * ============================================================
+ * PROJECT: josjis
+ * MODULE: CONFIGURATION LOADER
+ * FILE: config/config-loader.js
+ * ============================================================
+ *
+ * PURPOSE:
+ * Loads, validates, caches, and activates centralized
+ * application configuration.
+ *
+ * ============================================================
+ */
+
 import { validateConfig } from "./config-validator.js";
 
 import {
@@ -28,6 +44,18 @@ const MAX_CACHE_AGE = 7 * 24 * 60 * 60 * 1000;
 let currentConfig = null;
 let currentVersion = null;
 let loadingPromise = null;
+
+function createErrorMessage(error) {
+    if (
+        error instanceof Error &&
+        typeof error.message === "string" &&
+        error.message.trim()
+    ) {
+        return error.message;
+    }
+
+    return "Unknown configuration loading error.";
+}
 
 /**
  * Fetch JSON with timeout protection.
@@ -74,7 +102,7 @@ async function fetchJSON(url) {
         return data;
 
     } catch (error) {
-        if (error.name === "AbortError") {
+        if (error?.name === "AbortError") {
             throw new Error(
                 `Request timeout while loading ${url.pathname}.`
             );
@@ -123,8 +151,8 @@ async function fetchRemoteConfiguration() {
             lastError = error;
 
             console.warn(
-                `[JosJis Config] Fetch attempt ${attempt + 1} failed:`,
-                error.message
+                `[josjis config] Fetch attempt ${attempt + 1} failed:`,
+                createErrorMessage(error)
             );
 
             if (attempt < FETCH_RETRY_ATTEMPTS) {
@@ -169,8 +197,8 @@ function saveLocalCache(rawConfig, rawVersion) {
 
     } catch (error) {
         console.warn(
-            "[JosJis Config] Local cache unavailable:",
-            error.message
+            "[josjis config] Local cache unavailable:",
+            createErrorMessage(error)
         );
 
         return false;
@@ -198,6 +226,8 @@ function loadLocalCache() {
 
         if (
             !parsed ||
+            typeof parsed !== "object" ||
+            Array.isArray(parsed) ||
             parsed.formatVersion !== CACHE_FORMAT_VERSION ||
             !parsed.config ||
             !parsed.version ||
@@ -230,8 +260,8 @@ function loadLocalCache() {
 
     } catch (error) {
         console.warn(
-            "[JosJis Config] Cached configuration rejected:",
-            error.message
+            "[josjis config] Cached configuration rejected:",
+            createErrorMessage(error)
         );
 
         return null;
@@ -258,12 +288,12 @@ function activateConfiguration(rawConfig, rawVersion) {
 }
 
 /**
- * Load centralized configuration.
+ * Validate loader options.
  *
  * @param {Object} options
- * @returns {Promise<Object>}
+ * @returns {boolean}
  */
-export async function loadConfig(options = {}) {
+function validateLoaderOptions(options) {
     if (
         !options ||
         typeof options !== "object" ||
@@ -291,7 +321,21 @@ export async function loadConfig(options = {}) {
         );
     }
 
-    if (currentConfig && !options.forceRefresh) {
+    return true;
+}
+
+/**
+ * Load centralized configuration.
+ *
+ * @param {Object} options
+ * @returns {Promise<Object>}
+ */
+export async function loadConfig(options = {}) {
+    validateLoaderOptions(options);
+
+    const forceRefresh = options.forceRefresh === true;
+
+    if (currentConfig && !forceRefresh) {
         return currentConfig;
     }
 
@@ -314,20 +358,22 @@ export async function loadConfig(options = {}) {
             );
 
             console.info(
-                `[JosJis Config] Loaded version ${currentVersion.configVersion}.`
+                `[josjis config] Loaded version ${currentVersion.configVersion}.`
             );
 
             return currentConfig;
 
         } catch (error) {
+            const errorMessage = createErrorMessage(error);
+
             console.error(
-                "[JosJis Config] Remote configuration failed:",
-                error.message
+                "[josjis config] Remote configuration failed:",
+                errorMessage
             );
 
             if (currentConfig && currentVersion) {
                 console.warn(
-                    "[JosJis Config] Keeping the previously active configuration."
+                    "[josjis config] Keeping the previously active configuration."
                 );
 
                 return currentConfig;
@@ -342,7 +388,7 @@ export async function loadConfig(options = {}) {
                 );
 
                 console.warn(
-                    "[JosJis Config] Using validated local fallback configuration."
+                    "[josjis config] Using validated local fallback configuration."
                 );
 
                 return currentConfig;
@@ -352,7 +398,7 @@ export async function loadConfig(options = {}) {
             currentVersion = null;
 
             throw new Error(
-                `Unable to initialize JosJis configuration: ${error.message}`
+                `Unable to initialize josjis configuration: ${errorMessage}`
             );
 
         } finally {
@@ -440,8 +486,8 @@ export function clearConfigCache() {
 
     } catch (error) {
         console.warn(
-            "[JosJis Config] Unable to clear local cache:",
-            error.message
+            "[josjis config] Unable to clear local cache:",
+            createErrorMessage(error)
         );
 
         return false;

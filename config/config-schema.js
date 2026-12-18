@@ -1,3 +1,5 @@
+File: "config/config-schema.js"
+
 import { deepFreeze } from "./config-utils.js";
 
 export const CONFIG_SCHEMA_VERSION = 1;
@@ -51,7 +53,7 @@ function urlSchema() {
 }
 
 const versionPattern =
-    "^(0|[1-9]\\\\d*)\\\\.(0|[1-9]\\\\d*)\\\\.(0|[1-9]\\\\d*)$";
+    "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$";
 
 export const CONFIG_SCHEMA = deepFreeze({
     $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -166,22 +168,27 @@ export const CONFIG_SCHEMA = deepFreeze({
             ["timeout", "endpoints"],
             {
                 timeout: positiveIntegerSchema(),
+
                 retryAttempts: {
                     type: "integer",
                     minimum: 0
                 },
+
                 retryDelay: {
                     type: "integer",
                     minimum: 0
                 },
+
                 healthCheckInterval: {
                     type: "integer",
                     minimum: 0
                 },
+
                 failureThreshold: {
                     type: "integer",
                     minimum: 0
                 },
+
                 cooldownPeriod: {
                     type: "integer",
                     minimum: 0
@@ -195,7 +202,9 @@ export const CONFIG_SCHEMA = deepFreeze({
                         {
                             name: stringSchema(),
                             url: urlSchema(),
-                            enabled: { type: "boolean" },
+                            enabled: {
+                                type: "boolean"
+                            },
                             priority: positiveIntegerSchema()
                         }
                     )
@@ -206,9 +215,15 @@ export const CONFIG_SCHEMA = deepFreeze({
         dependencies: objectSchema(
             ["ethers", "reownAppKit", "reownEthersAdapter"],
             {
-                ethers: { $ref: "#/$defs/dependency" },
-                reownAppKit: { $ref: "#/$defs/dependency" },
-                reownEthersAdapter: { $ref: "#/$defs/dependency" }
+                ethers: {
+                    $ref: "#/$defs/dependency"
+                },
+                reownAppKit: {
+                    $ref: "#/$defs/dependency"
+                },
+                reownEthersAdapter: {
+                    $ref: "#/$defs/dependency"
+                }
             }
         ),
 
@@ -225,9 +240,15 @@ export const CONFIG_SCHEMA = deepFreeze({
         tokens: objectSchema(
             ["JJS", "USDT0", "POL"],
             {
-                JJS: { $ref: "#/$defs/token" },
-                USDT0: { $ref: "#/$defs/token" },
-                POL: { $ref: "#/$defs/token" }
+                JJS: {
+                    $ref: "#/$defs/token"
+                },
+                USDT0: {
+                    $ref: "#/$defs/token"
+                },
+                POL: {
+                    $ref: "#/$defs/token"
+                }
             }
         ),
 
@@ -306,7 +327,9 @@ export const CONFIG_SCHEMA = deepFreeze({
                             maximum: 32767
                         },
 
-                        hooks: { $ref: "#/$defs/anyAddress" }
+                        hooks: {
+                            $ref: "#/$defs/anyAddress"
+                        }
                     }
                 )
             }
@@ -341,8 +364,14 @@ export const CONFIG_SCHEMA = deepFreeze({
                 },
 
                 network: stringSchema(),
-                enableReconnect: { type: "boolean" },
-                enableAnalytics: { type: "boolean" },
+
+                enableReconnect: {
+                    type: "boolean"
+                },
+
+                enableAnalytics: {
+                    type: "boolean"
+                },
 
                 metadata: objectSchema(
                     ["name", "description", "url", "icons"],
@@ -376,10 +405,12 @@ export const CONFIG_SCHEMA = deepFreeze({
             ["name", "version", "source"],
             {
                 name: stringSchema(),
+
                 version: {
                     type: "string",
                     pattern: versionPattern
                 },
+
                 source: urlSchema()
             }
         ),

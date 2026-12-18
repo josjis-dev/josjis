@@ -47,6 +47,7 @@
 │   │   ├── app-validator.js
 │   │   ├── contract-validator.js
 │   │   ├── dependency-validator.js
+│   │   ├── donation-validator.js
 │   │   ├── liquidity-validator.js
 │   │   ├── network-validator.js
 │   │   ├── rpc-validator.js
@@ -99,4 +100,4 @@
     ├── README.md
     └── web3-config.js
 
-15 directories, 85 files
+15 directories, 86 files

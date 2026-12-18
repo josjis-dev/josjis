@@ -1,3 +1,5 @@
+File: "config/config-validator.js"
+
 /**
  * ============================================================
  * PROJECT: josjis
@@ -75,6 +77,20 @@ import {
     validateSocial
 } from "./validators/social-validator.js";
 
+const CONFIG_VALIDATORS = Object.freeze([
+    validateApp,
+    validateNetwork,
+    validateRPC,
+    validateContracts,
+    validateTokens,
+    validateDependencies,
+    validateStaking,
+    validateLiquidity,
+    validateDonations,
+    validateAppKit,
+    validateSocial
+]);
+
 /**
  * Validate the complete application configuration.
  *
@@ -125,6 +141,14 @@ export function validateConfig(
         );
     }
 
+    if (
+        config.schemaVersion !== CONFIG_SCHEMA_VERSION
+    ) {
+        throw new Error(
+            "Unsupported configuration schema version."
+        );
+    }
+
     validateSchema(
         config,
         CONFIG_SCHEMA
@@ -136,27 +160,9 @@ export function validateConfig(
         loaderVersion
     );
 
-    validateApp(config);
-
-    validateNetwork(config);
-
-    validateRPC(config);
-
-    validateContracts(config);
-
-    validateTokens(config);
-
-    validateDependencies(config);
-
-    validateStaking(config);
-
-    validateLiquidity(config);
-
-    validateDonations(config);
-
-    validateAppKit(config);
-
-    validateSocial(config);
+    for (const validator of CONFIG_VALIDATORS) {
+        validator(config);
+    }
 
     return true;
 }

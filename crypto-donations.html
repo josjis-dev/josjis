@@ -738,7 +738,7 @@
             rel="noopener noreferrer"
             hidden
         >
-            View Donation Wallet on Blockchain Explorer ↗
+            View Donation Wallet on Blockchain Explorer
         </a>
 
         <a
@@ -750,7 +750,7 @@
             style="display:block;"
             hidden
         >
-            View JJS Contract on Blockchain Explorer ↗
+            View JJS Contract on Blockchain Explorer
         </a>
 
         <a
@@ -762,7 +762,7 @@
             style="display:block;"
             hidden
         >
-            View USDT0 Contract on Blockchain Explorer ↗
+            View USDT0 Contract on Blockchain Explorer
         </a>
 
     </section>
@@ -839,10 +839,6 @@
         donateButton: document.getElementById("donateButton")
     };
 
-    const ERC20_ABI = [
-        "function transfer(address to, uint256 amount) returns (bool)"
-    ];
-
     const TOKEN_CONFIG = {
         JJS: {
             title: "JJS Donation",
@@ -878,8 +874,11 @@
 
     let ethersModule = null;
     let modal = null;
+
     let getTokenBalance = null;
     let getTokenDetails = null;
+    let transferNative = null;
+    let transferToken = null;
 
     let connectedAddress = null;
     let isSending = false;
@@ -917,7 +916,6 @@
     function isValidExplorerUrl(url) {
         try {
             const parsed = new URL(url);
-
             return parsed.protocol === "https:";
         } catch {
             return false;
@@ -1077,9 +1075,7 @@
             );
         }
 
-        if (
-            Number(NETWORK.CHAIN_ID) !== chainId
-        ) {
+        if (Number(NETWORK.CHAIN_ID) !== chainId) {
             throw new Error(
                 "Central configuration and Core Registry network IDs do not match."
             );
@@ -1458,7 +1454,7 @@
         link.rel = "noopener noreferrer";
         link.className = "donation-link";
         link.textContent =
-            "View Transaction on Blockchain Explorer ↗";
+            "View Transaction on Blockchain Explorer";
 
         elements.status.appendChild(
             document.createElement("br")
@@ -1491,25 +1487,6 @@
         try {
             clearStatus();
 
-            const decimals =
-                selectedToken === "POL"
-                    ? nativeDecimals
-                    : Number(
-                        (await getTokenDetails(config.managerSymbol))?.decimals
-                    );
-
-            if (
-                !Number.isInteger(decimals) ||
-                decimals < 0 ||
-                decimals > 255
-            ) {
-                throw new Error(
-                    "Invalid token decimals."
-                );
-            }
-
-            validateAmount(amountText, decimals);
-
             if (!isValidAddress(donationWallet)) {
                 throw new Error(
                     "Donation wallet address is invalid."
@@ -1529,25 +1506,42 @@
                 return;
             }
 
-            isSending = true;
-            elements.donateButton.disabled = true;
+            const decimals = selectedToken === "POL"
+                ? nativeDecimals
+                : Number(
+                    (await getTokenDetails(config.managerSymbol))?.decimals
+                );
 
-            elements.donateButton.textContent =
-                "Preparing Transaction...";
+            if (
+                !Number.isInteger(decimals) ||
+                decimals < 0 ||
+                decimals > 255
+            ) {
+                throw new Error("Invalid token decimals.");
+            }
+
+            validateAmount(amountText, decimals);
 
             const {
                 provider,
-                signer,
                 address
             } = await getWalletContext();
 
-            if (selectedToken === "POL") {
-                const donationAmount =
-                    ethersModule.parseUnits(
-                        amountText,
-                        nativeDecimals
-                    );
+            if (
+                address.toLowerCase() !== currentAddress.toLowerCase()
+            ) {
+                throw new Error(
+                    "Wallet account changed. Please reconnect your wallet."
+                );
+            }
 
+            const donationAmount =
+                ethersModule.parseUnits(
+                    amountText,
+                    decimals
+                );
+
+            if (selectedToken === "POL") {
                 const balance =
                     await provider.getBalance(address);
 
@@ -1557,82 +1551,7 @@
                     );
                 }
 
-                elements.donateButton.textContent =
-                    "Waiting for Confirmation...";
-
-                showStatus(
-                    "Please confirm the POL donation in your wallet.",
-                    "info"
-                );
-
-                const transaction =
-                    await signer.sendTransaction({
-                        to: donationWallet,
-                        value: donationAmount
-                    });
-
-                elements.donateButton.textContent =
-                    "Processing Transaction...";
-
-                showStatus(
-                    "POL transaction submitted. Waiting for blockchain confirmation...",
-                    "info"
-                );
-
-                const receipt =
-                    await transaction.wait();
-
-                if (
-                    !receipt ||
-                    Number(receipt.status) !== 1
-                ) {
-                    throw new Error(
-                        "POL transaction failed on the blockchain."
-                    );
-                }
-
-                showSuccess(
-                    transaction.hash,
-                    nativeSymbol
-                );
-
             } else {
-                const tokenDetails =
-                    await getTokenDetails(config.managerSymbol);
-
-                if (
-                    !tokenDetails ||
-                    tokenDetails.decimals === undefined
-                ) {
-                    throw new Error(
-                        "Unable to load token details."
-                    );
-                }
-
-                const tokenDecimals =
-                    Number(tokenDetails.decimals);
-
-                if (
-                    !Number.isInteger(tokenDecimals) ||
-                    tokenDecimals < 0 ||
-                    tokenDecimals > 255
-                ) {
-                    throw new Error(
-                        "Invalid token decimals."
-                    );
-                }
-
-                validateAmount(
-                    amountText,
-                    tokenDecimals
-                );
-
-                const donationAmount =
-                    ethersModule.parseUnits(
-                        amountText,
-                        tokenDecimals
-                    );
-
                 const balanceResult =
                     await getTokenBalance(
                         config.managerSymbol,
@@ -1648,65 +1567,83 @@
                     );
                 }
 
-                if (
-                    BigInt(balanceResult.raw) < donationAmount
-                ) {
+                if (BigInt(balanceResult.raw) < donationAmount) {
                     throw new Error(
                         "Insufficient " +
                         (selectedToken === "USDT" ? "USDT0" : selectedToken) +
                         " balance."
                     );
                 }
+            }
 
-                const contract =
-                    new ethersModule.Contract(
-                        config.contractAddress,
-                        ERC20_ABI,
-                        signer
-                    );
+            isSending = true;
+            elements.donateButton.disabled = true;
 
-                elements.donateButton.textContent =
-                    "Waiting for Confirmation...";
+            elements.donateButton.textContent =
+                "Waiting for Confirmation...";
 
-                showStatus(
-                    "Please confirm the " +
-                    (selectedToken === "USDT" ? "USDT0" : selectedToken) +
-                    " donation in your wallet.",
-                    "info"
+            const displayToken =
+                selectedToken === "USDT"
+                    ? "USDT0"
+                    : selectedToken;
+
+            showStatus(
+                "Please confirm the " +
+                displayToken +
+                " donation in your wallet.",
+                "info"
+            );
+
+            let transaction;
+
+            if (selectedToken === "POL") {
+                transaction = await transferNative(
+                    donationWallet,
+                    amountText
                 );
-
-                const transaction =
-                    await contract.transfer(
-                        donationWallet,
-                        donationAmount
-                    );
-
-                elements.donateButton.textContent =
-                    "Processing Transaction...";
-
-                showStatus(
-                    (selectedToken === "USDT" ? "USDT0" : selectedToken) +
-                    " transaction submitted. Waiting for blockchain confirmation...",
-                    "info"
-                );
-
-                const receipt =
-                    await transaction.wait();
-
-                if (
-                    !receipt ||
-                    Number(receipt.status) !== 1
-                ) {
-                    throw new Error(
-                        "Token transaction failed on the blockchain."
-                    );
-                }
-
-                showSuccess(
-                    transaction.hash,
-                    selectedToken === "USDT" ? "USDT0" : selectedToken
+            } else {
+                transaction = await transferToken(
+                    config.managerSymbol,
+                    donationWallet,
+                    amountText
                 );
             }
+
+            if (
+                !transaction ||
+                !transaction.hash ||
+                typeof transaction.wait !== "function"
+            ) {
+                throw new Error(
+                    "Core Transaction Manager returned an invalid transaction."
+                );
+            }
+
+            elements.donateButton.textContent =
+                "Processing Transaction...";
+
+            showStatus(
+                displayToken +
+                " transaction submitted. Waiting for blockchain confirmation...",
+                "info"
+            );
+
+            const receipt =
+                await transaction.wait();
+
+            if (
+                !receipt ||
+                Number(receipt.status) !== 1
+            ) {
+                throw new Error(
+                    "Donation transaction failed on the blockchain."
+                );
+            }
+
+            showSuccess(
+                transaction.hash,
+                displayToken
+            );
 
             elements.amount.value = "";
 
@@ -1714,8 +1651,7 @@
 
             if (typeof window.showJJSAlert === "function") {
                 window.showJJSAlert(
-                    selectedToken +
-                    " donation completed successfully!",
+                    displayToken + " donation completed successfully!",
                     "success"
                 );
             }
@@ -1744,10 +1680,12 @@
         const [
             registryModule,
             tokenModule,
+            transactionModule,
             web3Module
         ] = await Promise.all([
             import("./assets/js/core/contract-registry.js"),
             import("./assets/js/core/token-manager.js"),
+            import("./assets/js/core/transaction-manager.js"),
             import("./web3/web3-config.js")
         ]);
 
@@ -1808,6 +1746,12 @@
         getTokenDetails =
             tokenModule.getTokenDetails;
 
+        transferNative =
+            transactionModule.transferNative;
+
+        transferToken =
+            transactionModule.transferToken;
+
         if (
             !modal ||
             typeof modal.open !== "function" ||
@@ -1824,6 +1768,15 @@
         ) {
             throw new Error(
                 "Core Token Manager functions are unavailable."
+            );
+        }
+
+        if (
+            typeof transferNative !== "function" ||
+            typeof transferToken !== "function"
+        ) {
+            throw new Error(
+                "Core Transaction Manager functions are unavailable."
             );
         }
 
@@ -1942,7 +1895,6 @@
 
             if (
                 !ethersModule.BrowserProvider ||
-                !ethersModule.Contract ||
                 !ethersModule.parseUnits ||
                 !ethersModule.formatUnits ||
                 !ethersModule.isAddress

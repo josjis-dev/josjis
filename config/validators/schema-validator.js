@@ -1,3 +1,5 @@
+File: "config/validators/schema-validator.js"
+
 /**
  * ============================================================
  * PROJECT: josjis
@@ -52,6 +54,11 @@ const SUPPORTED_SCHEMA_TYPES = new Set([
     "number",
     "boolean",
     "null"
+]);
+
+const SUPPORTED_SCHEMA_FORMATS = new Set([
+    "uri",
+    "date"
 ]);
 
 function schemaError(path, message) {
@@ -137,9 +144,7 @@ function matchesFormat(value, format) {
             return isValidDate(value);
 
         default:
-            throw new Error(
-                `Unsupported schema format: ${format}.`
-            );
+            return false;
     }
 }
 
@@ -218,13 +223,19 @@ function validateSchemaDefinition(
             schema[key] !== undefined &&
             typeof schema[key] !== "string"
         ) {
-            schemaError(path, `Invalid ${key} metadata.`);
+            schemaError(
+                path,
+                `Invalid ${key} metadata.`
+            );
         }
     }
 
     if (schema.$defs !== undefined) {
         if (!isPlainObject(schema.$defs)) {
-            schemaError(path, "Invalid $defs definition.");
+            schemaError(
+                path,
+                "Invalid $defs definition."
+            );
         }
 
         for (const [key, definition] of Object.entries(schema.$defs)) {
@@ -255,7 +266,10 @@ function validateSchemaDefinition(
             ) ||
             new Set(types).size !== types.length
         ) {
-            schemaError(path, "Invalid schema type definition.");
+            schemaError(
+                path,
+                "Invalid schema type definition."
+            );
         }
     }
 
@@ -264,7 +278,10 @@ function validateSchemaDefinition(
             !Array.isArray(schema.anyOf) ||
             schema.anyOf.length === 0
         ) {
-            schemaError(path, "Invalid anyOf definition.");
+            schemaError(
+                path,
+                "Invalid anyOf definition."
+            );
         }
 
         schema.anyOf.forEach((item, index) => {
@@ -284,12 +301,18 @@ function validateSchemaDefinition(
 
     if (schema.properties !== undefined) {
         if (!isPlainObject(schema.properties)) {
-            schemaError(path, "Invalid properties definition.");
+            schemaError(
+                path,
+                "Invalid properties definition."
+            );
         }
 
         for (const [key, value] of Object.entries(schema.properties)) {
             if (!key.trim()) {
-                schemaError(path, "Property names cannot be empty.");
+                schemaError(
+                    path,
+                    "Property names cannot be empty."
+                );
             }
 
             validateSchemaDefinition(
@@ -352,7 +375,10 @@ function validateSchemaDefinition(
             schema[key] !== undefined &&
             !isNonNegativeInteger(schema[key])
         ) {
-            schemaError(path, `Invalid ${key} constraint.`);
+            schemaError(
+                path,
+                `Invalid ${key} constraint.`
+            );
         }
     }
 
@@ -364,7 +390,10 @@ function validateSchemaDefinition(
                 !Number.isFinite(schema[key])
             )
         ) {
-            schemaError(path, `Invalid ${key} constraint.`);
+            schemaError(
+                path,
+                `Invalid ${key} constraint.`
+            );
         }
     }
 
@@ -389,7 +418,10 @@ function validateSchemaDefinition(
 
     if (schema.pattern !== undefined) {
         if (typeof schema.pattern !== "string") {
-            schemaError(path, "Invalid pattern definition.");
+            schemaError(
+                path,
+                "Invalid pattern definition."
+            );
         }
 
         try {
@@ -404,7 +436,7 @@ function validateSchemaDefinition(
 
     if (
         schema.format !== undefined &&
-        !["uri", "date"].includes(schema.format)
+        !SUPPORTED_SCHEMA_FORMATS.has(schema.format)
     ) {
         schemaError(
             path,
@@ -429,7 +461,10 @@ function validateSchemaDefinition(
             schema.enum.length === 0
         )
     ) {
-        schemaError(path, "Invalid enum definition.");
+        schemaError(
+            path,
+            "Invalid enum definition."
+        );
     }
 
     if (schema.enum !== undefined) {
@@ -474,7 +509,10 @@ function validateSchemaDefinition(
             !schema.$ref.startsWith("#/")
         )
     ) {
-        schemaError(path, "Unsupported schema reference.");
+        schemaError(
+            path,
+            "Unsupported schema reference."
+        );
     }
 }
 
@@ -485,7 +523,10 @@ function validateSchemaReferences(
     visitedReferences = new Set()
 ) {
     if (!isPlainObject(schema)) {
-        schemaError(path, "Invalid schema definition.");
+        schemaError(
+            path,
+            "Invalid schema definition."
+        );
     }
 
     if (schema.$ref !== undefined) {
@@ -575,7 +616,10 @@ function validateSchemaValue(
     referenceStack = new Set()
 ) {
     if (!isPlainObject(schema)) {
-        schemaError(path, "Invalid schema definition.");
+        schemaError(
+            path,
+            "Invalid schema definition."
+        );
     }
 
     if (schema.$ref !== undefined) {
@@ -844,11 +888,15 @@ function validateSchemaValue(
  */
 export function validateSchema(config, schema) {
     if (!isPlainObject(config)) {
-        throw new Error("Invalid application configuration.");
+        throw new Error(
+            "Invalid application configuration."
+        );
     }
 
     if (!isPlainObject(schema)) {
-        throw new Error("Invalid configuration schema.");
+        throw new Error(
+            "Invalid configuration schema."
+        );
     }
 
     validateSchemaDefinition(schema);

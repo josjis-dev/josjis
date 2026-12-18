@@ -20,6 +20,10 @@ const EXPECTED_DEPENDENCIES = Object.freeze({
     }
 });
 
+const ALLOWED_HOSTS = Object.freeze([
+    "esm.sh"
+]);
+
 /**
  * Validate external dependency configuration.
  *
@@ -44,6 +48,7 @@ export function validateDependencies(config) {
             !isPlainObject(dependency) ||
             dependency.name !== expected.name ||
             !isNonEmptyString(dependency.version) ||
+            !isNonEmptyString(dependency.source) ||
             !isValidUrl(dependency.source)
         ) {
             throw new Error(
@@ -51,7 +56,21 @@ export function validateDependencies(config) {
             );
         }
 
-        parseVersion(dependency.version);
+        let version;
+
+        try {
+            version = parseVersion(dependency.version);
+        } catch {
+            throw new Error(
+                `Invalid dependency version: ${key}.`
+            );
+        }
+
+        if (!version) {
+            throw new Error(
+                `Invalid dependency version: ${key}.`
+            );
+        }
 
         let sourceUrl;
 
@@ -68,12 +87,10 @@ export function validateDependencies(config) {
 
         if (
             sourceUrl.protocol !== "https:" ||
-            sourceUrl.hostname !== "esm.sh" ||
-            (
-                sourceUrl.pathname !== expectedPath &&
-                !sourceUrl.pathname.startsWith(
-                    `${expectedPath}/`
-                )
+            !ALLOWED_HOSTS.includes(sourceUrl.hostname) ||
+            sourceUrl.pathname !== expectedPath &&
+            !sourceUrl.pathname.startsWith(
+                `${expectedPath}/`
             ) ||
             sourceUrl.username ||
             sourceUrl.password ||

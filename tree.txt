@@ -26,6 +26,8 @@
 │       │   ├── index.js
 │       │   ├── rpc-manager.js
 │       │   ├── token-manager.js
+│       │   ├── transaction
+│       │   │   └── provider-manager.js.
 │       │   ├── transaction-manager.js
 │       │   └── wallet-manager.js
 │       ├── diagnostic
@@ -102,4 +104,4 @@
     ├── README.md
     └── web3-config.js
 
-15 directories, 88 files
+16 directories, 89 files

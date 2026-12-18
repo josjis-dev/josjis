@@ -68,6 +68,7 @@
 │   │   ├── token-validator.js
 │   │   └── version-validator.js
 │   └── version.json
+├── config-test.html
 ├── contact.html
 ├── core-test.html
 ├── crypto-donations.html
@@ -112,4 +113,4 @@
     ├── README.md
     └── web3-config.js
 
-16 directories, 97 files
+16 directories, 98 files

@@ -1,28 +1,3 @@
-
-/**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: CENTRAL CONFIGURATION LOADER
- * FILE: config/config-loader.js
- * ============================================================
- *
- * PURPOSE:
- * Loads, validates, caches, and provides centralized
- * JosJis configuration.
- *
- * RESPONSIBILITIES:
- * - Load app-config.json and version.json.
- * - Delegate validation to config-validator.js.
- * - Use shared utilities from config-utils.js.
- * - Retry failed configuration requests.
- * - Cache the latest valid configuration.
- * - Recover from temporary network failures.
- * - Preserve the active configuration during refresh failures.
- * - Provide a consistent configuration API.
- *
- * ============================================================
- */
-
 import { validateConfig } from "./config-validator.js";
 
 import {
@@ -32,38 +7,24 @@ import {
     wait
 } from "./config-utils.js";
 
-/**
- * Configuration file locations.
- */
+import {
+    DEFAULT_LOADER_VERSION
+} from "./validators/version-validator.js";
+
 const CONFIG_URL = new URL("./app-config.json", import.meta.url);
 const VERSION_URL = new URL("./version.json", import.meta.url);
 
-/**
- * Loader compatibility.
- */
-const CONFIG_LOADER_VERSION = "1.1.0";
+const CONFIG_LOADER_VERSION = DEFAULT_LOADER_VERSION;
 
-/**
- * Local cache settings.
- */
 const CACHE_KEY = "josjis_central_config_v1";
 const CACHE_FORMAT_VERSION = 1;
 
-/**
- * Network request settings.
- */
 const FETCH_TIMEOUT = 10000;
 const FETCH_RETRY_ATTEMPTS = 2;
 const FETCH_RETRY_DELAY = 1000;
 
-/**
- * Maximum local cache age.
- */
 const MAX_CACHE_AGE = 7 * 24 * 60 * 60 * 1000;
 
-/**
- * Active configuration state.
- */
 let currentConfig = null;
 let currentVersion = null;
 let loadingPromise = null;
@@ -98,7 +59,19 @@ async function fetchJSON(url) {
             );
         }
 
-        return await response.json();
+        const data = await response.json();
+
+        if (
+            !data ||
+            typeof data !== "object" ||
+            Array.isArray(data)
+        ) {
+            throw new Error(
+                `Invalid JSON object returned by ${url.pathname}.`
+            );
+        }
+
+        return data;
 
     } catch (error) {
         if (error.name === "AbortError") {
@@ -115,7 +88,7 @@ async function fetchJSON(url) {
 }
 
 /**
- * Fetch and validate both configuration files.
+ * Fetch and validate remote configuration.
  *
  * @returns {Promise<Object>}
  */
@@ -168,10 +141,7 @@ async function fetchRemoteConfiguration() {
 }
 
 /**
- * Save the latest validated configuration.
- *
- * Raw configuration is retained so validation can be
- * repeated during cache recovery.
+ * Save validated configuration to local storage.
  *
  * @param {Object} rawConfig
  * @param {Object} rawVersion
@@ -208,7 +178,7 @@ function saveLocalCache(rawConfig, rawVersion) {
 }
 
 /**
- * Load and validate the last saved configuration.
+ * Load and validate local configuration cache.
  *
  * @returns {Object|null}
  */
@@ -231,7 +201,8 @@ function loadLocalCache() {
             parsed.formatVersion !== CACHE_FORMAT_VERSION ||
             !parsed.config ||
             !parsed.version ||
-            !Number.isFinite(parsed.savedAt) ||
+            !Number.isSafeInteger(parsed.savedAt) ||
+            parsed.savedAt <= 0 ||
             parsed.savedAt > Date.now()
         ) {
             throw new Error(
@@ -240,8 +211,7 @@ function loadLocalCache() {
         }
 
         if (
-            Date.now() - parsed.savedAt >
-            MAX_CACHE_AGE
+            Date.now() - parsed.savedAt > MAX_CACHE_AGE
         ) {
             throw new Error(
                 "Local configuration cache has expired."
@@ -269,10 +239,7 @@ function loadLocalCache() {
 }
 
 /**
- * Activate a validated configuration.
- *
- * Documentation-only properties are removed before
- * configuration objects become immutable.
+ * Activate validated configuration.
  *
  * @param {Object} rawConfig
  * @param {Object} rawVersion
@@ -291,19 +258,40 @@ function activateConfiguration(rawConfig, rawVersion) {
 }
 
 /**
- * Load centralized JosJis configuration.
- *
- * Options:
- * - forceRefresh: Fetch configuration again.
+ * Load centralized configuration.
  *
  * @param {Object} options
  * @returns {Promise<Object>}
  */
 export async function loadConfig(options = {}) {
     if (
-        currentConfig &&
-        !options.forceRefresh
+        !options ||
+        typeof options !== "object" ||
+        Array.isArray(options)
     ) {
+        throw new Error(
+            "Invalid configuration loader options."
+        );
+    }
+
+    for (const key of Object.keys(options)) {
+        if (key !== "forceRefresh") {
+            throw new Error(
+                `Unknown configuration loader option: ${key}.`
+            );
+        }
+    }
+
+    if (
+        options.forceRefresh !== undefined &&
+        typeof options.forceRefresh !== "boolean"
+    ) {
+        throw new Error(
+            "forceRefresh must be a boolean."
+        );
+    }
+
+    if (currentConfig && !options.forceRefresh) {
         return currentConfig;
     }
 
@@ -376,7 +364,7 @@ export async function loadConfig(options = {}) {
 }
 
 /**
- * Return the currently loaded configuration.
+ * Get active configuration.
  *
  * @returns {Object}
  */
@@ -391,7 +379,7 @@ export function getConfig() {
 }
 
 /**
- * Return configuration version metadata.
+ * Get active configuration version.
  *
  * @returns {Object}
  */
@@ -406,7 +394,7 @@ export function getConfigVersion() {
 }
 
 /**
- * Return the installed loader version.
+ * Get installed loader version.
  *
  * @returns {string}
  */
@@ -415,20 +403,15 @@ export function getLoaderVersion() {
 }
 
 /**
- * Return a configuration value using a dot-separated path.
+ * Get a configuration value by path.
  *
  * @param {string} path
  * @param {*} fallback
  * @returns {*}
  */
-export function getConfigValue(
-    path,
-    fallback = undefined
-) {
-    const config = getConfig();
-
+export function getConfigValue(path, fallback = undefined) {
     return getNestedValue(
-        config,
+        getConfig(),
         path,
         fallback
     );
@@ -436,8 +419,6 @@ export function getConfigValue(
 
 /**
  * Clear in-memory configuration.
- *
- * An active loading operation is not interrupted.
  */
 export function clearConfigMemory() {
     currentConfig = null;
@@ -445,7 +426,7 @@ export function clearConfigMemory() {
 }
 
 /**
- * Clear the saved local configuration cache.
+ * Clear local configuration cache.
  *
  * @returns {boolean}
  */
@@ -468,6 +449,17 @@ export function clearConfigCache() {
 }
 
 /**
- * Initialize configuration when this module is imported.
+ * Initialize configuration on module import.
  */
 export const configReady = loadConfig();
+
+export default {
+    loadConfig,
+    getConfig,
+    getConfigVersion,
+    getLoaderVersion,
+    getConfigValue,
+    clearConfigMemory,
+    clearConfigCache,
+    configReady
+};

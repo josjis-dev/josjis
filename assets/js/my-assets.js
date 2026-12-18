@@ -19,6 +19,7 @@
  * - Handle account changes, network changes, and disconnection.
  *
  * ARCHITECTURE:
+ * - Central Configuration: Shared application settings.
  * - AppKit: Wallet connection and session management.
  * - Core Wallet Manager: Shared wallet architecture.
  * - Token Manager: Token balance retrieval.
@@ -40,6 +41,11 @@
 import { modal } from "../../web3/web3-config.js";
 
 import {
+    configReady,
+    getConfig
+} from "../../config/config-loader.js";
+
+import {
     Token,
     Transaction,
     Registry
@@ -47,22 +53,85 @@ import {
 
 
 // ============================================================
-// 2. CENTRAL CONFIGURATION
+// 2. LOAD CENTRAL CONFIGURATION
+// ============================================================
+
+await configReady;
+
+const APP_CONFIG = getConfig();
+
+if (!APP_CONFIG) {
+    throw new Error(
+        "[JosJis] Application configuration is unavailable."
+    );
+}
+
+const NETWORK_CONFIG = APP_CONFIG.network;
+
+const STAKING_CONFIG = APP_CONFIG.staking;
+
+if (!NETWORK_CONFIG || !STAKING_CONFIG) {
+    throw new Error(
+        "[JosJis] Required application configuration is missing."
+    );
+}
+
+
+// ============================================================
+// 3. NETWORK CONFIGURATION
 // ============================================================
 
 const NETWORK = Registry.NETWORK;
 
 const POLYGON_CHAIN_ID = Number(NETWORK.CHAIN_ID);
 
-const NETWORK_NAME = NETWORK.NAME || "Polygon Mainnet";
+const NETWORK_NAME = NETWORK.NAME;
 
-const NETWORK_SYMBOL = NETWORK.SYMBOL || "POL";
+const NETWORK_SYMBOL = NETWORK.SYMBOL;
 
 const EXPLORER_URL = String(
     NETWORK.EXPLORER || ""
 ).replace(/\/+$/, "");
 
-const AUTO_REFRESH_INTERVAL = 15000;
+if (
+    !Number.isSafeInteger(POLYGON_CHAIN_ID) ||
+    POLYGON_CHAIN_ID <= 0
+) {
+    throw new Error(
+        "[JosJis] Invalid network chain ID."
+    );
+}
+
+if (
+    POLYGON_CHAIN_ID !== Number(NETWORK_CONFIG.chainId)
+) {
+    throw new Error(
+        "[JosJis] Network configuration mismatch."
+    );
+}
+
+
+// ============================================================
+// 4. AUTOMATIC REFRESH CONFIGURATION
+// ============================================================
+
+const AUTO_REFRESH_INTERVAL = Number(
+    STAKING_CONFIG.autoRefresh
+);
+
+if (
+    !Number.isFinite(AUTO_REFRESH_INTERVAL) ||
+    AUTO_REFRESH_INTERVAL <= 0
+) {
+    throw new Error(
+        "[JosJis] Invalid automatic refresh interval."
+    );
+}
+
+
+// ============================================================
+// 5. WALLET RESTORATION CONFIGURATION
+// ============================================================
 
 const RESTORE_ATTEMPTS = 40;
 
@@ -70,7 +139,7 @@ const RESTORE_DELAY = 250;
 
 
 // ============================================================
-// 3. DOM ELEMENT REFERENCES
+// 6. DOM ELEMENT REFERENCES
 // ============================================================
 
 const connectBtn = document.getElementById("connectBtn");
@@ -99,7 +168,35 @@ const explorerLink = document.getElementById("explorerLink");
 
 
 // ============================================================
-// 4. APPLICATION STATE
+// 7. DOM VALIDATION
+// ============================================================
+
+const REQUIRED_ELEMENTS = {
+    connectBtn,
+    copyBtn,
+    refreshBtn,
+    walletStatus,
+    walletAddress,
+    assetsMessage,
+    networkNameElement,
+    networkChainIdElement,
+    jjsBalance,
+    polBalance,
+    usdt0Balance,
+    explorerLink
+};
+
+for (const [name, element] of Object.entries(REQUIRED_ELEMENTS)) {
+    if (!element) {
+        throw new Error(
+            `[JosJis] Required DOM element is missing: ${name}`
+        );
+    }
+}
+
+
+// ============================================================
+// 8. APPLICATION STATE
 // ============================================================
 
 let currentAddress = null;
@@ -126,36 +223,26 @@ let activeProvider = null;
 
 
 // ============================================================
-// 5. INITIAL PAGE CONFIGURATION
+// 9. INITIAL PAGE CONFIGURATION
 // ============================================================
 
 /**
  * Displays the configured network information.
  */
 function initializeNetworkDisplay() {
-    if (networkNameElement) {
-        networkNameElement.textContent = NETWORK_NAME;
-    }
+    networkNameElement.textContent = NETWORK_NAME;
 
-    if (networkChainIdElement) {
-        networkChainIdElement.textContent =
-            `Chain ID: ${POLYGON_CHAIN_ID}`;
-    }
+    networkChainIdElement.textContent =
+        `Chain ID: ${POLYGON_CHAIN_ID}`;
 }
 
 
 // ============================================================
-// 6. CHAIN ID NORMALIZATION
+// 10. CHAIN ID NORMALIZATION
 // ============================================================
 
 /**
  * Converts supported chain ID formats into a numeric value.
- *
- * Supported formats:
- * - 137
- * - "137"
- * - "0x89"
- * - "eip155:137"
  *
  * @param {*} chainId
  * @returns {number|null}
@@ -181,9 +268,7 @@ function normalizeChainId(chainId) {
     }
 
     if (value.startsWith("eip155:")) {
-        const namespaceValue = value.slice(7);
-
-        const parsed = Number(namespaceValue);
+        const parsed = Number(value.slice(7));
 
         return Number.isSafeInteger(parsed)
             ? parsed
@@ -211,7 +296,7 @@ function normalizeChainId(chainId) {
 
 
 // ============================================================
-// 7. ADDRESS VALIDATION
+// 11. ADDRESS VALIDATION
 // ============================================================
 
 /**
@@ -229,7 +314,7 @@ function isValidAddress(address) {
 
 
 // ============================================================
-// 8. PROVIDER EXTRACTION
+// 12. PROVIDER EXTRACTION
 // ============================================================
 
 /**
@@ -276,13 +361,11 @@ function getEvmProvider(providers) {
 
 
 // ============================================================
-// 9. TRANSACTION PROVIDER SYNCHRONIZATION
+// 13. TRANSACTION PROVIDER SYNCHRONIZATION
 // ============================================================
 
 /**
  * Synchronizes the active EVM provider with Transaction Manager.
- *
- * This function does not request signatures or transactions.
  *
  * @param {*} providers
  * @returns {void}
@@ -290,11 +373,7 @@ function getEvmProvider(providers) {
 function syncTransactionProvider(providers) {
     const provider = getEvmProvider(providers);
 
-    if (!provider) {
-        return;
-    }
-
-    if (provider === activeProvider) {
+    if (!provider || provider === activeProvider) {
         return;
     }
 
@@ -345,13 +424,11 @@ function clearTransactionProvider() {
 
 
 // ============================================================
-// 10. INITIAL PROVIDER SYNCHRONIZATION
+// 14. INITIAL PROVIDER SYNCHRONIZATION
 // ============================================================
 
 /**
  * Retrieves and synchronizes the current AppKit EVM provider.
- *
- * Duplicate requests for the same wallet are avoided.
  *
  * @async
  * @returns {Promise<void>}
@@ -430,7 +507,7 @@ async function syncInitialTransactionProvider() {
 
 
 // ============================================================
-// 11. BALANCE FORMATTING
+// 15. BALANCE FORMATTING
 // ============================================================
 
 /**
@@ -487,7 +564,7 @@ function formatBalance(value, decimals = 4) {
 
 
 // ============================================================
-// 12. RESET BALANCES
+// 16. RESET BALANCES
 // ============================================================
 
 /**
@@ -505,7 +582,7 @@ function resetBalances() {
 
 
 // ============================================================
-// 13. WALLET DISPLAY
+// 17. WALLET DISPLAY
 // ============================================================
 
 /**
@@ -542,7 +619,7 @@ function showWallet(address) {
 
 
 // ============================================================
-// 14. AUTOMATIC REFRESH CONTROL
+// 18. AUTOMATIC REFRESH CONTROL
 // ============================================================
 
 /**
@@ -576,7 +653,7 @@ function startAutoRefresh() {
 
 
 // ============================================================
-// 15. WALLET DISCONNECTION
+// 19. WALLET DISCONNECTION
 // ============================================================
 
 /**
@@ -619,7 +696,7 @@ function showDisconnected() {
 
 
 // ============================================================
-// 16. WRONG NETWORK HANDLING
+// 20. WRONG NETWORK HANDLING
 // ============================================================
 
 /**
@@ -629,13 +706,7 @@ function showDisconnected() {
  * @returns {void}
  */
 function showWrongNetwork(address) {
-    const accountChanged =
-        currentAddress &&
-        currentAddress.toLowerCase() !== address.toLowerCase();
-
-    if (currentAddress || accountChanged) {
-        refreshNumber++;
-    }
+    refreshNumber++;
 
     refreshQueued = false;
 
@@ -667,7 +738,7 @@ function showWrongNetwork(address) {
 
 
 // ============================================================
-// 17. BALANCE DISPLAY
+// 21. BALANCE DISPLAY
 // ============================================================
 
 /**
@@ -711,16 +782,11 @@ function displayAssetBalance(
 
 
 // ============================================================
-// 18. REFRESH ASSET BALANCES
+// 22. REFRESH ASSET BALANCES
 // ============================================================
 
 /**
  * Retrieves all supported asset balances through Core Token Manager.
- *
- * Supported assets:
- * - JJS
- * - POL
- * - USDT0
  *
  * @async
  * @returns {Promise<void>}
@@ -823,7 +889,7 @@ async function refreshAssets() {
 
 
 // ============================================================
-// 19. WALLET SYNCHRONIZATION
+// 23. WALLET SYNCHRONIZATION
 // ============================================================
 
 /**
@@ -910,12 +976,9 @@ function syncWallet(accountAddress = null) {
 
 
 // ============================================================
-// 20. CONNECT WALLET
+// 24. CONNECT WALLET
 // ============================================================
 
-/**
- * Opens the AppKit connection interface.
- */
 connectBtn.addEventListener("click", async () => {
     try {
         await modal.open({
@@ -934,12 +997,9 @@ connectBtn.addEventListener("click", async () => {
 
 
 // ============================================================
-// 21. COPY WALLET ADDRESS
+// 25. COPY WALLET ADDRESS
 // ============================================================
 
-/**
- * Copies the active wallet address.
- */
 copyBtn.addEventListener("click", async () => {
     if (!currentAddress) {
         return;
@@ -963,7 +1023,7 @@ copyBtn.addEventListener("click", async () => {
 
 
 // ============================================================
-// 22. MANUAL BALANCE REFRESH
+// 26. MANUAL BALANCE REFRESH
 // ============================================================
 
 refreshBtn.addEventListener("click", () => {
@@ -972,27 +1032,18 @@ refreshBtn.addEventListener("click", () => {
 
 
 // ============================================================
-// 23. APPKIT STATE LISTENER
+// 27. APPKIT STATE LISTENER
 // ============================================================
 
-/**
- * Handles general wallet state changes.
- *
- * The wallet synchronization function also handles disconnects
- * when AppKit no longer provides an active address.
- */
 modal.subscribeState(() => {
     syncWallet();
 });
 
 
 // ============================================================
-// 24. ACCOUNT LISTENER
+// 28. ACCOUNT LISTENER
 // ============================================================
 
-/**
- * Handles account connection, switching, and disconnection.
- */
 modal.subscribeAccount(account => {
     if (account?.address) {
         syncWallet(account.address);
@@ -1010,31 +1061,25 @@ modal.subscribeAccount(account => {
 
 
 // ============================================================
-// 25. NETWORK LISTENER
+// 29. NETWORK LISTENER
 // ============================================================
 
-/**
- * Handles network changes.
- */
 modal.subscribeNetwork(() => {
     syncWallet();
 });
 
 
 // ============================================================
-// 26. PROVIDER LISTENER
+// 30. PROVIDER LISTENER
 // ============================================================
 
-/**
- * Handles EVM provider updates.
- */
 modal.subscribeProviders(providers => {
     syncTransactionProvider(providers);
 });
 
 
 // ============================================================
-// 27. RESTORE WALLET SESSION
+// 31. RESTORE WALLET SESSION
 // ============================================================
 
 /**
@@ -1100,7 +1145,7 @@ async function restoreWalletSession() {
 
 
 // ============================================================
-// 28. MODULE INITIALIZATION
+// 32. MODULE INITIALIZATION
 // ============================================================
 
 initializeNetworkDisplay();

@@ -1,76 +1,157 @@
 JosJis Liquidity Center
 
-Support the JosJis Ecosystem Through Liquidity Provision
+The JosJis Liquidity Center provides an interface for inspecting the configured JJS/USDT0 liquidity pool on Polygon Mainnet.
 
-Overview
+The application uses centralized configuration and shared JosJis Web3 infrastructure to retrieve relevant pool information.
 
-JosJis Liquidity Center is a community-focused information page designed to encourage and educate users about providing liquidity to the JosJis trading pool.
+1. Network Information
 
-The page provides pool information, liquidity statistics, and guidance for users who want to participate in the JosJis ecosystem through decentralized liquidity provision.
+Property| Value
+Network| Polygon Mainnet
+Chain ID| 137
+Protocol| Uniswap V4
+Token Pair| JJS / USDT0
+Fee| 0.25%
+Tick Spacing| 25
 
-Pool Information
+Pool configuration must be loaded from the central application configuration.
 
-Parameter| Details
-Project| JosJis ($JJS)
-Network| Polygon
-DEX| Uniswap V4
-Trading Pair| JJS / USDT0
-Fee Tier| 0.25%
-Pool ID| "0x7bbe48850b54f72c3356f62ef1f2f9edde13d317649c46d6aa94a45c4b89a6aa"
+The values displayed by the application should reflect the configured pool and verified on-chain information.
 
-Official Token Information
+2. Official JJS Token
 
-JosJis ($JJS)
+Property| Value
+Name| JosJis
+Symbol| JJS
+Network| Polygon Mainnet
+Decimals| 18
+Contract| "0x52C8Ff13ada1431376b3E77E8219b644805122dF"
+Supply| Fixed supply
+Additional Mint Function| None
 
-- Network: Polygon
-- Contract Address: "0x52C8Ff13ada1431376b3E77E8219b644805122dF"
-- Token Supply: Fixed supply
-- Additional minting: Not available
+Official token information:
 
-Main Features
+https://polygonscan.com/token/0x52C8Ff13ada1431376b3E77E8219b644805122dF
 
-- Automatic pool information display.
-- Liquidity statistics.
-- JJS/USDT0 pool details.
-- Direct access to the Uniswap pool.
-- Liquidity provision guidance.
-- Risk information for liquidity providers.
+3. Application Features
 
-Project Structure
+The Liquidity Center is designed to provide:
+
+- Configured liquidity pool information.
+- JJS/USDT0 pool identification.
+- On-chain liquidity data.
+- Pool status information.
+- Data refresh functionality.
+- Explanatory information about liquidity provision.
+
+The current interface should be treated as an information and monitoring interface.
+
+Do not assume that adding liquidity, removing liquidity, or managing liquidity positions is supported unless the corresponding transaction functionality is implemented.
+
+4. Project Structure
 
 liquidity/
+├── README.md
 ├── index.html
 ├── liquidity.css
-├── liquidity.js
-└── README.md
+└── liquidity.js
 
-Important Risk Information
+File| Responsibility
+"index.html"| Main Liquidity Center interface.
+"liquidity.css"| Page-specific styles.
+"liquidity.js"| Configuration loading, Core integration, and liquidity data handling.
 
-Providing liquidity involves risks, including:
+5. Configuration Architecture
+
+The application uses centralized configuration.
+
+config/
+├── app-config.json
+├── config-loader.js
+└── version.json
+
+Shared Core infrastructure:
+
+assets/js/core/
+├── rpc-manager.js
+├── contract-registry.js
+├── wallet-manager.js
+├── token-manager.js
+├── data-manager.js
+├── transaction-manager.js
+├── error-manager.js
+└── index.js
+
+Relevant application dependencies:
+
+- Central Configuration Loader.
+- RPC Manager.
+- Contract Registry.
+- Uniswap V4 pool configuration.
+- Reserves Lens configuration.
+
+Do not duplicate shared contract addresses, RPC endpoints, or pool settings.
+
+Never silently substitute a missing or invalid contract address.
+
+6. Data Handling
+
+The application should:
+
+1. Load the central configuration.
+2. Validate the configured network.
+3. Initialize the required Core modules.
+4. Read the configured pool information.
+5. Retrieve relevant on-chain data.
+6. Validate returned information.
+7. Update the interface.
+8. Display errors when data cannot be retrieved.
+
+Blockchain information may change between refreshes.
+
+7. Liquidity Risks
+
+Providing liquidity to an automated market maker involves risks, including:
 
 - Impermanent loss.
-- Price volatility.
-- Smart contract risks.
-- Liquidity range risks.
-- Trading fees are variable and not guaranteed.
+- Token price volatility.
+- Smart contract vulnerabilities.
+- Protocol and infrastructure risks.
+- Pool liquidity changes.
+- Concentrated liquidity management risks, where applicable.
+- Variable and non-guaranteed trading fees.
 
-Users should understand these risks before providing liquidity.
+Liquidity provision does not guarantee profits or returns.
 
-JosJis does not guarantee profits or returns from liquidity provision.
+Users should understand the protocol and independently evaluate the risks before interacting with it.
 
-Official Links
+8. Security Guidelines
 
-- Website: https://josjis-dev.github.io/josjis/
+- Verify Polygon Mainnet before interacting with contracts.
+- Verify token contract addresses.
+- Review pool configuration.
+- Never share private keys or seed phrases.
+- Review wallet transactions before signing.
+- Never send assets directly to arbitrary contract addresses.
+- Do not assume displayed pool information guarantees transaction safety.
+
+9. Official Links
+
+- Website: https://josjis.dev/
+- GitHub: https://github.com/josjis-dev/josjis
 - X: https://x.com/JosJisToken
 - Telegram: https://t.me/josjis_token
-- GitHub: https://github.com/josjis-dev/JosJis
 
-Disclaimer
+10. Disclaimer
 
-JosJis Liquidity Center is an informational interface. Liquidity is provided directly through decentralized protocols, not deposited into a JosJis-controlled wallet.
+The Liquidity Center provides information about the configured liquidity pool.
 
-Always verify token addresses, network details, and pool information before interacting with any smart contract.
+Pool data is obtained from blockchain infrastructure and relevant protocol contracts.
+
+Liquidity provision takes place through the applicable decentralized protocol. It is not a deposit into a JosJis-controlled wallet.
+
+JosJis does not guarantee trading fees, profits, returns, or future token value.
 
 ---
 
-JosJis ($JJS) — One Token. One Community. Many Possibilities.
+JosJis — One token. One community. Many possibilities.

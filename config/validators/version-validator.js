@@ -1,17 +1,3 @@
-/**
- * ============================================================
- * PROJECT: josjis
- * MODULE: VERSION VALIDATOR
- * FILE: config/validators/version-validator.js
- * ============================================================
- *
- * PURPOSE:
- * Validates configuration versions, schema compatibility,
- * loader requirements, and update metadata.
- *
- * ============================================================
- */
-
 import {
     CONFIG_SCHEMA_VERSION
 } from "../config-schema.js";
@@ -24,20 +10,21 @@ import {
     isPlainObject
 } from "../config-utils.js";
 
-/**
- * Keep synchronized with config-loader.js.
- */
 export const DEFAULT_LOADER_VERSION = "1.1.0";
 
-const VERSION_KEYS = new Set([
+const VERSION_KEYS = Object.freeze([
     "schemaVersion",
     "configVersion",
     "minimumLoaderVersion",
     "updatedAt"
 ]);
 
+const ALLOWED_OPTIONS = Object.freeze([
+    "loaderVersion"
+]);
+
 /**
- * Validate loader version and options.
+ * Resolve and validate the configuration loader version.
  *
  * @param {Object} options
  * @returns {string}
@@ -49,12 +36,8 @@ export function resolveLoaderVersion(options = {}) {
         );
     }
 
-    const allowedOptions = new Set([
-        "loaderVersion"
-    ]);
-
     for (const key of Object.keys(options)) {
-        if (!allowedOptions.has(key)) {
+        if (!ALLOWED_OPTIONS.includes(key)) {
             throw new Error(
                 `Unknown validation option: ${key}.`
             );
@@ -74,13 +57,19 @@ export function resolveLoaderVersion(options = {}) {
         );
     }
 
-    parseVersion(loaderVersion);
+    try {
+        parseVersion(loaderVersion);
+    } catch {
+        throw new Error(
+            "Invalid configuration loader version."
+        );
+    }
 
     return loaderVersion;
 }
 
 /**
- * Validate version metadata.
+ * Validate configuration version metadata.
  *
  * @param {Object} config
  * @param {Object} version
@@ -110,10 +99,16 @@ export function validateVersion(
         );
     }
 
-    parseVersion(loaderVersion);
+    try {
+        parseVersion(loaderVersion);
+    } catch {
+        throw new Error(
+            "Invalid configuration loader version."
+        );
+    }
 
     for (const key of Object.keys(version)) {
-        if (!VERSION_KEYS.has(key)) {
+        if (!VERSION_KEYS.includes(key)) {
             throw new Error(
                 `Unknown version metadata property: ${key}.`
             );
@@ -138,16 +133,26 @@ export function validateVersion(
         );
     }
 
-    parseVersion(version.configVersion);
-    parseVersion(version.minimumLoaderVersion);
+    try {
+        parseVersion(version.configVersion);
+        parseVersion(version.minimumLoaderVersion);
+    } catch {
+        throw new Error(
+            "Invalid configuration version metadata."
+        );
+    }
 
-    if (config.schemaVersion !== version.schemaVersion) {
+    if (
+        config.schemaVersion !== version.schemaVersion
+    ) {
         throw new Error(
             "Configuration schema version mismatch."
         );
     }
 
-    if (config.configVersion !== version.configVersion) {
+    if (
+        config.configVersion !== version.configVersion
+    ) {
         throw new Error(
             "Configuration version mismatch between files."
         );
@@ -178,3 +183,5 @@ export function validateVersion(
 
     return true;
 }
+
+export default validateVersion;

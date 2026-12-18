@@ -1,0 +1,810 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111827">
+    <title>JosJis Configuration Test</title>
+
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Arial, sans-serif;
+            background: #0b1120;
+            color: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px 14px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 25px;
+        }
+
+        .subtitle,
+        .note {
+            color: #9ca3af;
+            line-height: 1.6;
+            font-size: 13px;
+        }
+
+        .card {
+            background: #111827;
+            border: 1px solid #273449;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+
+        h2 {
+            font-size: 16px;
+            margin: 0 0 16px;
+        }
+
+        .test-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #273449;
+            font-size: 13px;
+        }
+
+        .test-item:last-child {
+            border-bottom: 0;
+        }
+
+        .test-name {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            flex-shrink: 0;
+            font-weight: bold;
+            font-size: 11px;
+            text-align: right;
+        }
+
+        .pending {
+            color: #9ca3af;
+        }
+
+        .success {
+            color: #42d392;
+        }
+
+        .failed {
+            color: #ff6969;
+        }
+
+        .warning {
+            color: #fbbf24;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .summary-item {
+            background: #1f2937;
+            border-radius: 8px;
+            padding: 14px 8px;
+            text-align: center;
+        }
+
+        .summary-number {
+            display: block;
+            font-size: 23px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .summary-label {
+            color: #9ca3af;
+            font-size: 11px;
+        }
+
+        .metadata {
+            font-size: 12px;
+            line-height: 1.8;
+            color: #9ca3af;
+            overflow-wrap: anywhere;
+        }
+
+        .metadata strong {
+            color: #e5e7eb;
+        }
+
+        .log-box {
+            background: #080d17;
+            border: 1px solid #273449;
+            border-radius: 8px;
+            padding: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 11px;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .log-line {
+            margin-bottom: 4px;
+        }
+
+        .log-success {
+            color: #42d392;
+        }
+
+        .log-error {
+            color: #ff6969;
+        }
+
+        .log-info {
+            color: #9ca3af;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-weight: bold;
+            cursor: pointer;
+            background: #2563eb;
+            color: white;
+        }
+
+        button.secondary {
+            background: #374151;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .footer {
+            text-align: center;
+            color: #6b7280;
+            font-size: 11px;
+            padding: 18px 0;
+        }
+
+        @media (max-width: 480px) {
+            .summary-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .card {
+                padding: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header>
+        <h1>JosJis Configuration Test</h1>
+        <p class="subtitle">
+            Central configuration validation and diagnostics.
+        </p>
+    </header>
+
+    <div class="actions">
+        <button id="runButton" type="button">
+            RUN CONFIG TEST
+        </button>
+
+        <button id="copyButton" class="secondary" type="button">
+            COPY TEST LOG
+        </button>
+    </div>
+
+    <section class="card">
+        <h2>Test Summary</h2>
+
+        <div class="summary-grid">
+            <div class="summary-item">
+                <span id="totalCount" class="summary-number">0</span>
+                <span class="summary-label">TOTAL</span>
+            </div>
+
+            <div class="summary-item">
+                <span id="passedCount" class="summary-number success">0</span>
+                <span class="summary-label">PASSED</span>
+            </div>
+
+            <div class="summary-item">
+                <span id="failedCount" class="summary-number failed">0</span>
+                <span class="summary-label">FAILED</span>
+            </div>
+        </div>
+
+        <p id="overallStatus" class="subtitle">
+            Waiting for test...
+        </p>
+    </section>
+
+    <section class="card">
+        <h2>Configuration Metadata</h2>
+
+        <div class="metadata">
+            <div>Config Version: <strong id="configVersion">-</strong></div>
+            <div>Schema Version: <strong id="schemaVersion">-</strong></div>
+            <div>Loader Version: <strong id="loaderVersion">-</strong></div>
+            <div>Updated At: <strong id="updatedAt">-</strong></div>
+            <div>Network: <strong id="networkName">-</strong></div>
+            <div>Chain ID: <strong id="chainId">-</strong></div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Validation Results</h2>
+        <div id="testResults">
+            <div class="test-item">
+                <span class="test-name">Waiting for test...</span>
+                <span class="status pending">PENDING</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Test Log</h2>
+        <div id="logs" class="log-box">
+            Waiting for test...
+        </div>
+    </section>
+
+    <p class="note">
+        Read-only configuration diagnostic. This page does not modify
+        configuration files, connect a wallet, or submit blockchain
+        transactions.
+    </p>
+
+    <div class="footer">
+        JosJis Ecosystem · Configuration Diagnostics
+    </div>
+
+</div>
+
+<script type="module">
+import {
+    validateConfig,
+    checkConfig,
+    CONFIG_SCHEMA,
+    CONFIG_SCHEMA_VERSION
+} from "./config/config-validator.js";
+
+import {
+    DEFAULT_LOADER_VERSION
+} from "./config/validators/version-validator.js";
+
+import {
+    deepFreeze,
+    isPlainObject
+} from "./config/config-utils.js";
+
+import {
+    loadConfig,
+    getConfig,
+    getConfigVersion,
+    getLoaderVersion,
+    configReady
+} from "./config/config-loader.js";
+
+const $ = id => document.getElementById(id);
+
+const runButton = $("runButton");
+const copyButton = $("copyButton");
+
+let results = [];
+let logLines = [];
+let running = false;
+
+function log(message, type = "info") {
+    const time = new Date().toLocaleTimeString();
+
+    logLines.push(`[${time}] ${message}`);
+
+    const line = document.createElement("div");
+    line.className = `log-line log-${type}`;
+    line.textContent = `[${time}] ${message}`;
+
+    const container = $("logs");
+
+    if (container.textContent === "Waiting for test...") {
+        container.textContent = "";
+    }
+
+    container.appendChild(line);
+    container.scrollTop = container.scrollHeight;
+}
+
+function recordTest(name, success, detail = "") {
+    results.push({
+        name,
+        success,
+        detail
+    });
+
+    log(
+        `${success ? "PASS" : "FAIL"}: ${name}${detail ? " - " + detail : ""}`,
+        success ? "success" : "error"
+    );
+
+    renderResults();
+}
+
+function renderResults() {
+    const container = $("testResults");
+    container.replaceChildren();
+
+    for (const result of results) {
+        const item = document.createElement("div");
+        item.className = "test-item";
+
+        const name = document.createElement("span");
+        name.className = "test-name";
+        name.textContent = result.name;
+
+        const status = document.createElement("span");
+        status.className = `status ${result.success ? "success" : "failed"}`;
+        status.textContent = result.success ? "PASS" : "FAIL";
+
+        item.append(name, status);
+
+        if (result.detail) {
+            const detail = document.createElement("div");
+            detail.className = "subtitle";
+            detail.textContent = result.detail;
+            detail.style.width = "100%";
+            item.appendChild(detail);
+        }
+
+        container.appendChild(item);
+    }
+
+    updateSummary();
+}
+
+function updateSummary() {
+    const passed = results.filter(item => item.success).length;
+    const failed = results.length - passed;
+
+    $("totalCount").textContent = results.length;
+    $("passedCount").textContent = passed;
+    $("failedCount").textContent = failed;
+
+    const overall = $("overallStatus");
+
+    if (failed > 0) {
+        overall.textContent = "Configuration test completed with errors.";
+        overall.className = "subtitle failed";
+    } else if (results.length > 0) {
+        overall.textContent = "All configuration tests passed.";
+        overall.className = "subtitle success";
+    } else {
+        overall.textContent = "Waiting for test...";
+        overall.className = "subtitle";
+    }
+}
+
+function formatError(error) {
+    return error instanceof Error
+        ? error.message
+        : String(error);
+}
+
+async function fetchJSON(path) {
+    const response = await fetch(path, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+            Accept: "application/json"
+        }
+    });
+
+    if (!response.ok) {
+        throw new Error(
+            `HTTP ${response.status} while loading ${path}.`
+        );
+    }
+
+    const data = await response.json();
+
+    if (!isPlainObject(data)) {
+        throw new Error(`Invalid JSON object: ${path}.`);
+    }
+
+    return data;
+}
+
+function updateMetadata(config, version, loaderVersion) {
+    $("configVersion").textContent = config.configVersion ?? "-";
+    $("schemaVersion").textContent = String(config.schemaVersion ?? "-");
+    $("loaderVersion").textContent = loaderVersion ?? "-";
+    $("updatedAt").textContent = config.updatedAt ?? "-";
+    $("networkName").textContent = config.network?.name ?? "-";
+    $("chainId").textContent = String(config.network?.chainId ?? "-");
+}
+
+function runCheck(name, callback) {
+    try {
+        const result = callback();
+
+        if (result === false) {
+            throw new Error("Validation returned false.");
+        }
+
+        recordTest(name, true);
+        return true;
+    } catch (error) {
+        recordTest(name, false, formatError(error));
+        return false;
+    }
+}
+
+async function runConfigTest() {
+    if (running) return;
+
+    running = true;
+    runButton.disabled = true;
+    runButton.textContent = "TESTING...";
+
+    results = [];
+    logLines = [];
+
+    $("logs").textContent = "Starting configuration tests...";
+    $("testResults").replaceChildren();
+
+    updateSummary();
+
+    log("Configuration diagnostic started.");
+
+    let rawConfig;
+    let rawVersion;
+    let configLoaded = false;
+
+    try {
+        log("Loading configuration JSON files.");
+
+        rawConfig = await fetchJSON("./config/app-config.json");
+        rawVersion = await fetchJSON("./config/version.json");
+
+        recordTest("App Config JSON", true);
+        recordTest("Version JSON", true);
+
+    } catch (error) {
+        recordTest("Configuration JSON Loading", false, formatError(error));
+
+        running = false;
+        runButton.disabled = false;
+        runButton.textContent = "RUN CONFIG TEST";
+        return;
+    }
+
+    const loaderVersion = DEFAULT_LOADER_VERSION;
+
+    updateMetadata(
+        rawConfig,
+        rawVersion,
+        loaderVersion
+    );
+
+    runCheck("Configuration Object", () => {
+        if (!isPlainObject(rawConfig)) {
+            throw new Error("Application configuration is not an object.");
+        }
+
+        return true;
+    });
+
+    runCheck("Version Metadata Object", () => {
+        if (!isPlainObject(rawVersion)) {
+            throw new Error("Version metadata is not an object.");
+        }
+
+        return true;
+    });
+
+    runCheck("Schema Version", () => {
+        if (rawConfig.schemaVersion !== CONFIG_SCHEMA_VERSION) {
+            throw new Error("Configuration schema version mismatch.");
+        }
+
+        if (rawVersion.schemaVersion !== CONFIG_SCHEMA_VERSION) {
+            throw new Error("Version metadata schema mismatch.");
+        }
+
+        return true;
+    });
+
+    runCheck("Config Version Consistency", () => {
+        if (rawConfig.configVersion !== rawVersion.configVersion) {
+            throw new Error("Configuration versions do not match.");
+        }
+
+        return true;
+    });
+
+    runCheck("Update Date Consistency", () => {
+        if (rawConfig.updatedAt !== rawVersion.updatedAt) {
+            throw new Error("Configuration update dates do not match.");
+        }
+
+        return true;
+    });
+
+    runCheck("Schema Definition", () => {
+        if (!isPlainObject(CONFIG_SCHEMA)) {
+            throw new Error("Configuration schema is unavailable.");
+        }
+
+        if (!Object.isFrozen(CONFIG_SCHEMA)) {
+            throw new Error("Configuration schema is not frozen.");
+        }
+
+        return true;
+    });
+
+    runCheck("Loader Version", () => {
+        if (typeof loaderVersion !== "string" || !loaderVersion.trim()) {
+            throw new Error("Loader version is unavailable.");
+        }
+
+        return true;
+    });
+
+    runCheck("Full Configuration Validation", () => {
+        validateConfig(
+            rawConfig,
+            rawVersion,
+            {
+                loaderVersion
+            }
+        );
+
+        return true;
+    });
+
+    runCheck("Invalid Configuration Rejection", () => {
+        const invalidConfig = structuredClone(rawConfig);
+        invalidConfig.schemaVersion = -1;
+
+        const result = checkConfig(
+            invalidConfig,
+            rawVersion,
+            {
+                loaderVersion
+            }
+        );
+
+        if (result.valid) {
+            throw new Error("Invalid configuration was accepted.");
+        }
+
+        return true;
+    });
+
+    runCheck("Network Configuration", () => {
+        const network = rawConfig.network;
+
+        if (!isPlainObject(network)) {
+            throw new Error("Network configuration is missing.");
+        }
+
+        if (
+            !Number.isSafeInteger(network.chainId) ||
+            network.chainId <= 0
+        ) {
+            throw new Error("Invalid network chain ID.");
+        }
+
+        if (
+            typeof network.name !== "string" ||
+            !network.name.trim()
+        ) {
+            throw new Error("Network name is missing.");
+        }
+
+        return true;
+    });
+
+    runCheck("Token Configuration", () => {
+        const tokens = rawConfig.tokens;
+
+        if (!isPlainObject(tokens)) {
+            throw new Error("Token configuration is missing.");
+        }
+
+        const configuredTokens = Object.values(tokens);
+
+        if (configuredTokens.length === 0) {
+            throw new Error("No token configuration found.");
+        }
+
+        for (const token of configuredTokens) {
+            if (!isPlainObject(token)) {
+                throw new Error("Invalid token configuration entry.");
+            }
+
+            if (
+                typeof token.symbol !== "string" ||
+                !token.symbol.trim()
+            ) {
+                throw new Error("Token symbol is missing.");
+            }
+
+            if (
+                !Number.isSafeInteger(token.decimals) ||
+                token.decimals < 0
+            ) {
+                throw new Error(`Invalid decimals for ${token.symbol}.`);
+            }
+        }
+
+        return true;
+    });
+
+    runCheck("Contract Configuration", () => {
+        const contracts = rawConfig.contracts;
+
+        if (!isPlainObject(contracts)) {
+            throw new Error("Contract configuration is missing.");
+        }
+
+        return true;
+    });
+
+    runCheck("RPC Configuration", () => {
+        const rpc = rawConfig.rpc;
+
+        if (!isPlainObject(rpc)) {
+            throw new Error("RPC configuration is missing.");
+        }
+
+        return true;
+    });
+
+    runCheck("Dependencies Configuration", () => {
+        if (!isPlainObject(rawConfig.dependencies)) {
+            throw new Error("Dependencies configuration is missing.");
+        }
+
+        return true;
+    });
+
+    runCheck("AppKit Configuration", () => {
+        if (!isPlainObject(rawConfig.appKit)) {
+            throw new Error("AppKit configuration is missing.");
+        }
+
+        return true;
+    });
+
+    runCheck("Deep Freeze Utility", () => {
+        const sample = {
+            nested: {
+                value: true
+            }
+        };
+
+        const frozen = deepFreeze(sample);
+
+        if (
+            !Object.isFrozen(frozen) ||
+            !Object.isFrozen(frozen.nested)
+        ) {
+            throw new Error("Deep freeze utility failed.");
+        }
+
+        return true;
+    });
+
+    try {
+        log("Checking configuration loader.");
+
+        await configReady;
+
+        const loadedConfig = getConfig();
+        const loadedVersion = getConfigVersion();
+        const activeLoaderVersion = getLoaderVersion();
+
+        if (loadedConfig.configVersion !== rawConfig.configVersion) {
+            throw new Error("Active configuration version mismatch.");
+        }
+
+        if (loadedVersion.configVersion !== rawVersion.configVersion) {
+            throw new Error("Active version metadata mismatch.");
+        }
+
+        if (activeLoaderVersion !== loaderVersion) {
+            throw new Error("Configuration loader version mismatch.");
+        }
+
+        if (typeof loadConfig !== "function") {
+            throw new Error("loadConfig API is unavailable.");
+        }
+
+        configLoaded = true;
+
+        recordTest("Config Loader Integration", true);
+
+    } catch (error) {
+        recordTest(
+            "Config Loader Integration",
+            false,
+            formatError(error)
+        );
+    }
+
+    if (!configLoaded) {
+        log("The configuration loader could not initialize.", "error");
+    }
+
+    updateSummary();
+
+    log("Configuration diagnostic completed.");
+
+    running = false;
+    runButton.disabled = false;
+    runButton.textContent = "RUN CONFIG TEST";
+}
+
+runButton.addEventListener("click", runConfigTest);
+
+copyButton.addEventListener("click", async () => {
+    const content = logLines.join("\n");
+
+    if (!content) {
+        copyButton.textContent = "NO LOG AVAILABLE";
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(content);
+        copyButton.textContent = "LOG COPIED";
+    } catch {
+        copyButton.textContent = "COPY FAILED";
+    }
+
+    setTimeout(() => {
+        copyButton.textContent = "COPY TEST LOG";
+    }, 2000);
+});
+
+runConfigTest();
+</script>
+</body>
+</html>

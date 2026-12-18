@@ -20,13 +20,8 @@ export function validateLiquidity(config) {
 
     const liquidity = config.liquidity;
 
-    if (!isPlainObject(liquidity)) {
-        throw new Error(
-            "Invalid liquidity configuration."
-        );
-    }
-
     if (
+        !isPlainObject(liquidity) ||
         liquidity.chainId !== config.network?.chainId ||
         !isValidAddress(liquidity.poolManager) ||
         !isValidAddress(liquidity.reservesLens) ||
@@ -74,6 +69,18 @@ export function validateLiquidity(config) {
         );
     }
 
+    if (
+        !isPlainObject(config.tokens) ||
+        !isPlainObject(config.tokens.JJS) ||
+        !isPlainObject(config.tokens.USDT0) ||
+        !isValidAddress(config.tokens.JJS.address) ||
+        !isValidAddress(config.tokens.USDT0.address)
+    ) {
+        throw new Error(
+            "Invalid liquidity token configuration."
+        );
+    }
+
     const expectedCurrencies = [
         config.tokens.JJS.address.toLowerCase(),
         config.tokens.USDT0.address.toLowerCase()
@@ -85,16 +92,6 @@ export function validateLiquidity(config) {
     ) {
         throw new Error(
             "Liquidity pool token configuration mismatch."
-        );
-    }
-
-    if (
-        poolKey.fee === 0 &&
-        poolKey.hooks.toLowerCase() ===
-        "0x0000000000000000000000000000000000000000"
-    ) {
-        throw new Error(
-            "A zero-fee pool requires a compatible hook configuration."
         );
     }
 

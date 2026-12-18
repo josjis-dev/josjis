@@ -49,6 +49,7 @@
 │   │   ├── network-validator.js
 │   │   ├── rpc-validator.js
 │   │   ├── schema-validator.js
+│   │   ├── token-validator.js
 │   │   └── version-validator.js
 │   └── version.json
 ├── contact.html
@@ -95,4 +96,4 @@
     ├── README.md
     └── web3-config.js
 
-15 directories, 81 files
+15 directories, 82 files

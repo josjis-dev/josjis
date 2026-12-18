@@ -3,8 +3,18 @@ import {
     isPlainObject
 } from "../config-utils.js";
 
+const REQUIRED_CONTRACTS = Object.freeze([
+    "JJS_TOKEN",
+    "JJS_STAKING"
+]);
+
+const OPTIONAL_CONTRACTS = Object.freeze([
+    "JJS_LOCKER",
+    "JJS_LIQUIDITY"
+]);
+
 /**
- * Validate smart contract addresses.
+ * Validate smart contract configuration.
  *
  * @param {Object} config
  * @returns {boolean}
@@ -14,30 +24,30 @@ export function validateContracts(config) {
 
     if (!isPlainObject(contracts)) {
         throw new Error(
-            "Contract configuration is missing."
+            "Contract configuration is missing or invalid."
         );
     }
 
-    if (
-        !isValidAddress(contracts.JJS_TOKEN) ||
-        !isValidAddress(contracts.JJS_STAKING)
-    ) {
-        throw new Error(
-            "Invalid required contract address."
-        );
+    for (const key of REQUIRED_CONTRACTS) {
+        const address = contracts[key];
+
+        if (!isValidAddress(address)) {
+            throw new Error(
+                `Invalid required contract address: ${key}.`
+            );
+        }
     }
 
-    for (const key of [
-        "JJS_LOCKER",
-        "JJS_LIQUIDITY"
-    ]) {
+    for (const key of OPTIONAL_CONTRACTS) {
+        const address = contracts[key];
+
         if (
-            contracts[key] !== null &&
-            contracts[key] !== undefined &&
-            !isValidAddress(contracts[key])
+            address !== null &&
+            address !== undefined &&
+            !isValidAddress(address)
         ) {
             throw new Error(
-                `Invalid contract address: ${key}.`
+                `Invalid optional contract address: ${key}.`
             );
         }
     }

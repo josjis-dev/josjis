@@ -6,8 +6,8 @@ import {
 
 const LIQUIDITY_LIMITS = Object.freeze({
     chainId: 137,
-    fee: 0xFFFFFF,
-    tickSpacing: 0x7FFFFF,
+    maxFee: 1000000,
+    maxTickSpacing: 32767,
     refreshInterval: 3600000
 });
 
@@ -114,7 +114,7 @@ export function validateLiquidity(config) {
     if (
         !Number.isSafeInteger(poolKey.fee) ||
         poolKey.fee < 0 ||
-        poolKey.fee > LIQUIDITY_LIMITS.fee
+        poolKey.fee > LIQUIDITY_LIMITS.maxFee
     ) {
         throw new Error(
             "Invalid liquidity pool fee."
@@ -124,7 +124,7 @@ export function validateLiquidity(config) {
     if (
         !Number.isSafeInteger(poolKey.tickSpacing) ||
         poolKey.tickSpacing <= 0 ||
-        poolKey.tickSpacing > LIQUIDITY_LIMITS.tickSpacing
+        poolKey.tickSpacing > LIQUIDITY_LIMITS.maxTickSpacing
     ) {
         throw new Error(
             "Invalid liquidity pool tick spacing."

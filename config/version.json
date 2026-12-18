@@ -1,19 +1,17 @@
-
 {
   "_comment": {
-    "project": "JOSJIS",
+    "project": "josjis",
     "file": "config/version.json",
-    "purpose": "Centralized version and compatibility information for JosJis public configuration.",
+    "purpose": "Centralized version and compatibility information for the JosJis configuration.",
     "rules": [
       "configVersion must match app-config.json.",
       "Update updatedAt whenever this file is modified.",
       "schemaVersion identifies the configuration structure.",
-      "minimumLoaderVersion defines the minimum compatible config loader version.",
-      "Configuration must not be accepted when its schema is unsupported.",
+      "minimumLoaderVersion defines the minimum compatible loader version.",
+      "Unsupported schema versions must be rejected.",
       "Version comparisons must use semantic version comparison."
     ]
   },
-
   "schemaVersion": 1,
   "configVersion": "1.0.2",
   "minimumLoaderVersion": "1.0.0",

@@ -28,6 +28,7 @@
 │       │   ├── token-manager.js
 │       │   ├── transaction
 │       │   │   ├── approval-manager.js
+│       │   │   ├── diagnostics.js
 │       │   │   ├── explorer-helper.js
 │       │   │   ├── native-transactions.js
 │       │   │   ├── provider-manager.js.
@@ -111,4 +112,4 @@
     ├── README.md
     └── web3-config.js
 
-16 directories, 96 files
+16 directories, 97 files

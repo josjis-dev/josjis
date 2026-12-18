@@ -72,8 +72,7 @@
 │       │   ├── dashboard.js
 │       │   ├── helpers.js
 │       │   ├── positions.js
-│       │   ├── staking-actions.js
-│       │   └── wallet.js
+│       │   └── staking-actions.js
 │       ├── staking-test.html
 │       ├── staking.css
 │       └── staking.js
@@ -89,4 +88,4 @@
     ├── README.md
     └── web3-config.js
 
-14 directories, 76 files
+14 directories, 75 files

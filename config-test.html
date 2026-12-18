@@ -63,6 +63,7 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
+            flex-wrap: wrap;
             gap: 12px;
             padding: 12px 0;
             border-bottom: 1px solid #273449;
@@ -95,10 +96,6 @@
 
         .failed {
             color: #ff6969;
-        }
-
-        .warning {
-            color: #fbbf24;
         }
 
         .summary-grid {
@@ -200,10 +197,6 @@
         }
 
         @media (max-width: 480px) {
-            .summary-grid {
-                grid-template-columns: repeat(3, 1fr);
-            }
-
             .card {
                 padding: 14px;
             }
@@ -334,12 +327,13 @@ let running = false;
 
 function log(message, type = "info") {
     const time = new Date().toLocaleTimeString();
+    const entry = `[${time}] ${message}`;
 
-    logLines.push(`[${time}] ${message}`);
+    logLines.push(entry);
 
     const line = document.createElement("div");
     line.className = `log-line log-${type}`;
-    line.textContent = `[${time}] ${message}`;
+    line.textContent = entry;
 
     const container = $("logs");
 
@@ -492,294 +486,293 @@ async function runConfigTest() {
 
     log("Configuration diagnostic started.");
 
-    let rawConfig;
-    let rawVersion;
-    let configLoaded = false;
-
     try {
         log("Loading configuration JSON files.");
 
-        rawConfig = await fetchJSON("./config/app-config.json");
-        rawVersion = await fetchJSON("./config/version.json");
+        const [rawConfig, rawVersion] = await Promise.all([
+            fetchJSON("./config/app-config.json"),
+            fetchJSON("./config/version.json")
+        ]);
 
         recordTest("App Config JSON", true);
         recordTest("Version JSON", true);
 
+        const loaderVersion = DEFAULT_LOADER_VERSION;
+
+        updateMetadata(
+            rawConfig,
+            rawVersion,
+            loaderVersion
+        );
+
+        runCheck("Configuration Object", () => {
+            if (!isPlainObject(rawConfig)) {
+                throw new Error("Application configuration is not an object.");
+            }
+
+            return true;
+        });
+
+        runCheck("Version Metadata Object", () => {
+            if (!isPlainObject(rawVersion)) {
+                throw new Error("Version metadata is not an object.");
+            }
+
+            return true;
+        });
+
+        runCheck("Schema Version", () => {
+            if (rawConfig.schemaVersion !== CONFIG_SCHEMA_VERSION) {
+                throw new Error("Configuration schema version mismatch.");
+            }
+
+            if (rawVersion.schemaVersion !== CONFIG_SCHEMA_VERSION) {
+                throw new Error("Version metadata schema mismatch.");
+            }
+
+            return true;
+        });
+
+        runCheck("Config Version Consistency", () => {
+            if (rawConfig.configVersion !== rawVersion.configVersion) {
+                throw new Error("Configuration versions do not match.");
+            }
+
+            return true;
+        });
+
+        runCheck("Update Date Consistency", () => {
+            if (rawConfig.updatedAt !== rawVersion.updatedAt) {
+                throw new Error("Configuration update dates do not match.");
+            }
+
+            return true;
+        });
+
+        runCheck("Schema Definition", () => {
+            if (!isPlainObject(CONFIG_SCHEMA)) {
+                throw new Error("Configuration schema is unavailable.");
+            }
+
+            if (!Object.isFrozen(CONFIG_SCHEMA)) {
+                throw new Error("Configuration schema is not frozen.");
+            }
+
+            return true;
+        });
+
+        runCheck("Loader Version", () => {
+            if (
+                typeof loaderVersion !== "string" ||
+                !loaderVersion.trim()
+            ) {
+                throw new Error("Loader version is unavailable.");
+            }
+
+            return true;
+        });
+
+        runCheck("Full Configuration Validation", () => {
+            validateConfig(
+                rawConfig,
+                rawVersion,
+                {
+                    loaderVersion
+                }
+            );
+
+            return true;
+        });
+
+        runCheck("Invalid Configuration Rejection", () => {
+            const invalidConfig = structuredClone(rawConfig);
+            invalidConfig.schemaVersion = -1;
+
+            const result = checkConfig(
+                invalidConfig,
+                rawVersion,
+                {
+                    loaderVersion
+                }
+            );
+
+            if (result.valid) {
+                throw new Error("Invalid configuration was accepted.");
+            }
+
+            return true;
+        });
+
+        runCheck("Network Configuration", () => {
+            const network = rawConfig.network;
+
+            if (!isPlainObject(network)) {
+                throw new Error("Network configuration is missing.");
+            }
+
+            if (
+                !Number.isSafeInteger(network.chainId) ||
+                network.chainId <= 0
+            ) {
+                throw new Error("Invalid network chain ID.");
+            }
+
+            if (
+                typeof network.name !== "string" ||
+                !network.name.trim()
+            ) {
+                throw new Error("Network name is missing.");
+            }
+
+            return true;
+        });
+
+        runCheck("Token Configuration", () => {
+            const tokens = rawConfig.tokens;
+
+            if (!isPlainObject(tokens)) {
+                throw new Error("Token configuration is missing.");
+            }
+
+            const tokenEntries = Object.entries(tokens)
+                .filter(([key]) => !key.startsWith("_"));
+
+            if (tokenEntries.length === 0) {
+                throw new Error("No token configuration found.");
+            }
+
+            for (const [key, token] of tokenEntries) {
+                if (!isPlainObject(token)) {
+                    throw new Error(
+                        `Invalid token configuration: ${key}.`
+                    );
+                }
+
+                if (
+                    typeof token.symbol !== "string" ||
+                    !token.symbol.trim()
+                ) {
+                    throw new Error(
+                        `Token symbol is missing: ${key}.`
+                    );
+                }
+
+                if (
+                    !Number.isSafeInteger(token.decimals) ||
+                    token.decimals < 0
+                ) {
+                    throw new Error(
+                        `Invalid decimals: ${key}.`
+                    );
+                }
+            }
+
+            return true;
+        });
+
+        runCheck("Contract Configuration", () => {
+            if (!isPlainObject(rawConfig.contracts)) {
+                throw new Error("Contract configuration is missing.");
+            }
+
+            return true;
+        });
+
+        runCheck("RPC Configuration", () => {
+            if (!isPlainObject(rawConfig.rpc)) {
+                throw new Error("RPC configuration is missing.");
+            }
+
+            return true;
+        });
+
+        runCheck("Dependencies Configuration", () => {
+            if (!isPlainObject(rawConfig.dependencies)) {
+                throw new Error("Dependencies configuration is missing.");
+            }
+
+            return true;
+        });
+
+        runCheck("AppKit Configuration", () => {
+            if (!isPlainObject(rawConfig.appKit)) {
+                throw new Error("AppKit configuration is missing.");
+            }
+
+            return true;
+        });
+
+        runCheck("Deep Freeze Utility", () => {
+            const sample = {
+                nested: {
+                    value: true
+                }
+            };
+
+            const frozen = deepFreeze(sample);
+
+            if (
+                !Object.isFrozen(frozen) ||
+                !Object.isFrozen(frozen.nested)
+            ) {
+                throw new Error("Deep freeze utility failed.");
+            }
+
+            return true;
+        });
+
+        try {
+            log("Checking configuration loader.");
+
+            await configReady;
+
+            const loadedConfig = getConfig();
+            const loadedVersion = getConfigVersion();
+            const activeLoaderVersion = getLoaderVersion();
+
+            if (loadedConfig.configVersion !== rawConfig.configVersion) {
+                throw new Error("Active configuration version mismatch.");
+            }
+
+            if (loadedVersion.configVersion !== rawVersion.configVersion) {
+                throw new Error("Active version metadata mismatch.");
+            }
+
+            if (activeLoaderVersion !== loaderVersion) {
+                throw new Error("Configuration loader version mismatch.");
+            }
+
+            if (typeof loadConfig !== "function") {
+                throw new Error("loadConfig API is unavailable.");
+            }
+
+            recordTest("Config Loader Integration", true);
+
+        } catch (error) {
+            recordTest(
+                "Config Loader Integration",
+                false,
+                formatError(error)
+            );
+
+            log("The configuration loader could not initialize.", "error");
+        }
+
     } catch (error) {
-        recordTest("Configuration JSON Loading", false, formatError(error));
+        recordTest(
+            "Configuration Test Execution",
+            false,
+            formatError(error)
+        );
+    } finally {
+        updateSummary();
+
+        log("Configuration diagnostic completed.");
 
         running = false;
         runButton.disabled = false;
         runButton.textContent = "RUN CONFIG TEST";
-        return;
     }
-
-    const loaderVersion = DEFAULT_LOADER_VERSION;
-
-    updateMetadata(
-        rawConfig,
-        rawVersion,
-        loaderVersion
-    );
-
-    runCheck("Configuration Object", () => {
-        if (!isPlainObject(rawConfig)) {
-            throw new Error("Application configuration is not an object.");
-        }
-
-        return true;
-    });
-
-    runCheck("Version Metadata Object", () => {
-        if (!isPlainObject(rawVersion)) {
-            throw new Error("Version metadata is not an object.");
-        }
-
-        return true;
-    });
-
-    runCheck("Schema Version", () => {
-        if (rawConfig.schemaVersion !== CONFIG_SCHEMA_VERSION) {
-            throw new Error("Configuration schema version mismatch.");
-        }
-
-        if (rawVersion.schemaVersion !== CONFIG_SCHEMA_VERSION) {
-            throw new Error("Version metadata schema mismatch.");
-        }
-
-        return true;
-    });
-
-    runCheck("Config Version Consistency", () => {
-        if (rawConfig.configVersion !== rawVersion.configVersion) {
-            throw new Error("Configuration versions do not match.");
-        }
-
-        return true;
-    });
-
-    runCheck("Update Date Consistency", () => {
-        if (rawConfig.updatedAt !== rawVersion.updatedAt) {
-            throw new Error("Configuration update dates do not match.");
-        }
-
-        return true;
-    });
-
-    runCheck("Schema Definition", () => {
-        if (!isPlainObject(CONFIG_SCHEMA)) {
-            throw new Error("Configuration schema is unavailable.");
-        }
-
-        if (!Object.isFrozen(CONFIG_SCHEMA)) {
-            throw new Error("Configuration schema is not frozen.");
-        }
-
-        return true;
-    });
-
-    runCheck("Loader Version", () => {
-        if (typeof loaderVersion !== "string" || !loaderVersion.trim()) {
-            throw new Error("Loader version is unavailable.");
-        }
-
-        return true;
-    });
-
-    runCheck("Full Configuration Validation", () => {
-        validateConfig(
-            rawConfig,
-            rawVersion,
-            {
-                loaderVersion
-            }
-        );
-
-        return true;
-    });
-
-    runCheck("Invalid Configuration Rejection", () => {
-        const invalidConfig = structuredClone(rawConfig);
-        invalidConfig.schemaVersion = -1;
-
-        const result = checkConfig(
-            invalidConfig,
-            rawVersion,
-            {
-                loaderVersion
-            }
-        );
-
-        if (result.valid) {
-            throw new Error("Invalid configuration was accepted.");
-        }
-
-        return true;
-    });
-
-    runCheck("Network Configuration", () => {
-        const network = rawConfig.network;
-
-        if (!isPlainObject(network)) {
-            throw new Error("Network configuration is missing.");
-        }
-
-        if (
-            !Number.isSafeInteger(network.chainId) ||
-            network.chainId <= 0
-        ) {
-            throw new Error("Invalid network chain ID.");
-        }
-
-        if (
-            typeof network.name !== "string" ||
-            !network.name.trim()
-        ) {
-            throw new Error("Network name is missing.");
-        }
-
-        return true;
-    });
-
-    runCheck("Token Configuration", () => {
-        const tokens = rawConfig.tokens;
-
-        if (!isPlainObject(tokens)) {
-            throw new Error("Token configuration is missing.");
-        }
-
-        const configuredTokens = Object.values(tokens);
-
-        if (configuredTokens.length === 0) {
-            throw new Error("No token configuration found.");
-        }
-
-        for (const token of configuredTokens) {
-            if (!isPlainObject(token)) {
-                throw new Error("Invalid token configuration entry.");
-            }
-
-            if (
-                typeof token.symbol !== "string" ||
-                !token.symbol.trim()
-            ) {
-                throw new Error("Token symbol is missing.");
-            }
-
-            if (
-                !Number.isSafeInteger(token.decimals) ||
-                token.decimals < 0
-            ) {
-                throw new Error(`Invalid decimals for ${token.symbol}.`);
-            }
-        }
-
-        return true;
-    });
-
-    runCheck("Contract Configuration", () => {
-        const contracts = rawConfig.contracts;
-
-        if (!isPlainObject(contracts)) {
-            throw new Error("Contract configuration is missing.");
-        }
-
-        return true;
-    });
-
-    runCheck("RPC Configuration", () => {
-        const rpc = rawConfig.rpc;
-
-        if (!isPlainObject(rpc)) {
-            throw new Error("RPC configuration is missing.");
-        }
-
-        return true;
-    });
-
-    runCheck("Dependencies Configuration", () => {
-        if (!isPlainObject(rawConfig.dependencies)) {
-            throw new Error("Dependencies configuration is missing.");
-        }
-
-        return true;
-    });
-
-    runCheck("AppKit Configuration", () => {
-        if (!isPlainObject(rawConfig.appKit)) {
-            throw new Error("AppKit configuration is missing.");
-        }
-
-        return true;
-    });
-
-    runCheck("Deep Freeze Utility", () => {
-        const sample = {
-            nested: {
-                value: true
-            }
-        };
-
-        const frozen = deepFreeze(sample);
-
-        if (
-            !Object.isFrozen(frozen) ||
-            !Object.isFrozen(frozen.nested)
-        ) {
-            throw new Error("Deep freeze utility failed.");
-        }
-
-        return true;
-    });
-
-    try {
-        log("Checking configuration loader.");
-
-        await configReady;
-
-        const loadedConfig = getConfig();
-        const loadedVersion = getConfigVersion();
-        const activeLoaderVersion = getLoaderVersion();
-
-        if (loadedConfig.configVersion !== rawConfig.configVersion) {
-            throw new Error("Active configuration version mismatch.");
-        }
-
-        if (loadedVersion.configVersion !== rawVersion.configVersion) {
-            throw new Error("Active version metadata mismatch.");
-        }
-
-        if (activeLoaderVersion !== loaderVersion) {
-            throw new Error("Configuration loader version mismatch.");
-        }
-
-        if (typeof loadConfig !== "function") {
-            throw new Error("loadConfig API is unavailable.");
-        }
-
-        configLoaded = true;
-
-        recordTest("Config Loader Integration", true);
-
-    } catch (error) {
-        recordTest(
-            "Config Loader Integration",
-            false,
-            formatError(error)
-        );
-    }
-
-    if (!configLoaded) {
-        log("The configuration loader could not initialize.", "error");
-    }
-
-    updateSummary();
-
-    log("Configuration diagnostic completed.");
-
-    running = false;
-    runButton.disabled = false;
-    runButton.textContent = "RUN CONFIG TEST";
 }
 
 runButton.addEventListener("click", runConfigTest);

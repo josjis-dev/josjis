@@ -1,194 +1,575 @@
+import { validateConfig } from "./config-validator.js";
+
 import {
-    isValidAddress,
-    isPositiveInteger,
+    removeDocumentationProperties,
+    deepFreeze,
+    getNestedValue,
+    wait,
     isPlainObject
-} from "../config-utils.js";
+} from "./config-utils.js";
 
-const LIQUIDITY_LIMITS = Object.freeze({
-    chainId: 137,
-    fee: 0xFFFFFF,
-    tickSpacing: 0x7FFFFF,
-    refreshInterval: 3600000
-});
+import {
+    DEFAULT_LOADER_VERSION
+} from "./validators/version-validator.js";
 
-const POOL_ID_PATTERN = /^0x[a-fA-F0-9]{64}$/;
-const ZERO_POOL_ID = `0x${"0".repeat(64)}`;
+const CONFIG_URL = new URL("./app-config.json", import.meta.url);
+const VERSION_URL = new URL("./version.json", import.meta.url);
+
+const CONFIG_LOADER_VERSION = DEFAULT_LOADER_VERSION;
+
+const CACHE_KEY = "josjis_central_config_v1";
+const CACHE_FORMAT_VERSION = 1;
+
+const FETCH_TIMEOUT = 10000;
+const FETCH_RETRY_ATTEMPTS = 2;
+const FETCH_RETRY_DELAY = 1000;
+
+const MAX_CACHE_AGE = 7 * 24 * 60 * 60 * 1000;
+
+let currentConfig = null;
+let currentVersion = null;
+
+let loadingPromise = null;
+let forceRefreshPromise = null;
 
 /**
- * Validate liquidity configuration.
+ * Create a readable error message.
  *
- * @param {Object} config
+ * @param {*} error
+ * @returns {string}
+ */
+function createErrorMessage(error) {
+    if (
+        error instanceof Error &&
+        typeof error.message === "string" &&
+        error.message.trim()
+    ) {
+        return error.message;
+    }
+
+    return "Unknown configuration loading error.";
+}
+
+/**
+ * Fetch and parse a JSON resource.
+ *
+ * @param {URL} url
+ * @returns {Promise<Object>}
+ */
+async function fetchJSON(url) {
+    const controller = new AbortController();
+
+    const timeoutId = setTimeout(
+        () => controller.abort(),
+        FETCH_TIMEOUT
+    );
+
+    try {
+        const response = await fetch(url, {
+            method: "GET",
+            cache: "no-cache",
+            headers: {
+                Accept: "application/json"
+            },
+            signal: controller.signal
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                `HTTP ${response.status} while loading ${url.pathname}.`
+            );
+        }
+
+        const data = await response.json();
+
+        if (!isPlainObject(data)) {
+            throw new Error(
+                `Invalid JSON object returned by ${url.pathname}.`
+            );
+        }
+
+        return data;
+
+    } catch (error) {
+        if (error?.name === "AbortError") {
+            throw new Error(
+                `Request timeout while loading ${url.pathname}.`
+            );
+        }
+
+        throw error;
+
+    } finally {
+        clearTimeout(timeoutId);
+    }
+}
+
+/**
+ * Fetch and validate remote configuration.
+ *
+ * @returns {Promise<Object>}
+ */
+async function fetchRemoteConfiguration() {
+    let lastError = null;
+
+    for (
+        let attempt = 0;
+        attempt <= FETCH_RETRY_ATTEMPTS;
+        attempt++
+    ) {
+        try {
+            const [rawConfig, rawVersion] = await Promise.all([
+                fetchJSON(CONFIG_URL),
+                fetchJSON(VERSION_URL)
+            ]);
+
+            validateConfig(
+                rawConfig,
+                rawVersion,
+                {
+                    loaderVersion: CONFIG_LOADER_VERSION
+                }
+            );
+
+            return {
+                rawConfig,
+                rawVersion
+            };
+
+        } catch (error) {
+            lastError = error;
+
+            console.warn(
+                `[josjis config] Fetch attempt ${attempt + 1} failed:`,
+                createErrorMessage(error)
+            );
+
+            if (attempt < FETCH_RETRY_ATTEMPTS) {
+                await wait(
+                    FETCH_RETRY_DELAY * (attempt + 1)
+                );
+            }
+        }
+    }
+
+    throw lastError || new Error(
+        "Remote configuration fetch failed."
+    );
+}
+
+/**
+ * Save validated configuration to local storage.
+ *
+ * @param {Object} rawConfig
+ * @param {Object} rawVersion
  * @returns {boolean}
  */
-export function validateLiquidity(config) {
-    if (!isPlainObject(config)) {
-        throw new Error(
-            "Invalid application configuration."
-        );
-    }
+function saveLocalCache(rawConfig, rawVersion) {
+    try {
+        if (typeof localStorage === "undefined") {
+            return false;
+        }
 
-    if (config.liquidity === undefined) {
+        const cacheData = {
+            formatVersion: CACHE_FORMAT_VERSION,
+            config: rawConfig,
+            version: rawVersion,
+            savedAt: Date.now()
+        };
+
+        localStorage.setItem(
+            CACHE_KEY,
+            JSON.stringify(cacheData)
+        );
+
         return true;
+
+    } catch (error) {
+        console.warn(
+            "[josjis config] Local cache unavailable:",
+            createErrorMessage(error)
+        );
+
+        return false;
     }
+}
 
-    const liquidity = config.liquidity;
-    const network = config.network;
-    const tokens = config.tokens;
+/**
+ * Load and validate local configuration cache.
+ *
+ * @returns {Object|null}
+ */
+function loadLocalCache() {
+    try {
+        if (typeof localStorage === "undefined") {
+            return null;
+        }
 
-    if (
-        !isPlainObject(liquidity) ||
-        !isPlainObject(network)
-    ) {
+        const cached = localStorage.getItem(CACHE_KEY);
+
+        if (!cached) {
+            return null;
+        }
+
+        const parsed = JSON.parse(cached);
+
+        if (
+            !isPlainObject(parsed) ||
+            parsed.formatVersion !== CACHE_FORMAT_VERSION ||
+            !isPlainObject(parsed.config) ||
+            !isPlainObject(parsed.version) ||
+            !Number.isSafeInteger(parsed.savedAt) ||
+            parsed.savedAt <= 0 ||
+            parsed.savedAt > Date.now()
+        ) {
+            throw new Error(
+                "Invalid local configuration cache format."
+            );
+        }
+
+        if (
+            Date.now() - parsed.savedAt > MAX_CACHE_AGE
+        ) {
+            throw new Error(
+                "Local configuration cache has expired."
+            );
+        }
+
+        validateConfig(
+            parsed.config,
+            parsed.version,
+            {
+                loaderVersion: CONFIG_LOADER_VERSION
+            }
+        );
+
+        return parsed;
+
+    } catch (error) {
+        console.warn(
+            "[josjis config] Cached configuration rejected:",
+            createErrorMessage(error)
+        );
+
+        return null;
+    }
+}
+
+/**
+ * Activate validated configuration.
+ *
+ * @param {Object} rawConfig
+ * @param {Object} rawVersion
+ */
+function activateConfiguration(rawConfig, rawVersion) {
+    const cleanConfig = removeDocumentationProperties(
+        rawConfig
+    );
+
+    const cleanVersion = removeDocumentationProperties(
+        rawVersion
+    );
+
+    currentConfig = deepFreeze(cleanConfig);
+    currentVersion = deepFreeze(cleanVersion);
+}
+
+/**
+ * Validate configuration loader options.
+ *
+ * @param {Object} options
+ * @returns {boolean}
+ */
+function validateLoaderOptions(options) {
+    if (!isPlainObject(options)) {
         throw new Error(
-            "Invalid liquidity configuration."
+            "Invalid configuration loader options."
         );
     }
 
-    if (
-        !isPositiveInteger(network.chainId) ||
-        network.chainId !== LIQUIDITY_LIMITS.chainId ||
-        !isPositiveInteger(liquidity.chainId) ||
-        liquidity.chainId !== LIQUIDITY_LIMITS.chainId ||
-        liquidity.chainId !== network.chainId
-    ) {
-        throw new Error(
-            "Liquidity configuration requires Polygon Mainnet."
-        );
-    }
-
-    if (
-        !isValidAddress(liquidity.poolManager) ||
-        !isValidAddress(liquidity.reservesLens)
-    ) {
-        throw new Error(
-            "Invalid liquidity contract address."
-        );
-    }
-
-    if (
-        liquidity.poolManager.toLowerCase() ===
-        liquidity.reservesLens.toLowerCase()
-    ) {
-        throw new Error(
-            "Pool manager and reserves lens addresses must be different."
-        );
-    }
-
-    if (
-        typeof liquidity.expectedPoolId !== "string" ||
-        !POOL_ID_PATTERN.test(liquidity.expectedPoolId) ||
-        liquidity.expectedPoolId.toLowerCase() === ZERO_POOL_ID
-    ) {
-        throw new Error(
-            "Invalid liquidity pool ID."
-        );
-    }
-
-    if (
-        !isPositiveInteger(liquidity.refreshInterval) ||
-        liquidity.refreshInterval > LIQUIDITY_LIMITS.refreshInterval
-    ) {
-        throw new Error(
-            "Invalid liquidity refresh interval."
-        );
-    }
-
-    const poolKey = liquidity.poolKey;
-
-    if (!isPlainObject(poolKey)) {
-        throw new Error(
-            "Invalid liquidity pool key."
-        );
-    }
-
-    if (
-        !isValidAddress(poolKey.currency0) ||
-        !isValidAddress(poolKey.currency1) ||
-        !isValidAddress(poolKey.hooks, true)
-    ) {
-        throw new Error(
-            "Invalid liquidity pool currency or hooks address."
-        );
-    }
-
-    if (
-        !Number.isSafeInteger(poolKey.fee) ||
-        poolKey.fee < 0 ||
-        poolKey.fee > LIQUIDITY_LIMITS.fee
-    ) {
-        throw new Error(
-            "Invalid liquidity pool fee."
-        );
-    }
-
-    if (
-        !Number.isSafeInteger(poolKey.tickSpacing) ||
-        poolKey.tickSpacing <= 0 ||
-        poolKey.tickSpacing > LIQUIDITY_LIMITS.tickSpacing
-    ) {
-        throw new Error(
-            "Invalid liquidity pool tick spacing."
-        );
-    }
-
-    const currency0 = poolKey.currency0.toLowerCase();
-    const currency1 = poolKey.currency1.toLowerCase();
-
-    if (currency0 === currency1) {
-        throw new Error(
-            "Liquidity pool currencies must be different."
-        );
-    }
-
-    if (currency0 > currency1) {
-        throw new Error(
-            "Liquidity pool currencies must be sorted in ascending address order."
-        );
+    for (const key of Object.keys(options)) {
+        if (key !== "forceRefresh") {
+            throw new Error(
+                `Unknown configuration loader option: ${key}.`
+            );
+        }
     }
 
     if (
-        !isPlainObject(tokens) ||
-        !isPlainObject(tokens.JJS) ||
-        !isPlainObject(tokens.USDT0)
+        options.forceRefresh !== undefined &&
+        typeof options.forceRefresh !== "boolean"
     ) {
         throw new Error(
-            "Invalid liquidity token configuration."
-        );
-    }
-
-    if (
-        !isValidAddress(tokens.JJS.address) ||
-        !isValidAddress(tokens.USDT0.address)
-    ) {
-        throw new Error(
-            "Invalid liquidity token address."
-        );
-    }
-
-    const jjsAddress = tokens.JJS.address.toLowerCase();
-    const usdt0Address = tokens.USDT0.address.toLowerCase();
-
-    if (jjsAddress === usdt0Address) {
-        throw new Error(
-            "Liquidity token addresses must be different."
-        );
-    }
-
-    const expectedCurrencies = [
-        jjsAddress,
-        usdt0Address
-    ].sort();
-
-    if (
-        currency0 !== expectedCurrencies[0] ||
-        currency1 !== expectedCurrencies[1]
-    ) {
-        throw new Error(
-            "Liquidity pool token configuration mismatch."
+            "forceRefresh must be a boolean."
         );
     }
 
     return true;
 }
 
-export default validateLiquidity;
+/**
+ * Start a configuration loading operation.
+ *
+ * @param {Object} options
+ * @param {boolean} options.forceRefresh
+ * @returns {Promise<Object>}
+ */
+function startLoading({ forceRefresh = false } = {}) {
+    if (loadingPromise) {
+        return loadingPromise;
+    }
+
+    loadingPromise = (async () => {
+        try {
+            const remote = await fetchRemoteConfiguration();
+
+            activateConfiguration(
+                remote.rawConfig,
+                remote.rawVersion
+            );
+
+            saveLocalCache(
+                remote.rawConfig,
+                remote.rawVersion
+            );
+
+            if (forceRefresh) {
+                console.info(
+                    `[josjis config] Force refresh succeeded. Active version: ${currentVersion.configVersion}.`
+                );
+            } else {
+                console.info(
+                    `[josjis config] Loaded version ${currentVersion.configVersion}.`
+                );
+            }
+
+            return currentConfig;
+
+        } catch (error) {
+            const errorMessage = createErrorMessage(error);
+
+            if (forceRefresh) {
+                console.error(
+                    "[josjis config] Force refresh failed:",
+                    errorMessage
+                );
+
+                if (currentConfig && currentVersion) {
+                    console.warn(
+                        `[josjis config] Previous version ${currentVersion.configVersion} remains active.`
+                    );
+                } else {
+                    console.error(
+                        "[josjis config] No active configuration is available."
+                    );
+                }
+
+                throw new Error(
+                    `Configuration force refresh failed: ${errorMessage}`
+                );
+            }
+
+            console.error(
+                "[josjis config] Remote configuration failed:",
+                errorMessage
+            );
+
+            if (currentConfig && currentVersion) {
+                console.warn(
+                    "[josjis config] Keeping the previously active configuration."
+                );
+
+                return currentConfig;
+            }
+
+            const cached = loadLocalCache();
+
+            if (cached) {
+                activateConfiguration(
+                    cached.config,
+                    cached.version
+                );
+
+                console.warn(
+                    "[josjis config] Using validated local fallback configuration."
+                );
+
+                return currentConfig;
+            }
+
+            currentConfig = null;
+            currentVersion = null;
+
+            throw new Error(
+                `Unable to initialize josjis configuration: ${errorMessage}`
+            );
+
+        } finally {
+            loadingPromise = null;
+        }
+    })();
+
+    return loadingPromise;
+}
+
+/**
+ * Load centralized application configuration.
+ *
+ * @param {Object} options
+ * @returns {Promise<Object>}
+ */
+export async function loadConfig(options = {}) {
+    validateLoaderOptions(options);
+
+    const forceRefresh = options.forceRefresh === true;
+
+    if (!forceRefresh) {
+        if (currentConfig) {
+            return currentConfig;
+        }
+
+        if (loadingPromise) {
+            return loadingPromise;
+        }
+
+        if (forceRefreshPromise) {
+            return forceRefreshPromise;
+        }
+
+        return startLoading();
+    }
+
+    if (forceRefreshPromise) {
+        return forceRefreshPromise;
+    }
+
+    const refreshOperation = (async () => {
+        if (loadingPromise) {
+            await loadingPromise.catch(() => null);
+        }
+
+        return startLoading({
+            forceRefresh: true
+        });
+    })();
+
+    forceRefreshPromise = refreshOperation;
+
+    try {
+        return await refreshOperation;
+
+    } finally {
+        if (forceRefreshPromise === refreshOperation) {
+            forceRefreshPromise = null;
+        }
+    }
+}
+
+/**
+ * Get active application configuration.
+ *
+ * @returns {Object}
+ */
+export function getConfig() {
+    if (!currentConfig) {
+        throw new Error(
+            "Configuration is not loaded. Call loadConfig() first."
+        );
+    }
+
+    return currentConfig;
+}
+
+/**
+ * Get active configuration version metadata.
+ *
+ * @returns {Object}
+ */
+export function getConfigVersion() {
+    if (!currentVersion) {
+        throw new Error(
+            "Configuration version is not loaded. Call loadConfig() first."
+        );
+    }
+
+    return currentVersion;
+}
+
+/**
+ * Get installed configuration loader version.
+ *
+ * @returns {string}
+ */
+export function getLoaderVersion() {
+    return CONFIG_LOADER_VERSION;
+}
+
+/**
+ * Get a nested configuration value.
+ *
+ * @param {string} path
+ * @param {*} fallback
+ * @returns {*}
+ */
+export function getConfigValue(path, fallback = undefined) {
+    return getNestedValue(
+        getConfig(),
+        path,
+        fallback
+    );
+}
+
+/**
+ * Clear in-memory configuration.
+ */
+export function clearConfigMemory() {
+    if (loadingPromise || forceRefreshPromise) {
+        throw new Error(
+            "Cannot clear configuration while loading is in progress."
+        );
+    }
+
+    currentConfig = null;
+    currentVersion = null;
+}
+
+/**
+ * Clear local configuration cache.
+ *
+ * @returns {boolean}
+ */
+export function clearConfigCache() {
+    try {
+        if (typeof localStorage === "undefined") {
+            return false;
+        }
+
+        localStorage.removeItem(CACHE_KEY);
+
+        return true;
+
+    } catch (error) {
+        console.warn(
+            "[josjis config] Unable to clear local cache:",
+            createErrorMessage(error)
+        );
+
+        return false;
+    }
+}
+
+/**
+ * Initialize configuration when this module is imported.
+ */
+export const configReady = loadConfig();
+
+export default {
+    loadConfig,
+    getConfig,
+    getConfigVersion,
+    getLoaderVersion,
+    getConfigValue,
+    clearConfigMemory,
+    clearConfigCache,
+    configReady
+};

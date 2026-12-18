@@ -5,12 +5,14 @@ import {
 } from "../config-utils.js";
 
 const LIQUIDITY_LIMITS = Object.freeze({
-    fee: 1000000,
-    tickSpacing: 32767,
+    chainId: 137,
+    fee: 0xFFFFFF,
+    tickSpacing: 0x7FFFFF,
     refreshInterval: 3600000
 });
 
 const POOL_ID_PATTERN = /^0x[a-fA-F0-9]{64}$/;
+const ZERO_POOL_ID = `0x${"0".repeat(64)}`;
 
 /**
  * Validate liquidity configuration.
@@ -44,11 +46,13 @@ export function validateLiquidity(config) {
 
     if (
         !isPositiveInteger(network.chainId) ||
+        network.chainId !== LIQUIDITY_LIMITS.chainId ||
         !isPositiveInteger(liquidity.chainId) ||
+        liquidity.chainId !== LIQUIDITY_LIMITS.chainId ||
         liquidity.chainId !== network.chainId
     ) {
         throw new Error(
-            "Liquidity chain ID does not match the network configuration."
+            "Liquidity configuration requires Polygon Mainnet."
         );
     }
 
@@ -62,11 +66,21 @@ export function validateLiquidity(config) {
     }
 
     if (
-        typeof liquidity.expectedPoolId !== "string" ||
-        !POOL_ID_PATTERN.test(liquidity.expectedPoolId)
+        liquidity.poolManager.toLowerCase() ===
+        liquidity.reservesLens.toLowerCase()
     ) {
         throw new Error(
-            "Invalid liquidity pool ID format."
+            "Pool manager and reserves lens addresses must be different."
+        );
+    }
+
+    if (
+        typeof liquidity.expectedPoolId !== "string" ||
+        !POOL_ID_PATTERN.test(liquidity.expectedPoolId) ||
+        liquidity.expectedPoolId.toLowerCase() === ZERO_POOL_ID
+    ) {
+        throw new Error(
+            "Invalid liquidity pool ID."
         );
     }
 

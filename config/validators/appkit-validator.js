@@ -4,6 +4,8 @@ import {
     isPlainObject
 } from "../config-utils.js";
 
+const PROJECT_ID_PATTERN = /^[a-fA-F0-9]{32}$/;
+
 /**
  * Validate Reown AppKit configuration.
  *
@@ -11,16 +13,35 @@ import {
  * @returns {boolean}
  */
 export function validateAppKit(config) {
-    const appKit = config?.appKit;
+    if (!isPlainObject(config)) {
+        throw new Error(
+            "Invalid application configuration."
+        );
+    }
+
+    const appKit = config.appKit;
+
+    if (!isPlainObject(appKit)) {
+        throw new Error(
+            "AppKit configuration is missing."
+        );
+    }
 
     if (
-        !isPlainObject(appKit) ||
-        typeof appKit.projectId !== "string" ||
-        !/^[a-fA-F0-9]{32}$/.test(appKit.projectId) ||
+        !isNonEmptyString(appKit.projectId) ||
+        !PROJECT_ID_PATTERN.test(appKit.projectId)
+    ) {
+        throw new Error(
+            "Invalid AppKit project ID."
+        );
+    }
+
+    if (
+        !isNonEmptyString(appKit.network) ||
         appKit.network !== config.network?.rpcNetwork
     ) {
         throw new Error(
-            "Invalid AppKit project or network configuration."
+            "AppKit network does not match the configured network."
         );
     }
 
@@ -38,24 +59,34 @@ export function validateAppKit(config) {
     if (
         !isPlainObject(metadata) ||
         !isNonEmptyString(metadata.name) ||
-        !isNonEmptyString(metadata.description) ||
-        !isValidUrl(metadata.url)
+        !isNonEmptyString(metadata.description)
     ) {
         throw new Error(
             "Invalid AppKit metadata."
         );
     }
 
+    if (!isValidUrl(metadata.url, ["https:"])) {
+        throw new Error(
+            "Invalid AppKit metadata URL."
+        );
+    }
+
     if (
         !Array.isArray(metadata.icons) ||
-        metadata.icons.length === 0 ||
-        !metadata.icons.every(
-            (url) => isValidUrl(url)
-        )
+        metadata.icons.length === 0
     ) {
         throw new Error(
             "Invalid AppKit metadata icons."
         );
+    }
+
+    for (const iconUrl of metadata.icons) {
+        if (!isValidUrl(iconUrl, ["https:"])) {
+            throw new Error(
+                "Invalid AppKit metadata icon URL."
+            );
+        }
     }
 
     const metadataUrl = metadata.url.replace(/\/+$/, "");

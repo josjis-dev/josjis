@@ -1,31 +1,35 @@
-JosJis Member Area
+
+# JosJis Member Area
 
 The JosJis Member Area provides access to wallet-based services within the JosJis Web3 ecosystem.
 
 It uses Polygon Mainnet and shared JosJis Web3 infrastructure to retrieve blockchain information and perform supported user-authorized transactions.
 
-1. Available Services
+## 1. Available Services
 
-Service| Directory| Description
-My Assets| "my-assets/"| Displays supported asset balances for the connected wallet.
-Staking| "staking/"| Provides the JJS staking interface and position management functionality.
+| Service | Directory | Description |
+|---|---|---|
+| My Assets | `my-assets/` | Displays supported asset balances for the connected wallet. |
+| Staking | `staking/` | Provides the JJS staking interface and position management functionality. |
 
 Additional services should only be listed as available after their implementations are published.
 
-2. Network Configuration
+## 2. Network Configuration
 
-Property| Value
-Network| Polygon Mainnet
-Chain ID| 137
-Native Token| POL
-Main Token| JJS
-Wallet Integration| Reown AppKit
-Web3 Library| Ethers.js
+| Property | Value |
+|---|---|
+| Network | Polygon Mainnet |
+| Chain ID | 137 |
+| Native Token | POL |
+| Main Token | JJS |
+| Wallet Integration | Reown AppKit |
+| Web3 Library | Ethers.js |
 
 Dependency sources and versions are managed through the central configuration.
 
-3. Project Structure
+## 3. Project Structure
 
+```text id="membertree"
 member/
 ├── README.md
 ├── my-assets/
@@ -45,23 +49,24 @@ member/
         ├── dashboard.js
         ├── helpers.js
         ├── positions.js
-        ├── staking-actions.js
-        └── wallet.js
+        └── staking-actions.js
+```
 
-4. Architecture
+## 4. Architecture
 
 The Member Area uses the following shared infrastructure:
 
-Component| Responsibility
-Central Configuration| Shared public network, token, and contract settings.
-Configuration Loader| Loads and validates application configuration.
-JosJis Core| Reusable Web3 services.
-Reown AppKit| Wallet connection interface.
-Ethers.js| Blockchain provider and contract interaction.
+| Component | Responsibility |
+|---|---|
+| Central Configuration | Shared public network, token, and contract settings. |
+| Configuration Loader | Loads application configuration. |
+| JosJis Core | Reusable Web3 services. |
+| Reown AppKit | Wallet connection interface. |
+| Ethers.js | Blockchain provider and contract interaction. |
 
 Service-specific functionality remains inside its respective directory.
 
-5. Wallet Connection
+## 5. Wallet Connection
 
 Users connect their own supported wallet through the wallet interface.
 
@@ -69,7 +74,9 @@ The application uses the connected public wallet address to retrieve relevant bl
 
 Wallet connection does not automatically authorize token approvals or blockchain transactions.
 
-6. Security
+Every transaction requires explicit user action and wallet confirmation.
+
+## 6. Security
 
 - JosJis does not request private keys or seed phrases.
 - Users remain responsible for their wallet security.
@@ -77,9 +84,10 @@ Wallet connection does not automatically authorize token approvals or blockchain
 - Wallet confirmation is required before transaction execution.
 - Verify the active network before signing.
 - Verify contract addresses before interacting.
-- Never send tokens directly to arbitrary contract addresses.
+- Review token approval requests carefully.
+- Never send tokens to arbitrary contract addresses.
 
-7. Development Guidelines
+## 7. Development Guidelines
 
 1. Use the central configuration system.
 2. Reuse JosJis Core modules.
@@ -89,15 +97,17 @@ Wallet connection does not automatically authorize token approvals or blockchain
 6. Keep documentation synchronized with actual implementations.
 7. Do not describe planned features as available.
 8. Do not hardcode shared contract addresses or dependency versions.
+9. Validate wallet and network state before transactions.
+10. Keep code comments, identifiers, and UI strings in English.
 
-8. Related Documentation
+## 8. Related Documentation
 
-- "My Assets" (my-assets/README.md)
-- "Staking" (staking/README.md)
-- "Central Configuration" (../config/README.md)
-- "Web3 Configuration" (../web3/README.md)
+- [My Assets](my-assets/README.md)
+- [Staking](staking/README.md)
+- [Central Configuration](../config/README.md)
+- [Web3 Configuration](../web3/README.md)
 
-9. Official Links
+## 9. Official Links
 
 - Website: https://josjis.dev/
 - GitHub: https://github.com/josjis-dev/josjis

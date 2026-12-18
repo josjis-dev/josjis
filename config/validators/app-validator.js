@@ -11,6 +11,12 @@ const VALID_ENVIRONMENTS = new Set([
     "production"
 ]);
 
+const REQUIRED_STRING_FIELDS = Object.freeze([
+    "name",
+    "description",
+    "tagline"
+]);
+
 /**
  * Validate application information.
  *
@@ -18,19 +24,43 @@ const VALID_ENVIRONMENTS = new Set([
  * @returns {boolean}
  */
 export function validateApp(config) {
-    const app = config?.app;
-
-    if (
-        !isPlainObject(app) ||
-        !isNonEmptyString(app.name) ||
-        !isNonEmptyString(app.description) ||
-        !VALID_ENVIRONMENTS.has(app.environment) ||
-        !isNonEmptyString(app.tagline) ||
-        app.defaultTokenSymbol !== "JJS" ||
-        !isValidUrl(app.websiteUrl)
-    ) {
+    if (!isPlainObject(config)) {
         throw new Error(
             "Invalid application configuration."
+        );
+    }
+
+    const app = config.app;
+
+    if (!isPlainObject(app)) {
+        throw new Error(
+            "Application settings are missing."
+        );
+    }
+
+    for (const field of REQUIRED_STRING_FIELDS) {
+        if (!isNonEmptyString(app[field])) {
+            throw new Error(
+                `Invalid application setting: ${field}.`
+            );
+        }
+    }
+
+    if (!VALID_ENVIRONMENTS.has(app.environment)) {
+        throw new Error(
+            "Invalid application environment."
+        );
+    }
+
+    if (app.defaultTokenSymbol !== "JJS") {
+        throw new Error(
+            "Invalid default application token symbol."
+        );
+    }
+
+    if (!isValidUrl(app.websiteUrl, ["https:"])) {
+        throw new Error(
+            "Invalid application website URL."
         );
     }
 

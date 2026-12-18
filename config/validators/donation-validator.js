@@ -11,37 +11,79 @@ import {
  * @returns {boolean}
  */
 export function validateDonations(config) {
-    if (config?.donations === undefined) {
+    if (!isPlainObject(config)) {
+        throw new Error(
+            "Invalid application configuration."
+        );
+    }
+
+    if (config.donations === undefined) {
         return true;
     }
 
     const donations = config.donations;
 
-    if (
-        !isPlainObject(donations) ||
-        !isValidAddress(donations.walletAddress) ||
-        !Array.isArray(donations.supportedTokens) ||
-        donations.supportedTokens.length === 0 ||
-        !isPlainObject(config.tokens)
-    ) {
+    if (!isPlainObject(donations)) {
         throw new Error(
             "Invalid donation configuration."
+        );
+    }
+
+    if (!isValidAddress(donations.walletAddress)) {
+        throw new Error(
+            "Invalid donation wallet address."
+        );
+    }
+
+    if (
+        !Array.isArray(donations.supportedTokens) ||
+        donations.supportedTokens.length === 0
+    ) {
+        throw new Error(
+            "Donation supported tokens must be a non-empty array."
+        );
+    }
+
+    if (!isPlainObject(config.tokens)) {
+        throw new Error(
+            "Token configuration is missing for donations."
         );
     }
 
     const uniqueTokens = new Set();
 
     for (const symbol of donations.supportedTokens) {
+        if (!isNonEmptyString(symbol)) {
+            throw new Error(
+                "Invalid donation token symbol."
+            );
+        }
+
         if (
-            !isNonEmptyString(symbol) ||
             !Object.prototype.hasOwnProperty.call(
                 config.tokens,
                 symbol
-            ) ||
-            uniqueTokens.has(symbol)
+            )
         ) {
             throw new Error(
-                `Unsupported or duplicate donation token: ${symbol}.`
+                `Unsupported donation token: ${symbol}.`
+            );
+        }
+
+        if (uniqueTokens.has(symbol)) {
+            throw new Error(
+                `Duplicate donation token: ${symbol}.`
+            );
+        }
+
+        const token = config.tokens[symbol];
+
+        if (
+            !isPlainObject(token) ||
+            token.symbol !== symbol
+        ) {
+            throw new Error(
+                `Invalid token configuration for donation: ${symbol}.`
             );
         }
 

@@ -252,8 +252,10 @@ export const NETWORK = deepFreeze({
 
 const TOKEN_CONFIG = APP_CONFIG.tokens;
 const tokenRegistry = {};
+const nativeTokenRegistry = {};
 
 for (const [tokenName, token] of Object.entries(TOKEN_CONFIG)) {
+
     if (!isPlainObject(token)) {
         throw new Error(
             `Invalid token configuration: ${tokenName}.`
@@ -261,6 +263,7 @@ for (const [tokenName, token] of Object.entries(TOKEN_CONFIG)) {
     }
 
     if (token.standard === "NATIVE") {
+
         if (token.address !== null) {
             throw new Error(
                 `Native token address must be null: ${tokenName}.`
@@ -268,6 +271,8 @@ for (const [tokenName, token] of Object.entries(TOKEN_CONFIG)) {
         }
 
         if (
+            typeof token.name !== "string" ||
+            !token.name.trim() ||
             typeof token.symbol !== "string" ||
             !token.symbol.trim() ||
             !Number.isInteger(token.decimals) ||
@@ -278,6 +283,14 @@ for (const [tokenName, token] of Object.entries(TOKEN_CONFIG)) {
                 `Invalid native token metadata: ${tokenName}.`
             );
         }
+
+        nativeTokenRegistry[tokenName] = {
+            name: token.name,
+            symbol: token.symbol,
+            decimals: token.decimals,
+            type: token.standard,
+            address: null
+        };
 
         continue;
     }
@@ -323,7 +336,17 @@ if (Object.keys(tokenRegistry).length === 0) {
     );
 }
 
+if (Object.keys(nativeTokenRegistry).length !== 1) {
+    throw new Error(
+        "Exactly one native token must be registered."
+    );
+}
+
 export const CONTRACTS = deepFreeze(tokenRegistry);
+
+export const NATIVE_TOKENS = deepFreeze(
+    nativeTokenRegistry
+);
 
 // ============================================================
 // 5. SMART CONTRACT REGISTRY
@@ -353,14 +376,10 @@ const smartContractDefinitions = {
 for (const [name, contract] of Object.entries(
     smartContractDefinitions
 )) {
-    if (
-        contract.address !== null &&
-        !isValidAddress(contract.address)
-    ) {
-        throw new Error(
-            `Invalid smart contract address: ${name}.`
-        );
-    }
+    validateOptionalAddress(
+        contract.address,
+        `contracts.${name}`
+    );
 }
 
 validateRequiredAddress(
@@ -606,12 +625,14 @@ export const LIQUIDITY = deepFreeze({
 // 8. NATIVE TOKEN
 // ============================================================
 
-const NATIVE_TOKEN_CONFIG = TOKEN_CONFIG.POL;
+const nativeTokenNames = Object.keys(NATIVE_TOKENS);
+
+const nativeTokenName = nativeTokenNames[0];
+
+const NATIVE_TOKEN_CONFIG =
+    NATIVE_TOKENS[nativeTokenName];
 
 if (
-    !isPlainObject(NATIVE_TOKEN_CONFIG) ||
-    NATIVE_TOKEN_CONFIG.standard !== "NATIVE" ||
-    NATIVE_TOKEN_CONFIG.address !== null ||
     NATIVE_TOKEN_CONFIG.symbol !== NETWORK.SYMBOL ||
     NATIVE_TOKEN_CONFIG.decimals !== NETWORK.DECIMALS
 ) {
@@ -621,11 +642,8 @@ if (
 }
 
 export const NATIVE_TOKEN = deepFreeze({
-    name: NATIVE_TOKEN_CONFIG.name,
-    symbol: NATIVE_TOKEN_CONFIG.symbol,
-    decimals: NATIVE_TOKEN_CONFIG.decimals,
-    type: NATIVE_TOKEN_CONFIG.standard,
-    address: null
+    ...NATIVE_TOKEN_CONFIG,
+    registryName: nativeTokenName
 });
 
 // ============================================================
@@ -749,9 +767,44 @@ if (
     );
 }
 
-for (const tokenName of DONATION_SOURCE_CONFIG.supportedTokens) {
-    if (!hasOwn(CONTRACTS, tokenName) &&
-        tokenName !== "POL") {
+const supportedDonationTokens = [
+    ...DONATION_SOURCE_CONFIG.supportedTokens
+];
+
+if (
+    supportedDonationTokens.some(
+        tokenName =>
+            typeof tokenName !== "string" ||
+            !tokenName.trim()
+    )
+) {
+    throw new Error(
+        "Donation token identifiers must be valid strings."
+    );
+}
+
+if (
+    new Set(supportedDonationTokens).size !==
+    supportedDonationTokens.length
+) {
+    throw new Error(
+        "Duplicate donation tokens are not allowed."
+    );
+}
+
+for (const tokenName of supportedDonationTokens) {
+
+    const isRegisteredERC20 = hasOwn(
+        CONTRACTS,
+        tokenName
+    );
+
+    const isRegisteredNative = hasOwn(
+        NATIVE_TOKENS,
+        tokenName
+    );
+
+    if (!isRegisteredERC20 && !isRegisteredNative) {
         throw new Error(
             `Unsupported donation token: ${tokenName}.`
         );
@@ -760,7 +813,7 @@ for (const tokenName of DONATION_SOURCE_CONFIG.supportedTokens) {
 
 export const DONATION_CONFIG = deepFreeze({
     WALLET_ADDRESS: DONATION_SOURCE_CONFIG.walletAddress,
-    SUPPORTED_TOKENS: DONATION_SOURCE_CONFIG.supportedTokens
+    SUPPORTED_TOKENS: supportedDonationTokens
 });
 
 // ============================================================
@@ -828,7 +881,33 @@ export function getAllContracts() {
 }
 
 // ============================================================
-// 15. SMART CONTRACT LOOKUP FUNCTIONS
+// 15. NATIVE TOKEN LOOKUP FUNCTIONS
+// ============================================================
+
+export function getNativeToken(name = nativeTokenName) {
+    if (
+        typeof name !== "string" ||
+        !hasOwn(NATIVE_TOKENS, name)
+    ) {
+        throw new Error(
+            `Native token ${name} is not registered.`
+        );
+    }
+
+    return NATIVE_TOKENS[name];
+}
+
+export function getAllNativeTokens() {
+    return Object.entries(NATIVE_TOKENS).map(
+        ([key, token]) => ({
+            id: key,
+            ...token
+        })
+    );
+}
+
+// ============================================================
+// 16. SMART CONTRACT LOOKUP FUNCTIONS
 // ============================================================
 
 export function getSmartContract(name) {
@@ -878,7 +957,7 @@ export function getRegisteredContractAddress(name) {
 }
 
 // ============================================================
-// 16. EXPLORER URL FUNCTIONS
+// 17. EXPLORER URL FUNCTIONS
 // ============================================================
 
 export function getExplorerAddress(name) {
@@ -910,7 +989,7 @@ export function getExplorerToken(name) {
 }
 
 // ============================================================
-// 17. REGISTERED ADDRESS VALIDATION
+// 18. REGISTERED ADDRESS VALIDATION
 // ============================================================
 
 export function isRegisteredContract(address) {
@@ -937,7 +1016,7 @@ export function isRegisteredContract(address) {
 }
 
 // ============================================================
-// 18. CONFIGURATION VERSION
+// 19. CONFIGURATION VERSION
 // ============================================================
 
 export function getRegistryConfigVersion() {
@@ -945,12 +1024,13 @@ export function getRegistryConfigVersion() {
 }
 
 // ============================================================
-// 19. DEFAULT EXPORT
+// 20. DEFAULT EXPORT
 // ============================================================
 
 export default deepFreeze({
     NETWORK,
     CONTRACTS,
+    NATIVE_TOKENS,
     SMART_CONTRACTS,
     STAKING,
     LIQUIDITY,
@@ -966,6 +1046,8 @@ export default deepFreeze({
     getTokenSymbol,
     getTokenInfo,
     getAllContracts,
+    getNativeToken,
+    getAllNativeTokens,
     getSmartContract,
     getRegisteredContractAddress,
     getExplorerAddress,

@@ -1,4 +1,3 @@
-
 /**
  * ============================================================
  * PROJECT: josjis
@@ -22,7 +21,7 @@
 
 import { NETWORK } from "../contract-registry.js";
 import { getAddress } from "../wallet-manager.js";
-import { modal } from "../../../web3/web3-config.js";
+import { modal } from "../../../../web3/web3-config.js";
 
 // ============================================================
 // 2. NETWORK CONFIGURATION

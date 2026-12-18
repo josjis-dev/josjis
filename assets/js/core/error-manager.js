@@ -1,7 +1,7 @@
 
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: ERROR MANAGER
  * FILE: assets/js/core/error-manager.js
  * ============================================================
@@ -25,6 +25,7 @@
  * - Provide error classification helpers.
  *
  * DEPENDENCIES:
+ * - Central Configuration
  * - JavaScript ES Modules
  *
  * IMPORTANT:
@@ -33,7 +34,31 @@
  */
 
 // ============================================================
-// 1. ERROR CATEGORY DEFINITIONS
+// 1. CENTRAL CONFIGURATION
+// ============================================================
+
+import {
+    configReady,
+    getConfig
+} from "../../../config/config-loader.js";
+
+await configReady;
+
+const APP_CONFIG = getConfig();
+
+const NETWORK_NAME = APP_CONFIG.network?.name;
+
+if (
+    typeof NETWORK_NAME !== "string" ||
+    !NETWORK_NAME.trim()
+) {
+    throw new Error(
+        "Network name is missing from central configuration."
+    );
+}
+
+// ============================================================
+// 2. ERROR CATEGORY DEFINITIONS
 // ============================================================
 
 export const ERROR_TYPES = Object.freeze({
@@ -57,7 +82,7 @@ export const ERROR_TYPES = Object.freeze({
 });
 
 // ============================================================
-// 2. ERROR MESSAGE DEFINITIONS
+// 3. ERROR MESSAGE DEFINITIONS
 // ============================================================
 
 const ERROR_MESSAGES = Object.freeze({
@@ -69,7 +94,7 @@ const ERROR_MESSAGES = Object.freeze({
         "Wallet is not connected or cannot be accessed.",
 
     [ERROR_TYPES.NETWORK]:
-        "Incorrect network. Please switch to Polygon Mainnet.",
+        `Incorrect network. Please switch to ${NETWORK_NAME}.`,
 
     [ERROR_TYPES.CONTRACT]:
         "The smart contract rejected the request.",
@@ -89,7 +114,7 @@ const ERROR_MESSAGES = Object.freeze({
 });
 
 // ============================================================
-// 3. RUNTIME MONITOR CONFIGURATION
+// 4. RUNTIME MONITOR CONFIGURATION
 // ============================================================
 
 const MAX_ERROR_HISTORY = 100;
@@ -107,7 +132,7 @@ let globalCaptureCleanup = null;
 let runtimeErrorSequence = 0;
 
 // ============================================================
-// 4. SAFE VALUE EXTRACTION
+// 5. SAFE VALUE EXTRACTION
 // ============================================================
 
 /**
@@ -183,7 +208,7 @@ function safeString(
 }
 
 // ============================================================
-// 5. ERROR MESSAGE EXTRACTION
+// 6. ERROR MESSAGE EXTRACTION
 // ============================================================
 
 /**
@@ -299,7 +324,7 @@ function getOriginalMessage(error) {
 }
 
 // ============================================================
-// 6. ERROR CODE MATCHING
+// 7. ERROR CODE MATCHING
 // ============================================================
 
 /**
@@ -322,7 +347,7 @@ function matchesCode(code, expectedCodes) {
 }
 
 // ============================================================
-// 7. CLASSIFY ERROR CATEGORY
+// 8. CLASSIFY ERROR CATEGORY
 // ============================================================
 
 /**
@@ -521,7 +546,7 @@ export function classifyError(error) {
 }
 
 // ============================================================
-// 8. NORMALIZE ERROR OBJECT
+// 9. NORMALIZE ERROR OBJECT
 // ============================================================
 
 /**
@@ -551,7 +576,7 @@ export function normalizeError(error) {
 }
 
 // ============================================================
-// 9. GET USER-FRIENDLY ERROR MESSAGE
+// 10. GET USER-FRIENDLY ERROR MESSAGE
 // ============================================================
 
 /**
@@ -567,7 +592,7 @@ export function getFriendlyMessage(error) {
 }
 
 // ============================================================
-// 10. LOG ERROR INFORMATION
+// 11. LOG ERROR INFORMATION
 // ============================================================
 
 /**
@@ -579,7 +604,7 @@ export function getFriendlyMessage(error) {
  */
 export function logError(
     error,
-    context = "JosJis"
+    context = "josjis"
 ) {
 
     const normalized = normalizeError(error);
@@ -603,7 +628,7 @@ export function logError(
 }
 
 // ============================================================
-// 11. HANDLE APPLICATION ERROR
+// 12. HANDLE APPLICATION ERROR
 // ============================================================
 
 /**
@@ -615,7 +640,7 @@ export function logError(
  */
 export function handleError(
     error,
-    context = "JosJis"
+    context = "josjis"
 ) {
 
     return logError(
@@ -626,7 +651,7 @@ export function handleError(
 }
 
 // ============================================================
-// 12. CREATE CUSTOM APPLICATION ERROR
+// 13. CREATE CUSTOM APPLICATION ERROR
 // ============================================================
 
 /**
@@ -634,7 +659,7 @@ export function handleError(
  *
  * @param {string} message - Error description.
  * @param {string} type - Standardized error category.
- * @returns {Error} JosJis application error.
+ * @returns {Error} Application error.
  */
 export function createAppError(
     message,
@@ -659,7 +684,7 @@ export function createAppError(
 }
 
 // ============================================================
-// 13. CHECK USER-REJECTED ERROR
+// 14. CHECK USER-REJECTED ERROR
 // ============================================================
 
 /**
@@ -677,7 +702,7 @@ export function isUserRejected(error) {
 }
 
 // ============================================================
-// 14. CHECK RPC ERROR
+// 15. CHECK RPC ERROR
 // ============================================================
 
 /**
@@ -695,7 +720,7 @@ export function isRPCError(error) {
 }
 
 // ============================================================
-// 15. CHECK TRANSACTION ERROR
+// 16. CHECK TRANSACTION ERROR
 // ============================================================
 
 /**
@@ -721,7 +746,7 @@ export function isTransactionError(error) {
 }
 
 // ============================================================
-// 16. STACK TRACE LOCATION EXTRACTION
+// 17. STACK TRACE LOCATION EXTRACTION
 // ============================================================
 
 /**
@@ -773,7 +798,7 @@ function extractStackLocation(stack) {
 }
 
 // ============================================================
-// 17. RECORD RUNTIME ERROR
+// 18. RECORD RUNTIME ERROR
 // ============================================================
 
 /**
@@ -880,7 +905,7 @@ export function recordRuntimeError(details = {}) {
 }
 
 // ============================================================
-// 18. GET RUNTIME ERROR HISTORY
+// 19. GET RUNTIME ERROR HISTORY
 // ============================================================
 
 /**
@@ -903,7 +928,7 @@ export function getErrorHistory() {
 }
 
 // ============================================================
-// 19. CLEAR RUNTIME ERROR HISTORY
+// 20. CLEAR RUNTIME ERROR HISTORY
 // ============================================================
 
 /**
@@ -922,7 +947,7 @@ export function clearErrorHistory() {
 }
 
 // ============================================================
-// 20. CHECK GLOBAL CAPTURE STATUS
+// 21. CHECK GLOBAL CAPTURE STATUS
 // ============================================================
 
 /**
@@ -937,7 +962,7 @@ export function isGlobalErrorCaptureActive() {
 }
 
 // ============================================================
-// 21. CAPTURE GLOBAL JAVASCRIPT ERRORS
+// 22. CAPTURE GLOBAL JAVASCRIPT ERRORS
 // ============================================================
 
 /**

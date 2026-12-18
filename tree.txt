@@ -53,6 +53,7 @@
 │   │   ├── network-validator.js
 │   │   ├── rpc-validator.js
 │   │   ├── schema-validator.js
+│   │   ├── social-validator.js
 │   │   ├── staking-validator.js
 │   │   ├── token-validator.js
 │   │   └── version-validator.js
@@ -101,4 +102,4 @@
     ├── README.md
     └── web3-config.js
 
-15 directories, 87 files
+15 directories, 88 files

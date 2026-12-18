@@ -7,14 +7,17 @@ import {
 } from "../config-utils.js";
 
 const POLYGON_NETWORK = Object.freeze({
+    name: "Polygon Mainnet",
     chainId: 137,
     chainHex: "0x89",
     rpcNetwork: "polygon",
     nativeCurrency: Object.freeze({
+        name: "POL",
         symbol: "POL",
         decimals: 18
     }),
     explorer: Object.freeze({
+        name: "Polygonscan",
         hostname: "polygonscan.com",
         baseUrl: "https://polygonscan.com",
         paths: Object.freeze({
@@ -42,10 +45,10 @@ export function validateNetwork(config) {
 
     if (
         !isPlainObject(network) ||
+        !isNonEmptyString(network.name) ||
         !isPositiveInteger(network.chainId) ||
         !isNonEmptyString(network.chainHex) ||
         !/^0x[0-9a-f]+$/i.test(network.chainHex) ||
-        !isNonEmptyString(network.name) ||
         !isNonEmptyString(network.rpcNetwork)
     ) {
         throw new Error(
@@ -73,8 +76,9 @@ export function validateNetwork(config) {
     }
 
     if (
+        network.name !== POLYGON_NETWORK.name ||
         network.chainId !== POLYGON_NETWORK.chainId ||
-        hexChainId !== BigInt(POLYGON_NETWORK.chainHex) ||
+        network.chainHex.toLowerCase() !== POLYGON_NETWORK.chainHex ||
         network.rpcNetwork !== POLYGON_NETWORK.rpcNetwork
     ) {
         throw new Error(
@@ -86,7 +90,7 @@ export function validateNetwork(config) {
 
     if (
         !isPlainObject(nativeCurrency) ||
-        !isNonEmptyString(nativeCurrency.name) ||
+        nativeCurrency.name !== POLYGON_NETWORK.nativeCurrency.name ||
         nativeCurrency.symbol !== POLYGON_NETWORK.nativeCurrency.symbol ||
         !isNonNegativeInteger(nativeCurrency.decimals) ||
         nativeCurrency.decimals !== POLYGON_NETWORK.nativeCurrency.decimals
@@ -100,7 +104,7 @@ export function validateNetwork(config) {
 
     if (
         !isPlainObject(explorer) ||
-        !isNonEmptyString(explorer.name) ||
+        explorer.name !== POLYGON_NETWORK.explorer.name ||
         !isValidUrl(explorer.baseUrl) ||
         !isValidUrl(explorer.addressUrl) ||
         !isValidUrl(explorer.tokenUrl) ||

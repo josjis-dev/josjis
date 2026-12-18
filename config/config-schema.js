@@ -1,39 +1,7 @@
-
-/**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: CONFIGURATION SCHEMA
- * FILE: config/config-schema.js
- * ============================================================
- *
- * PURPOSE:
- * Defines the supported structure of the centralized
- * JosJis application configuration.
- *
- * RESPONSIBILITIES:
- * - Define required configuration sections.
- * - Define supported data types and constraints.
- * - Define nested configuration structures.
- * - Reject unknown configuration properties.
- * - Provide an immutable configuration schema.
- *
- * ============================================================
- */
-
 import { deepFreeze } from "./config-utils.js";
 
 export const CONFIG_SCHEMA_VERSION = 1;
 
-/**
- * Create a strict object schema.
- *
- * Unknown properties are rejected.
- * Documentation properties must be removed before validation.
- *
- * @param {string[]} required
- * @param {Object} properties
- * @returns {Object}
- */
 function objectSchema(required, properties) {
     return {
         type: "object",
@@ -43,12 +11,6 @@ function objectSchema(required, properties) {
     };
 }
 
-/**
- * Create a non-empty string schema.
- *
- * @param {Object} options
- * @returns {Object}
- */
 function stringSchema(options = {}) {
     return {
         type: "string",
@@ -57,12 +19,6 @@ function stringSchema(options = {}) {
     };
 }
 
-/**
- * Create a positive integer schema.
- *
- * @param {Object} options
- * @returns {Object}
- */
 function positiveIntegerSchema(options = {}) {
     return {
         type: "integer",
@@ -71,22 +27,12 @@ function positiveIntegerSchema(options = {}) {
     };
 }
 
-/**
- * Create a contract address schema.
- *
- * @returns {Object}
- */
 function contractAddressSchema() {
     return {
         $ref: "#/$defs/contractAddress"
     };
 }
 
-/**
- * Create a nullable contract address schema.
- *
- * @returns {Object}
- */
 function nullableContractAddressSchema() {
     return {
         anyOf: [
@@ -96,11 +42,6 @@ function nullableContractAddressSchema() {
     };
 }
 
-/**
- * Create a URL schema.
- *
- * @returns {Object}
- */
 function urlSchema() {
     return {
         type: "string",
@@ -108,6 +49,9 @@ function urlSchema() {
         minLength: 1
     };
 }
+
+const versionPattern =
+    "^(0|[1-9]\\\\d*)\\\\.(0|[1-9]\\\\d*)\\\\.(0|[1-9]\\\\d*)$";
 
 export const CONFIG_SCHEMA = deepFreeze({
     $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -137,7 +81,7 @@ export const CONFIG_SCHEMA = deepFreeze({
 
         configVersion: {
             type: "string",
-            pattern: "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+            pattern: versionPattern
         },
 
         updatedAt: {
@@ -177,7 +121,6 @@ export const CONFIG_SCHEMA = deepFreeze({
             ],
             {
                 name: stringSchema(),
-
                 chainId: positiveIntegerSchema(),
 
                 chainHex: {
@@ -188,11 +131,7 @@ export const CONFIG_SCHEMA = deepFreeze({
                 rpcNetwork: stringSchema(),
 
                 nativeCurrency: objectSchema(
-                    [
-                        "name",
-                        "symbol",
-                        "decimals"
-                    ],
+                    ["name", "symbol", "decimals"],
                     {
                         name: stringSchema(),
                         symbol: stringSchema(),
@@ -224,33 +163,25 @@ export const CONFIG_SCHEMA = deepFreeze({
         ),
 
         rpc: objectSchema(
-            [
-                "timeout",
-                "endpoints"
-            ],
+            ["timeout", "endpoints"],
             {
                 timeout: positiveIntegerSchema(),
-
                 retryAttempts: {
                     type: "integer",
                     minimum: 0
                 },
-
                 retryDelay: {
                     type: "integer",
                     minimum: 0
                 },
-
                 healthCheckInterval: {
                     type: "integer",
                     minimum: 0
                 },
-
                 failureThreshold: {
                     type: "integer",
                     minimum: 0
                 },
-
                 cooldownPeriod: {
                     type: "integer",
                     minimum: 0
@@ -260,17 +191,11 @@ export const CONFIG_SCHEMA = deepFreeze({
                     type: "array",
                     minItems: 1,
                     items: objectSchema(
-                        [
-                            "name",
-                            "url",
-                            "enabled"
-                        ],
+                        ["name", "url", "enabled"],
                         {
                             name: stringSchema(),
                             url: urlSchema(),
-                            enabled: {
-                                type: "boolean"
-                            },
+                            enabled: { type: "boolean" },
                             priority: positiveIntegerSchema()
                         }
                     )
@@ -279,31 +204,16 @@ export const CONFIG_SCHEMA = deepFreeze({
         ),
 
         dependencies: objectSchema(
-            [
-                "ethers",
-                "reownAppKit",
-                "reownEthersAdapter"
-            ],
+            ["ethers", "reownAppKit", "reownEthersAdapter"],
             {
-                ethers: {
-                    $ref: "#/$defs/dependency"
-                },
-
-                reownAppKit: {
-                    $ref: "#/$defs/dependency"
-                },
-
-                reownEthersAdapter: {
-                    $ref: "#/$defs/dependency"
-                }
+                ethers: { $ref: "#/$defs/dependency" },
+                reownAppKit: { $ref: "#/$defs/dependency" },
+                reownEthersAdapter: { $ref: "#/$defs/dependency" }
             }
         ),
 
         contracts: objectSchema(
-            [
-                "JJS_TOKEN",
-                "JJS_STAKING"
-            ],
+            ["JJS_TOKEN", "JJS_STAKING"],
             {
                 JJS_TOKEN: contractAddressSchema(),
                 JJS_STAKING: contractAddressSchema(),
@@ -313,23 +223,11 @@ export const CONFIG_SCHEMA = deepFreeze({
         ),
 
         tokens: objectSchema(
-            [
-                "JJS",
-                "USDT0",
-                "POL"
-            ],
+            ["JJS", "USDT0", "POL"],
             {
-                JJS: {
-                    $ref: "#/$defs/token"
-                },
-
-                USDT0: {
-                    $ref: "#/$defs/token"
-                },
-
-                POL: {
-                    $ref: "#/$defs/token"
-                }
+                JJS: { $ref: "#/$defs/token" },
+                USDT0: { $ref: "#/$defs/token" },
+                POL: { $ref: "#/$defs/token" }
             }
         ),
 
@@ -345,22 +243,16 @@ export const CONFIG_SCHEMA = deepFreeze({
             ],
             {
                 contractAddress: contractAddressSchema(),
-
                 deploymentBlock: positiveIntegerSchema(),
                 autoRefresh: positiveIntegerSchema(),
                 logChunkSize: positiveIntegerSchema(),
-
                 eventScanOverlap: positiveIntegerSchema(),
                 eventScanConcurrency: positiveIntegerSchema(),
-
                 positionBatchSize: positiveIntegerSchema(),
                 cacheDuration: positiveIntegerSchema(),
 
                 transaction: objectSchema(
-                    [
-                        "confirmations",
-                        "timeout"
-                    ],
+                    ["confirmations", "timeout"],
                     {
                         confirmations: positiveIntegerSchema(),
                         timeout: positiveIntegerSchema()
@@ -380,7 +272,6 @@ export const CONFIG_SCHEMA = deepFreeze({
             ],
             {
                 chainId: positiveIntegerSchema(),
-
                 poolManager: contractAddressSchema(),
                 reservesLens: contractAddressSchema(),
 
@@ -409,21 +300,20 @@ export const CONFIG_SCHEMA = deepFreeze({
                             maximum: 1000000
                         },
 
-                        tickSpacing: positiveIntegerSchema(),
+                        tickSpacing: {
+                            type: "integer",
+                            minimum: 1,
+                            maximum: 32767
+                        },
 
-                        hooks: {
-                            $ref: "#/$defs/anyAddress"
-                        }
+                        hooks: { $ref: "#/$defs/anyAddress" }
                     }
                 )
             }
         ),
 
         donations: objectSchema(
-            [
-                "walletAddress",
-                "supportedTokens"
-            ],
+            ["walletAddress", "supportedTokens"],
             {
                 walletAddress: contractAddressSchema(),
 
@@ -451,22 +341,11 @@ export const CONFIG_SCHEMA = deepFreeze({
                 },
 
                 network: stringSchema(),
-
-                enableReconnect: {
-                    type: "boolean"
-                },
-
-                enableAnalytics: {
-                    type: "boolean"
-                },
+                enableReconnect: { type: "boolean" },
+                enableAnalytics: { type: "boolean" },
 
                 metadata: objectSchema(
-                    [
-                        "name",
-                        "description",
-                        "url",
-                        "icons"
-                    ],
+                    ["name", "description", "url", "icons"],
                     {
                         name: stringSchema(),
                         description: stringSchema(),
@@ -494,19 +373,13 @@ export const CONFIG_SCHEMA = deepFreeze({
 
     $defs: {
         dependency: objectSchema(
-            [
-                "name",
-                "version",
-                "source"
-            ],
+            ["name", "version", "source"],
             {
                 name: stringSchema(),
-
                 version: {
                     type: "string",
-                    pattern: "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+                    pattern: versionPattern
                 },
-
                 source: urlSchema()
             }
         ),
@@ -522,17 +395,10 @@ export const CONFIG_SCHEMA = deepFreeze({
         },
 
         token: objectSchema(
-            [
-                "name",
-                "symbol",
-                "address",
-                "decimals",
-                "standard"
-            ],
+            ["name", "symbol", "address", "decimals", "standard"],
             {
                 name: stringSchema(),
                 symbol: stringSchema(),
-
                 address: nullableContractAddressSchema(),
 
                 decimals: {
@@ -542,10 +408,7 @@ export const CONFIG_SCHEMA = deepFreeze({
                 },
 
                 standard: {
-                    enum: [
-                        "ERC20",
-                        "NATIVE"
-                    ]
+                    enum: ["ERC20", "NATIVE"]
                 }
             }
         )

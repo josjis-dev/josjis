@@ -1,7 +1,6 @@
-
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: WEB3 CONFIGURATION
  * FILE: web3/web3-config.js
  * ============================================================
@@ -12,7 +11,7 @@
  * RESPONSIBILITIES:
  * - Load external Web3 dependencies from central configuration.
  * - Initialize the shared Reown AppKit instance.
- * - Initialize the shared Polygon RPC provider.
+ * - Initialize the shared RPC provider.
  * - Initialize the read-only JJS token contract.
  * - Export shared Web3 objects and utilities.
  *
@@ -21,6 +20,7 @@
  * - Blockchain reads use JosJis Core RPC Manager.
  * - Contract ABIs come from Core Contract Registry.
  * - All wallet modules reuse the same AppKit instance.
+ *
  * ============================================================
  */
 
@@ -63,7 +63,6 @@ import {
 // ============================================================
 
 function validateConfiguration() {
-
     const dependencies = APP_CONFIG.dependencies;
     const appKitConfig = APP_CONFIG.appKit;
     const networkConfig = APP_CONFIG.network;
@@ -87,7 +86,6 @@ function validateConfiguration() {
     ];
 
     for (const source of dependencySources) {
-
         if (
             typeof source !== "string" ||
             !source.startsWith("https://")
@@ -100,10 +98,12 @@ function validateConfiguration() {
 
     if (
         typeof appKitConfig.projectId !== "string" ||
-        !appKitConfig.projectId.trim()
+        !/^[a-fA-F0-9]{32}$/.test(
+            appKitConfig.projectId
+        )
     ) {
         throw new Error(
-            "Reown project ID is missing from central configuration."
+            "Invalid Reown project ID."
         );
     }
 
@@ -129,13 +129,21 @@ function validateConfiguration() {
     }
 
     if (
-        !Number.isSafeInteger(
-            Number(networkConfig.chainId)
-        ) ||
-        Number(networkConfig.chainId) <= 0
+        typeof networkConfig.rpcNetwork !== "string" ||
+        !networkConfig.rpcNetwork.trim() ||
+        !Number.isSafeInteger(networkConfig.chainId) ||
+        networkConfig.chainId <= 0
     ) {
         throw new Error(
-            "Invalid network chain ID in central configuration."
+            "Invalid network configuration."
+        );
+    }
+
+    if (
+        appKitConfig.network !== networkConfig.rpcNetwork
+    ) {
+        throw new Error(
+            "Reown network does not match central network configuration."
         );
     }
 
@@ -166,23 +174,19 @@ const APPKIT_SOURCE =
 const ADAPTER_SOURCE =
     APP_CONFIG.dependencies.reownEthersAdapter.source;
 
+const NETWORK_SOURCE =
+    `${APPKIT_SOURCE.replace(/\/+$/, "")}/networks`;
+
 const [
     ethersLibrary,
     appKitLibrary,
     adapterLibrary,
     networkLibrary
 ] = await Promise.all([
-
     import(ETHERS_SOURCE),
-
     import(APPKIT_SOURCE),
-
     import(ADAPTER_SOURCE),
-
-    import(
-        `${APPKIT_SOURCE.replace(/\/+$/, "")}/networks`
-    )
-
+    import(NETWORK_SOURCE)
 ]);
 
 // ============================================================
@@ -201,10 +205,6 @@ const {
 const {
     EthersAdapter
 } = adapterLibrary;
-
-const {
-    polygon
-} = networkLibrary;
 
 if (
     typeof Contract !== "function" ||
@@ -227,27 +227,33 @@ if (typeof EthersAdapter !== "function") {
     );
 }
 
+// ============================================================
+// 6. RESOLVE NETWORK FROM CENTRAL CONFIGURATION
+// ============================================================
+
+const NETWORK_NAME =
+    APP_CONFIG.network.rpcNetwork;
+
+const APP_NETWORK =
+    networkLibrary[NETWORK_NAME];
+
 if (
-    !polygon ||
-    !Number.isSafeInteger(Number(polygon.id))
+    !APP_NETWORK ||
+    !Number.isSafeInteger(Number(APP_NETWORK.id))
 ) {
     throw new Error(
-        "Polygon network configuration is unavailable."
+        `Configured network is unavailable in Reown AppKit: ${NETWORK_NAME}.`
     );
 }
 
-// ============================================================
-// 6. VALIDATE POLYGON NETWORK
-// ============================================================
-
 const CONFIGURED_CHAIN_ID =
-    Number(APP_CONFIG.network.chainId);
+    APP_CONFIG.network.chainId;
 
 if (
-    Number(polygon.id) !== CONFIGURED_CHAIN_ID
+    Number(APP_NETWORK.id) !== CONFIGURED_CHAIN_ID
 ) {
     throw new Error(
-        "Reown Polygon network does not match central configuration."
+        "Reown network chain ID does not match central configuration."
     );
 }
 
@@ -274,7 +280,7 @@ if (
 }
 
 // ============================================================
-// 8. SHARED POLYGON RPC PROVIDER
+// 8. SHARED RPC PROVIDER
 // ============================================================
 
 export const rpcProvider =
@@ -304,7 +310,6 @@ export const token = new Contract(
 // ============================================================
 
 const metadata = {
-
     name: APP_CONFIG.appKit.metadata.name,
 
     description: APP_CONFIG.appKit.metadata.description,
@@ -312,7 +317,6 @@ const metadata = {
     url: APP_CONFIG.appKit.metadata.url,
 
     icons: APP_CONFIG.appKit.metadata.icons
-
 };
 
 // ============================================================
@@ -320,16 +324,15 @@ const metadata = {
 // ============================================================
 
 const appKitOptions = {
-
     adapters: [
         new EthersAdapter()
     ],
 
     networks: [
-        polygon
+        APP_NETWORK
     ],
 
-    defaultNetwork: polygon,
+    defaultNetwork: APP_NETWORK,
 
     projectId: PROJECT_ID,
 
@@ -342,7 +345,6 @@ const appKitOptions = {
         analytics:
             APP_CONFIG.appKit.enableAnalytics
     }
-
 };
 
 export const modal = createAppKit(

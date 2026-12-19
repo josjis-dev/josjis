@@ -1,12 +1,13 @@
+
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: SHARED COMPONENTS
  * FILE: assets/js/components.js
  * ============================================================
  *
  * PURPOSE:
- * Provides reusable interface components across the JosJis ecosystem.
+ * Provides reusable interface components across the josjis ecosystem.
  *
  * RESPONSIBILITIES:
  * - Render the official JJS contract address.
@@ -17,8 +18,8 @@
  * - Escape HTML content before inserting dynamic text.
  *
  * ARCHITECTURE:
- * - Uses the centralized Core Contract Registry.
- * - Retrieves contract information from the central configuration.
+ * - Uses the centralized Core public entry point.
+ * - Retrieves contract information through the Registry namespace.
  * - Exposes component functions through the global window object.
  *
  * IMPORTANT:
@@ -27,10 +28,12 @@
  */
 
 // ============================================================
-// 1. IMPORT CENTRALIZED CONFIGURATION
+// 1. IMPORT CENTRALIZED CORE
 // ============================================================
 
-import { CONTRACTS } from "./core/contract-registry.js";
+import { Registry } from "./core/index.js";
+
+const CONTRACTS = Registry.CONTRACTS;
 
 const JJS_CONTRACT = CONTRACTS?.JJS?.address ?? "";
 
@@ -122,7 +125,7 @@ async function copyJJSContract() {
     } catch (error) {
 
         console.error(
-            "[JosJis Components] Clipboard operation failed:",
+            "[josjis Components] Clipboard operation failed:",
             error
         );
 
@@ -360,5 +363,5 @@ Object.assign(window, {
 // ============================================================
 
 console.info(
-    "[JosJis Components] Shared components initialized."
+    "[josjis Components] Shared components initialized."
 );

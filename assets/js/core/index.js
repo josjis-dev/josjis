@@ -1,49 +1,93 @@
 
 /**
  * ============================================================
- * PROJECT: JOSJIS
- * MODULE: CORE ENTRY POINT
+ * PROJECT: josjis
+ * MODULE: Core Public Entry Point
  * FILE: assets/js/core/index.js
  * ============================================================
  *
  * PURPOSE:
- * Provides a centralized entry point for accessing JosJis Core.
+ * Provides the single public entry point for josjis Core.
  *
  * RESPONSIBILITIES:
- * - Re-export the RPC Manager.
- * - Re-export the Contract Registry.
- * - Re-export the Wallet Manager.
- * - Re-export the Token Manager.
- * - Re-export the Data Manager.
- * - Re-export the Transaction Manager.
- * - Re-export the Error Manager.
+ * - Expose RPC management.
+ * - Expose contract and network registry.
+ * - Expose wallet management.
+ * - Expose token management.
+ * - Expose application data management.
+ * - Expose blockchain transaction management.
+ * - Expose error management.
  *
- * USAGE:
- * Other application modules can import the required Core
- * functionality through this single entry point.
+ * PUBLIC API:
+ * RPC
+ * Registry
+ * Wallet
+ * Token
+ * Data
+ * Transaction
+ * Error
+ *
+ * APPLICATION IMPORT:
+ * import { Wallet, Token } from "./assets/js/core/index.js";
  *
  * ARCHITECTURE:
- * Each module is exposed as a namespace to keep its exported
- * functions and constants grouped under a dedicated module name.
+ *
+ * Application Modules
+ *         |
+ *         v
+ * assets/js/core/index.js
+ *         |
+ *         +---- rpc-manager.js
+ *         |
+ *         +---- contract-registry.js
+ *         |
+ *         +---- wallet-manager.js
+ *         |
+ *         +---- token-manager.js
+ *         |
+ *         +---- data-manager.js
+ *         |
+ *         +---- transaction-manager.js
+ *         |
+ *         +---- error-manager.js
  *
  * CONFIGURATION FLOW:
+ *
  * config/version.json
- *       |
+ *         |
+ *         v
  * config/app-config.json
- *       |
+ *         |
+ *         v
  * config/config-loader.js
- *       |
- * JosJis Core
- *       |
+ *         |
+ *         v
+ * Core Modules
+ *         |
+ *         v
  * Application Modules
  *
  * IMPORTANT:
- * This file only organizes module exports.
- * It does not contain business logic or execute blockchain
- * operations directly.
+ * - Application modules should import Core through this file.
+ * - Internal Core modules may import other Core modules directly.
+ * - This file must not contain blockchain business logic.
+ * - This file must not initialize wallet or RPC instances.
+ * - Namespace exports preserve the existing public API.
  *
- * NOTE:
- * Existing namespace names and module exports are preserved.
+ * MODULE LOADING:
+ * Static namespace exports are evaluated as part of the
+ * ES module dependency graph. Importing this entry point
+ * can therefore evaluate all exported Core modules and
+ * their dependencies.
+ *
+ * This entry point does not implement lazy loading.
+ * Changing to lazy loading requires a separate API migration.
+ *
+ * COMPATIBILITY:
+ * Existing namespace names are preserved.
+ * Existing application imports remain compatible.
+ *
+ * ============================================================
  */
 
 // ============================================================
@@ -51,8 +95,17 @@
 // ============================================================
 
 /**
- * Provides RPC provider management, health checks,
- * and automatic provider failover.
+ * RPC namespace.
+ *
+ * Responsibilities:
+ * - Manage configured RPC endpoints.
+ * - Monitor provider health.
+ * - Handle request timeouts.
+ * - Retry eligible failed requests.
+ * - Switch between available RPC endpoints.
+ *
+ * Public namespace:
+ * RPC
  */
 export * as RPC from "./rpc-manager.js";
 
@@ -61,12 +114,17 @@ export * as RPC from "./rpc-manager.js";
 // ============================================================
 
 /**
- * Provides centralized network information,
- * registered contract addresses, token metadata,
- * and shared smart contract ABIs.
+ * Registry namespace.
  *
- * Contract configuration is obtained through
- * the Central Configuration Loader.
+ * Responsibilities:
+ * - Expose network configuration.
+ * - Register token contracts.
+ * - Register smart contracts.
+ * - Expose contract ABIs.
+ * - Provide contract lookup utilities.
+ *
+ * Public namespace:
+ * Registry
  */
 export * as Registry from "./contract-registry.js";
 
@@ -75,8 +133,18 @@ export * as Registry from "./contract-registry.js";
 // ============================================================
 
 /**
- * Provides wallet connection state and AppKit
- * interaction methods.
+ * Wallet namespace.
+ *
+ * Responsibilities:
+ * - Read wallet connection state.
+ * - Read connected account information.
+ * - Read active network information.
+ * - Open wallet connection interface.
+ * - Disconnect wallet sessions.
+ * - Subscribe to wallet state changes.
+ *
+ * Public namespace:
+ * Wallet
  */
 export * as Wallet from "./wallet-manager.js";
 
@@ -85,8 +153,17 @@ export * as Wallet from "./wallet-manager.js";
 // ============================================================
 
 /**
- * Provides token metadata, balances, total supply,
- * and ERC20 allowance read operations.
+ * Token namespace.
+ *
+ * Responsibilities:
+ * - Read native token balances.
+ * - Read ERC20 token balances.
+ * - Read total token supply.
+ * - Read token allowances.
+ * - Validate registered token information.
+ *
+ * Public namespace:
+ * Token
  */
 export * as Token from "./token-manager.js";
 
@@ -95,8 +172,16 @@ export * as Token from "./token-manager.js";
 // ============================================================
 
 /**
- * Provides dashboard data loading and
- * cached application data.
+ * Data namespace.
+ *
+ * Responsibilities:
+ * - Manage application data.
+ * - Load shared dashboard data.
+ * - Handle cached data.
+ * - Provide data retrieval utilities.
+ *
+ * Public namespace:
+ * Data
  */
 export * as Data from "./data-manager.js";
 
@@ -105,8 +190,21 @@ export * as Data from "./data-manager.js";
 // ============================================================
 
 /**
- * Provides wallet signer management and
- * blockchain transaction methods.
+ * Transaction namespace.
+ *
+ * Responsibilities:
+ * - Manage transaction providers.
+ * - Manage wallet signer sessions.
+ * - Validate transaction requests.
+ * - Execute native token transfers.
+ * - Execute ERC20 transactions.
+ * - Manage token approvals.
+ * - Monitor transaction confirmations.
+ * - Generate explorer links.
+ * - Provide transaction diagnostics.
+ *
+ * Public namespace:
+ * Transaction
  */
 export * as Transaction from "./transaction-manager.js";
 
@@ -115,7 +213,15 @@ export * as Transaction from "./transaction-manager.js";
 // ============================================================
 
 /**
- * Provides error classification, normalization,
- * and logging utilities.
+ * Error namespace.
+ *
+ * Responsibilities:
+ * - Normalize application errors.
+ * - Classify blockchain errors.
+ * - Provide error handling utilities.
+ * - Manage error reporting and logging.
+ *
+ * Public namespace:
+ * Error
  */
 export * as Error from "./error-manager.js";

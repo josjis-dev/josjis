@@ -682,10 +682,8 @@
     <!-- Centralized Token Configuration -->
     <script type="module">
         import {
-            CONTRACTS,
-            NETWORK,
-            getExplorerToken
-        } from "./assets/js/core/contract-registry.js";
+            Registry
+        } from "./assets/js/core/index.js";
 
         import {
             getConfig
@@ -794,7 +792,7 @@
         }
 
         function initializeBuyPage() {
-            const token = CONTRACTS?.JJS;
+            const token = Registry.CONTRACTS?.JJS;
 
             if (!token) {
                 throw new Error("JJS token is not registered.");
@@ -812,9 +810,9 @@
             }
 
             if (
-                !NETWORK ||
-                typeof NETWORK.NAME !== "string" ||
-                !NETWORK.NAME
+                !Registry.NETWORK ||
+                typeof Registry.NETWORK.NAME !== "string" ||
+                !Registry.NETWORK.NAME
             ) {
                 throw new Error("Network configuration is unavailable.");
             }
@@ -833,7 +831,7 @@
                 throw new Error("Token standard is unavailable.");
             }
 
-            const explorerUrl = getExplorerToken("JJS");
+            const explorerUrl = Registry.getExplorerToken("JJS");
 
             if (!validateHttpUrl(explorerUrl)) {
                 throw new Error("Invalid token explorer URL.");
@@ -847,7 +845,7 @@
 
             setText("[data-jjs-name]", token.name);
             setText("[data-jjs-symbol]", token.symbol);
-            setText("[data-jjs-network]", NETWORK.NAME);
+            setText("[data-jjs-network]", Registry.NETWORK.NAME);
             setText("[data-jjs-standard]", token.type);
             setText("[data-jjs-decimals]", token.decimals);
             setText("[data-jjs-contract-address]", token.address);
@@ -878,7 +876,7 @@
                 new CustomEvent("josjis:buy-page-ready", {
                     detail: {
                         tokenAddress: token.address,
-                        chainId: NETWORK.CHAIN_ID
+                        chainId: Registry.NETWORK.CHAIN_ID
                     }
                 })
             );

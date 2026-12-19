@@ -4,10 +4,6 @@
  * through the shared Reown AppKit instance.
  */
 
-// ============================================================
-// 1. IMPORT DEPENDENCIES
-// ============================================================
-
 import {
     modal
 } from "../../../web3/web3-config.js";
@@ -17,7 +13,7 @@ import {
 } from "./contract-registry.js";
 
 // ============================================================
-// 2. NETWORK VALIDATION
+// NETWORK VALIDATION
 // ============================================================
 
 function getConfiguredChainId() {
@@ -71,7 +67,7 @@ function normalizeChainId(value) {
 }
 
 // ============================================================
-// 3. ADDRESS VALIDATION
+// ADDRESS VALIDATION
 // ============================================================
 
 function normalizeAddress(address) {
@@ -81,9 +77,7 @@ function normalizeAddress(address) {
 
     const normalized = address.trim();
 
-    if (
-        !/^0x[a-fA-F0-9]{40}$/.test(normalized)
-    ) {
+    if (!/^0x[a-fA-F0-9]{40}$/.test(normalized)) {
         return null;
     }
 
@@ -99,7 +93,7 @@ function isValidAddress(address) {
 }
 
 // ============================================================
-// 4. APPKIT VALIDATION
+// APPKIT VALIDATION
 // ============================================================
 
 function getAppKit() {
@@ -119,7 +113,7 @@ function getAppKit() {
 }
 
 // ============================================================
-// 5. CONNECTION STATUS
+// CONNECTION STATUS
 // ============================================================
 
 function buildConnectionStatus(
@@ -141,21 +135,16 @@ function buildConnectionStatus(
 
     return {
         connected,
-
         address: normalizedAddress,
-
         chainId,
-
         isPolygon: correctNetwork,
-
         correctNetwork,
-
         ready: connected && correctNetwork
     };
 }
 
 // ============================================================
-// 6. CALLBACK VALIDATION
+// CALLBACK VALIDATION
 // ============================================================
 
 function validateCallback(callback) {
@@ -179,7 +168,7 @@ function validateOptions(options) {
 }
 
 // ============================================================
-// 7. SUBSCRIPTION CLEANUP
+// SUBSCRIPTION CLEANUP
 // ============================================================
 
 function createUnsubscribe(subscription) {
@@ -215,7 +204,7 @@ function cleanupSubscriptions(cleanups) {
 }
 
 // ============================================================
-// 8. SESSION SIGNATURE
+// SESSION SIGNATURE
 // ============================================================
 
 function createSessionSignature(snapshot) {
@@ -227,15 +216,13 @@ function createSessionSignature(snapshot) {
             : null,
 
         chainId: snapshot.chainId,
-
         correctNetwork: snapshot.correctNetwork,
-
         ready: snapshot.ready
     });
 }
 
 // ============================================================
-// 9. GET WALLET STATE
+// GET WALLET STATE
 // ============================================================
 
 export function getWalletState() {
@@ -243,7 +230,7 @@ export function getWalletState() {
 }
 
 // ============================================================
-// 10. GET CONNECTED ADDRESS
+// GET CONNECTED ADDRESS
 // ============================================================
 
 export function getAddress() {
@@ -253,7 +240,7 @@ export function getAddress() {
 }
 
 // ============================================================
-// 11. GET ACTIVE CHAIN ID
+// GET ACTIVE CHAIN ID
 // ============================================================
 
 export function getChainId() {
@@ -263,7 +250,7 @@ export function getChainId() {
 }
 
 // ============================================================
-// 12. CHECK WALLET CONNECTION
+// CHECK WALLET CONNECTION
 // ============================================================
 
 export function isConnected() {
@@ -271,7 +258,7 @@ export function isConnected() {
 }
 
 // ============================================================
-// 13. CHECK CONFIGURED NETWORK
+// CHECK CONFIGURED NETWORK
 // ============================================================
 
 export function isCorrectNetwork() {
@@ -284,7 +271,7 @@ export function isCorrectNetwork() {
 }
 
 // ============================================================
-// 14. BACKWARD COMPATIBILITY
+// BACKWARD COMPATIBILITY
 // ============================================================
 
 export function isPolygon() {
@@ -292,7 +279,7 @@ export function isPolygon() {
 }
 
 // ============================================================
-// 15. CHECK WALLET READINESS
+// CHECK WALLET READINESS
 // ============================================================
 
 export function isWalletReady() {
@@ -303,7 +290,7 @@ export function isWalletReady() {
 }
 
 // ============================================================
-// 16. GET CONNECTION STATUS
+// GET CONNECTION STATUS
 // ============================================================
 
 export function getConnectionStatus() {
@@ -316,16 +303,14 @@ export function getConnectionStatus() {
 }
 
 // ============================================================
-// 17. GET WALLET SESSION SNAPSHOT
+// GET WALLET SESSION SNAPSHOT
 // ============================================================
 
 export function getSessionSnapshot() {
     const appKit = getAppKit();
 
     const state = appKit.getState();
-
     const address = appKit.getAddress();
-
     const chainId = appKit.getChainId();
 
     return {
@@ -333,13 +318,12 @@ export function getSessionSnapshot() {
             address,
             chainId
         ),
-
         state
     };
 }
 
 // ============================================================
-// 18. OPEN CONNECT MODAL
+// OPEN CONNECT MODAL
 // ============================================================
 
 export function openConnectModal() {
@@ -349,7 +333,23 @@ export function openConnectModal() {
 }
 
 // ============================================================
-// 19. OPEN NETWORK MODAL
+// DISCONNECT WALLET
+// ============================================================
+
+export async function disconnectWallet() {
+    const appKit = getAppKit();
+
+    if (typeof appKit.disconnect !== "function") {
+        throw new Error(
+            "Wallet disconnection is unavailable."
+        );
+    }
+
+    return appKit.disconnect();
+}
+
+// ============================================================
+// OPEN NETWORK MODAL
 // ============================================================
 
 export function openNetworkModal() {
@@ -359,7 +359,7 @@ export function openNetworkModal() {
 }
 
 // ============================================================
-// 20. SUBSCRIBE TO APPKIT STATE
+// SUBSCRIBE TO APPKIT STATE
 // ============================================================
 
 export function subscribeState(callback) {
@@ -377,7 +377,7 @@ export function subscribeState(callback) {
 }
 
 // ============================================================
-// 21. SUBSCRIBE TO ACCOUNT CHANGES
+// SUBSCRIBE TO ACCOUNT CHANGES
 // ============================================================
 
 export function subscribeAccount(callback) {
@@ -395,7 +395,7 @@ export function subscribeAccount(callback) {
 }
 
 // ============================================================
-// 22. SUBSCRIBE TO NETWORK CHANGES
+// SUBSCRIBE TO NETWORK CHANGES
 // ============================================================
 
 export function subscribeNetwork(callback) {
@@ -413,7 +413,7 @@ export function subscribeNetwork(callback) {
 }
 
 // ============================================================
-// 23. SUBSCRIBE TO PROVIDER CHANGES
+// SUBSCRIBE TO PROVIDER CHANGES
 // ============================================================
 
 export function subscribeProviders(callback) {
@@ -431,7 +431,7 @@ export function subscribeProviders(callback) {
 }
 
 // ============================================================
-// 24. SUBSCRIBE TO UNIFIED WALLET SESSION
+// SUBSCRIBE TO UNIFIED WALLET SESSION
 // ============================================================
 
 export function subscribeSession(
@@ -449,7 +449,6 @@ export function subscribeSession(
     const cleanups = [];
 
     let active = true;
-
     let lastSignature = null;
 
     function deliver(snapshot, eventType) {
@@ -569,7 +568,7 @@ export function subscribeSession(
 }
 
 // ============================================================
-// 25. GET WALLET INFORMATION
+// GET WALLET INFORMATION
 // ============================================================
 
 export function getWalletInfo() {
@@ -585,7 +584,7 @@ export function getWalletInfo() {
 }
 
 // ============================================================
-// 26. EXPORT SHARED APPKIT INSTANCE
+// EXPORT SHARED APPKIT INSTANCE
 // ============================================================
 
 export {

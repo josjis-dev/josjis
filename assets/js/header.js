@@ -1,7 +1,11 @@
 
 /* JOSJIS SHARED HEADER */
 
-const CONFIG_URL = "https://josjis.dev/config/app-config.json";
+import {
+    configReady,
+    getConfig
+} from "../../config/config-loader.js";
+
 const STYLE_URL = "https://josjis.dev/assets/css/shared-layout.css";
 
 const HEADER_ID = "josjis-shared-header";
@@ -90,21 +94,17 @@ const NAVIGATION = [
 // LOAD CENTRAL CONFIGURATION
 
 async function loadHeaderConfig() {
-    const response = await fetch(CONFIG_URL, {
-        cache: "no-cache"
-    });
+    await configReady;
 
-    if (!response.ok) {
-        throw new Error("Unable to load central configuration.");
-    }
-
-    const config = await response.json();
+    const config = getConfig();
 
     const websiteUrl = config?.app?.websiteUrl;
     const appName = config?.app?.name;
 
     if (!websiteUrl || !appName) {
-        throw new Error("Required header configuration is missing.");
+        throw new Error(
+            "Required header configuration is missing."
+        );
     }
 
     const normalizedWebsiteUrl = websiteUrl.endsWith("/")

@@ -6,24 +6,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>JosJis Community LP Program | JJS</title>
+    <title>josjis Community LP Program | JJS</title>
 
-    <meta name="description" content="Learn how to provide liquidity to the JosJis community on Polygon. Explore the JJS liquidity pool, follow the Android LP guide, and understand liquidity risks.">
+    <meta name="description" content="Learn how to provide liquidity to the josjis community on Polygon. Explore the JJS liquidity pool, follow the Android LP guide, and understand liquidity risks.">
 
     <meta name="theme-color" content="#0c0914">
 
     <link rel="canonical" href="https://josjis.dev/community-lp.html">
 
     <meta property="og:type" content="website">
-    <meta property="og:title" content="JosJis Community LP Program">
+    <meta property="og:title" content="josjis Community LP Program">
     <meta property="og:description" content="Learn about JJS community liquidity, the Polygon pool, and liquidity provision risks.">
     <meta property="og:url" content="https://josjis.dev/community-lp.html">
-    <meta property="og:site_name" content="JosJis">
+    <meta property="og:site_name" content="josjis">
 
-    <!-- Shared CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 
-    <!-- Shared Modules -->
     <script type="module" src="assets/js/header.js"></script>
     <script type="module" src="assets/js/footer.js"></script>
     <script type="module" src="assets/js/components.js"></script>
@@ -342,7 +340,6 @@
 
 <body>
 
-    <!-- Shared Header -->
     <div data-josjis-header></div>
 
     <section class="lp-hero">
@@ -357,7 +354,7 @@
         </h1>
 
         <p>
-            The JosJis Community LP Program introduces liquidity provision
+            The josjis Community LP Program introduces liquidity provision
             as one way for the community to support the JJS trading market
             on Polygon. Learn how liquidity works, review the risks, and
             explore the available pool information before participating.
@@ -385,7 +382,6 @@
 
     <main class="lp-content">
 
-        <!-- ABOUT THE PROGRAM -->
         <section class="lp-section">
 
             <div class="lp-section-tag">
@@ -419,7 +415,7 @@
                     <h3>Community Participation</h3>
                     <p>
                         Members can take part in supporting the market
-                        infrastructure around the JosJis ecosystem.
+                        infrastructure around the josjis ecosystem.
                     </p>
                 </article>
 
@@ -437,7 +433,6 @@
 
         </section>
 
-        <!-- POOL INFORMATION -->
         <section class="lp-section">
 
             <div class="lp-section-tag">
@@ -449,13 +444,13 @@
             <div class="lp-pool-box">
 
                 <h3>
-                    <span data-jjs-name>JosJis</span>
+                    <span data-jjs-name>josjis</span>
                     (<span data-jjs-symbol>JJS</span>) —
                     <span data-jjs-network>Loading...</span>
                 </h3>
 
                 <p>
-                    Visit the JosJis Liquidity Center to view the pool
+                    Visit the josjis Liquidity Center to view the pool
                     information currently monitored by the website.
                     Always verify the token pair, network, pool address,
                     fee tier, and position details on the exchange before
@@ -479,7 +474,6 @@
 
         </section>
 
-        <!-- ANDROID LP GUIDE -->
         <section class="lp-section" id="lp-guide">
 
             <div class="lp-section-tag">
@@ -511,7 +505,7 @@
                 </article>
 
                 <article class="lp-step">
-                    <h3>Open the JosJis Liquidity Center</h3>
+                    <h3>Open the josjis Liquidity Center</h3>
                     <p>
                         Visit the Liquidity Center and review the monitored
                         JJS pool information before proceeding.
@@ -641,7 +635,6 @@
 
         </section>
 
-        <!-- GENERAL PARTICIPATION -->
         <section class="lp-section">
 
             <div class="lp-section-tag">
@@ -697,7 +690,6 @@
 
         </section>
 
-        <!-- RISKS -->
         <section class="lp-section">
 
             <div class="lp-section-tag">
@@ -766,7 +758,6 @@
 
         </section>
 
-        <!-- FINAL CTA -->
         <section class="lp-section">
 
             <div class="lp-final">
@@ -775,7 +766,7 @@
 
                 <p>
                     Community liquidity is one possible way to participate
-                    in the development of the JosJis ecosystem. Learn first,
+                    in the development of the josjis ecosystem. Learn first,
                     verify the details, and make independent decisions.
                 </p>
 
@@ -800,16 +791,10 @@
 
     </main>
 
-    <!-- Shared Footer -->
     <div data-josjis-footer></div>
 
-    <!-- Centralized Token Configuration -->
     <script type="module">
-        import {
-            CONTRACTS,
-            NETWORK,
-            getExplorerToken
-        } from "./assets/js/core/contract-registry.js";
+        import { Registry } from "./assets/js/core/index.js";
 
         const statusElement = document.createElement("p");
 
@@ -831,6 +816,10 @@
         }
 
         function isValidUrl(value) {
+            if (typeof value !== "string" || !value.trim()) {
+                return false;
+            }
+
             try {
                 const url = new URL(value);
                 return url.protocol === "https:";
@@ -841,28 +830,29 @@
 
         function setText(selector, value) {
             document.querySelectorAll(selector).forEach((element) => {
-                element.textContent = String(value);
+                element.textContent = String(value ?? "");
             });
         }
 
         function initializeLiquidityResources() {
-            const token = CONTRACTS?.JJS;
+            const token = Registry.CONTRACTS?.JJS;
 
             if (!token) {
                 throw new Error("JJS token configuration is unavailable.");
             }
 
             const address = token.address;
-            const explorerUrl = getExplorerToken("JJS");
+            const explorerUrl =
+                Registry.getExplorerToken("JJS");
 
             if (!isValidAddress(address)) {
                 throw new Error("Invalid JJS contract address.");
             }
 
             if (
-                !token.name ||
-                !token.symbol ||
-                !token.type ||
+                typeof token.name !== "string" ||
+                typeof token.symbol !== "string" ||
+                typeof token.type !== "string" ||
                 !Number.isInteger(token.decimals) ||
                 token.decimals < 0 ||
                 token.decimals > 255
@@ -870,7 +860,7 @@
                 throw new Error("Invalid JJS token metadata.");
             }
 
-            if (!NETWORK?.NAME) {
+            if (!Registry.NETWORK?.NAME) {
                 throw new Error("Network configuration is unavailable.");
             }
 
@@ -880,7 +870,7 @@
 
             setText("[data-jjs-name]", token.name);
             setText("[data-jjs-symbol]", token.symbol);
-            setText("[data-jjs-network]", NETWORK.NAME);
+            setText("[data-jjs-network]", Registry.NETWORK.NAME);
             setText("[data-jjs-contract-address]", address);
 
             document
@@ -897,7 +887,7 @@
                 new CustomEvent("josjis:community-lp-ready", {
                     detail: {
                         address,
-                        chainId: NETWORK.CHAIN_ID
+                        chainId: Registry.NETWORK.CHAIN_ID
                     }
                 })
             );

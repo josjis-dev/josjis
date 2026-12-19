@@ -1,3 +1,4 @@
+
 /**
  * ============================================================
  * PROJECT: josjis
@@ -13,6 +14,13 @@
  * - Uses the configured CAIP-2 network identifier.
  * - Invalidates transaction sessions on wallet changes.
  * - Never uses public RPC as a transaction signer.
+ *
+ * ARCHITECTURE:
+ * - Wallet state and AppKit access come from Wallet Manager.
+ * - Network configuration comes from Contract Registry.
+ * - Transaction signing uses the connected wallet provider.
+ *
+ * ============================================================
  */
 
 // ============================================================
@@ -20,8 +28,11 @@
 // ============================================================
 
 import { NETWORK } from "../contract-registry.js";
-import { getAddress } from "../wallet-manager.js";
-import { modal } from "../../../../web3/web3-config.js";
+
+import {
+    getAddress,
+    modal
+} from "../wallet-manager.js";
 
 // ============================================================
 // 2. NETWORK CONFIGURATION
@@ -352,6 +363,12 @@ export async function findWalletProvider() {
     const task = (async () => {
         const expectedAddress = getAddress();
 
+        if (!expectedAddress) {
+            throw new Error(
+                "No connected wallet account is available."
+            );
+        }
+
         if (
             modal &&
             typeof modal.getWalletProvider === "function"
@@ -407,7 +424,6 @@ export async function findWalletProvider() {
 
             if (
                 account &&
-                expectedAddress &&
                 account.toLowerCase() ===
                     expectedAddress.toLowerCase()
             ) {

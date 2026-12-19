@@ -738,7 +738,7 @@
 
     <script type="module">
         import { configReady, getConfig } from "./config/config-loader.js";
-        import { NETWORK } from "./assets/js/core/contract-registry.js";
+        import { Registry } from "./assets/js/core/index.js";
 
         const networkElement = document.getElementById("smartNetworkName");
         const nativeSymbolElement = document.getElementById("smartNativeSymbol");
@@ -751,11 +751,11 @@
 
                 const networkName =
                     appConfig?.network?.name ||
-                    NETWORK.NAME;
+                    Registry.NETWORK.NAME;
 
                 const nativeSymbol =
                     appConfig?.network?.nativeCurrency?.symbol ||
-                    NETWORK.SYMBOL;
+                    Registry.NETWORK.SYMBOL;
 
                 if (networkElement) {
                     networkElement.textContent = networkName;
@@ -772,11 +772,11 @@
                 );
 
                 if (networkElement) {
-                    networkElement.textContent = NETWORK.NAME;
+                    networkElement.textContent = Registry.NETWORK.NAME;
                 }
 
                 if (nativeSymbolElement) {
-                    nativeSymbolElement.textContent = NETWORK.SYMBOL;
+                    nativeSymbolElement.textContent = Registry.NETWORK.SYMBOL;
                 }
             }
         }

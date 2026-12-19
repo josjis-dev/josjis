@@ -493,11 +493,7 @@
 
 <body>
 
-    <!-- SHARED HEADER -->
-
     <div data-josjis-header></div>
-
-    <!-- HERO -->
 
     <div class="hero">
         <div class="tag">JOSJIS BLOCKCHAIN TOOLS</div>
@@ -513,8 +509,6 @@
     </div>
 
     <main class="tx-container">
-
-        <!-- TRANSACTION VERIFICATION -->
 
         <section class="tx-section">
             <div class="tx-panel">
@@ -562,8 +556,6 @@
 
             </div>
         </section>
-
-        <!-- VERIFIED TRANSACTION CARD -->
 
         <section class="card-wrap" id="cardWrap">
 
@@ -654,8 +646,6 @@
 
         </section>
 
-        <!-- NOTICE -->
-
         <section class="tx-notice">
             <p>
                 JosJis TxCard verifies JJS Transfer events
@@ -672,8 +662,6 @@
 
     </main>
 
-    <!-- SHARED FOOTER -->
-
     <div data-josjis-footer></div>
 
     <script type="module">
@@ -685,13 +673,9 @@
         } from "./config/config-loader.js";
 
         import {
-            NETWORK,
-            CONTRACTS
-        } from "./assets/js/core/contract-registry.js";
-
-        import {
-            rpcRequest
-        } from "./assets/js/core/rpc-manager.js";
+            Registry,
+            RPC
+        } from "./assets/js/core/index.js";
 
         const $ = id => document.getElementById(id);
 
@@ -726,17 +710,11 @@
             }
         });
 
-        /**
-         * Updates the verification status message.
-         */
         function setMessage(message, color) {
             $("message").textContent = message;
             $("message").style.color = color || "";
         }
 
-        /**
-         * Validates and normalizes the transaction explorer URL.
-         */
         function initializeExplorer(config) {
             const configuredUrl = config?.network?.explorer?.transactionUrl;
 
@@ -748,11 +726,11 @@
             ) {
                 explorerUrl = configuredUrl.trim();
             } else if (
-                typeof NETWORK.EXPLORER === "string" &&
-                NETWORK.EXPLORER.trim()
+                typeof Registry.NETWORK.EXPLORER === "string" &&
+                Registry.NETWORK.EXPLORER.trim()
             ) {
                 explorerUrl =
-                    NETWORK.EXPLORER.replace(/\/+$/, "") + "/tx/";
+                    Registry.NETWORK.EXPLORER.replace(/\/+$/, "") + "/tx/";
             } else {
                 throw new Error(
                     "Transaction explorer is not configured."
@@ -771,9 +749,6 @@
                 explorerUrl.replace(/\/+$/, "") + "/";
         }
 
-        /**
-         * Initializes the page using the central configuration.
-         */
         async function initializePage() {
             try {
                 await configReady;
@@ -787,16 +762,16 @@
                 }
 
                 if (
-                    !NETWORK ||
-                    !CONTRACTS ||
-                    !CONTRACTS.JJS
+                    !Registry.NETWORK ||
+                    !Registry.CONTRACTS ||
+                    !Registry.CONTRACTS.JJS
                 ) {
                     throw new Error(
                         "JosJis contract registry is unavailable."
                     );
                 }
 
-                const tokenAddress = CONTRACTS.JJS.address;
+                const tokenAddress = Registry.CONTRACTS.JJS.address;
 
                 if (
                     typeof tokenAddress !== "string" ||
@@ -809,11 +784,11 @@
 
                 JJS_CONTRACT = tokenAddress.toLowerCase();
 
-                JJS_DECIMALS = Number(CONTRACTS.JJS.decimals);
-                JJS_SYMBOL = CONTRACTS.JJS.symbol;
+                JJS_DECIMALS = Number(Registry.CONTRACTS.JJS.decimals);
+                JJS_SYMBOL = Registry.CONTRACTS.JJS.symbol;
 
-                CHAIN_ID = Number(NETWORK.CHAIN_ID);
-                NETWORK_NAME = NETWORK.NAME || "configured network";
+                CHAIN_ID = Number(Registry.NETWORK.CHAIN_ID);
+                NETWORK_NAME = Registry.NETWORK.NAME || "configured network";
 
                 if (
                     !Number.isInteger(JJS_DECIMALS) ||
@@ -878,23 +853,14 @@
             }
         }
 
-        /**
-         * Shortens a blockchain address for card display.
-         */
         function shortAddress(address) {
             return address.slice(0, 8) + "..." + address.slice(-6);
         }
 
-        /**
-         * Shortens a transaction hash for card display.
-         */
         function shortHash(hash) {
             return hash.slice(0, 12) + "..." + hash.slice(-8);
         }
 
-        /**
-         * Formats a token amount without losing integer precision.
-         */
         function formatTokenAmount(value) {
             const amount = BigInt(value);
             const divisor = 10n ** BigInt(JJS_DECIMALS);
@@ -918,9 +884,6 @@
             return formattedInteger + "." + fractionalText;
         }
 
-        /**
-         * Decodes an indexed address from an ERC-20 event topic.
-         */
         function decodeAddress(topic) {
             if (!/^0x[a-fA-F0-9]{64}$/.test(topic)) {
                 throw new Error(
@@ -931,11 +894,8 @@
             return "0x" + topic.slice(-40);
         }
 
-        /**
-         * Reads blockchain data through the central RPC manager.
-         */
         async function readTransaction(hash) {
-            return rpcRequest(async provider => {
+            return RPC.rpcRequest(async provider => {
                 const network = await provider.getNetwork();
 
                 if (Number(network.chainId) !== CHAIN_ID) {
@@ -979,9 +939,6 @@
             });
         }
 
-        /**
-         * Extracts valid JJS Transfer events from a transaction receipt.
-         */
         function extractTransfers(receipt) {
             return receipt.logs
                 .filter(log => {
@@ -1017,9 +974,6 @@
                 });
         }
 
-        /**
-         * Verifies a transaction and prepares its card data.
-         */
         async function verifyTransaction() {
             if (isVerifying || !isInitialized) {
                 return;
@@ -1108,9 +1062,6 @@
             }
         }
 
-        /**
-         * Generates the transaction QR code.
-         */
         function generateQRCode(transactionUrl) {
             if (
                 typeof QRCode === "undefined" ||
@@ -1141,9 +1092,6 @@
             }
         }
 
-        /**
-         * Displays verified transaction information.
-         */
         function displayCard(data) {
             const transactionUrl =
                 TRANSACTION_EXPLORER_URL + data.hash;
@@ -1218,9 +1166,6 @@
             });
         }
 
-        /**
-         * Converts the transaction card into a PNG canvas.
-         */
         async function createCardCanvas() {
             if (!currentCardData) {
                 throw new Error(
@@ -1260,9 +1205,6 @@
             });
         }
 
-        /**
-         * Downloads a canvas as a PNG file.
-         */
         function downloadCanvas(canvas, filename) {
             const link = document.createElement("a");
 
@@ -1274,9 +1216,6 @@
             link.remove();
         }
 
-        /**
-         * Downloads the transaction card as a PNG image.
-         */
         async function downloadCard() {
             if (isExporting || !currentCardData) {
                 return;
@@ -1318,9 +1257,6 @@
             }
         }
 
-        /**
-         * Shares the transaction card when file sharing is supported.
-         */
         async function shareCard() {
             if (isExporting || !currentCardData) {
                 return;

@@ -274,10 +274,7 @@ const CONFIG_LOADER_URL =
     "../../config/config-loader.js";
 
 const CORE_URL =
-    "../../assets/js/core/transaction-manager.js";
-
-const RPC_MANAGER_URL =
-    "../../assets/js/core/rpc-manager.js";
+    "../../assets/js/core/index.js";
 
 const STAKING_ACTIONS_URL =
     "./modules/staking-actions.js";
@@ -555,9 +552,18 @@ async function initialize() {
 
         log("Shared AppKit configuration loaded.", "OK");
 
-        log("Loading Core Transaction Manager...");
+        log("Loading Core through central index...");
 
-        core = await import(CORE_URL);
+        const coreModules = await import(CORE_URL);
+
+        core = coreModules.Transaction;
+        rpcManager = coreModules.RPC;
+
+        if (!core || !rpcManager) {
+            throw new Error(
+                "Core Transaction or RPC namespace is unavailable."
+            );
+        }
 
         const requiredCoreFunctions = [
             "setWalletProvider",
@@ -589,10 +595,6 @@ async function initialize() {
 
         log("Core Transaction Manager loaded.", "OK");
 
-        log("Loading RPC Manager...");
-
-        rpcManager = await import(RPC_MANAGER_URL);
-
         if (
             typeof rpcManager.getHealthyProvider !== "function"
         ) {
@@ -601,7 +603,7 @@ async function initialize() {
             );
         }
 
-        log("RPC Manager loaded.", "OK");
+        log("RPC Manager namespace loaded through Core index.", "OK");
 
         log("Loading Staking Actions...");
 

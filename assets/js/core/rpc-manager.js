@@ -53,7 +53,7 @@ if (
 const CHAIN_ID = Number(NETWORK_CONFIG.chainId);
 
 const RPC_TIMEOUT = Number(
-    RPC_CONFIG_DATA.timeout ?? 15000
+    RPC_CONFIG_DATA.timeout ?? 8000
 );
 
 const RETRY_ATTEMPTS = Number(
@@ -96,10 +96,7 @@ if (
     throw new Error("Invalid RPC retry attempts.");
 }
 
-if (
-    !Number.isFinite(RETRY_DELAY) ||
-    RETRY_DELAY < 0
-) {
+if (!Number.isFinite(RETRY_DELAY) || RETRY_DELAY < 0) {
     throw new Error("Invalid RPC retry delay.");
 }
 
@@ -120,13 +117,8 @@ if (!isPositiveInteger(COOLDOWN_PERIOD)) {
 // ============================================================
 
 function validateEndpointUrl(value, name) {
-    if (
-        typeof value !== "string" ||
-        !value.trim()
-    ) {
-        throw new Error(
-            `Invalid URL for RPC endpoint: ${name}`
-        );
+    if (typeof value !== "string" || !value.trim()) {
+        throw new Error(`Invalid URL for RPC endpoint: ${name}`);
     }
 
     let parsed;
@@ -134,9 +126,7 @@ function validateEndpointUrl(value, name) {
     try {
         parsed = new URL(value);
     } catch {
-        throw new Error(
-            `Malformed URL for RPC endpoint: ${name}`
-        );
+        throw new Error(`Malformed URL for RPC endpoint: ${name}`);
     }
 
     if (
@@ -288,9 +278,7 @@ function withTimeout(
 
     const timeoutPromise = new Promise((_, reject) => {
         timer = setTimeout(() => {
-            reject(
-                createTimeoutError(timeout, operation)
-            );
+            reject(createTimeoutError(timeout, operation));
         }, timeout);
     });
 
@@ -325,10 +313,7 @@ function getErrorDetails(error) {
     const queue = [error];
     const visited = new Set();
 
-    while (
-        queue.length > 0 &&
-        details.length < 12
-    ) {
+    while (queue.length > 0 && details.length < 12) {
         const current = queue.shift();
 
         if (
@@ -414,13 +399,7 @@ function isRetryableRpcError(error) {
     }
 
     const retryableStatuses = new Set([
-        408,
-        425,
-        429,
-        500,
-        502,
-        503,
-        504
+        408, 425, 429, 500, 502, 503, 504
     ]);
 
     if (
@@ -441,10 +420,7 @@ function isRetryableRpcError(error) {
             item.message,
             item.reason,
             item.statusText
-        ]
-            .filter(Boolean)
-            .join(" ")
-        )
+        ].filter(Boolean).join(" "))
         .join(" ")
         .toLowerCase();
 
@@ -526,8 +502,7 @@ function markProviderFailed(index, requestId = null) {
     state.failures += 1;
 
     if (state.failures >= FAILURE_THRESHOLD) {
-        state.cooldownUntil =
-            Date.now() + COOLDOWN_PERIOD;
+        state.cooldownUntil = Date.now() + COOLDOWN_PERIOD;
     }
 
     return true;
@@ -615,10 +590,7 @@ async function checkProvider(index, force = false) {
     const state = healthStates[index];
     const now = Date.now();
 
-    if (
-        !force &&
-        state.cooldownUntil > now
-    ) {
+    if (!force && state.cooldownUntil > now) {
         return false;
     }
 
@@ -648,9 +620,7 @@ async function checkProvider(index, force = false) {
             );
         }
 
-        const actualChainId = Number(
-            BigInt(remoteChainId)
-        );
+        const actualChainId = Number(BigInt(remoteChainId));
 
         if (
             !Number.isSafeInteger(actualChainId) ||
@@ -695,18 +665,11 @@ export async function checkRPC() {
     const startingIndex = activeProviderIndex;
 
     const task = (async () => {
-        for (
-            let i = 0;
-            i < providers.length;
-            i++
-        ) {
+        for (let i = 0; i < providers.length; i++) {
             const index =
                 (startingIndex + i) % providers.length;
 
-            const available = await checkProvider(
-                index,
-                true
-            );
+            const available = await checkProvider(index, true);
 
             if (available) {
                 setActiveProvider(index, requestId);
@@ -739,9 +702,7 @@ export async function checkRPC() {
 export async function getHealthyProvider() {
     const currentIndex = activeProviderIndex;
 
-    const available = await checkProvider(
-        currentIndex
-    );
+    const available = await checkProvider(currentIndex);
 
     if (available) {
         return providers[currentIndex].provider;
@@ -763,7 +724,7 @@ export async function getHealthyProvider() {
 }
 
 // ============================================================
-// RPC REQUEST WITH AUTOMATIC FAILOVER
+// RPC REQUEST WITH FAST FAILOVER
 // ============================================================
 
 export async function rpcRequest(callback) {
@@ -778,61 +739,51 @@ export async function rpcRequest(callback) {
 
     let lastError = null;
 
-    for (
-        let i = 0;
-        i < providers.length;
-        i++
-    ) {
+    // Try each configured endpoint at most once per request.
+    const endpointsToTry = Math.min(
+        providers.length,
+        Math.max(1, RETRY_ATTEMPTS + 1)
+    );
+
+    for (let i = 0; i < endpointsToTry; i++) {
         const index =
             (startingIndex + i) % providers.length;
 
         const endpoint = providers[index];
-        const totalAttempts = RETRY_ATTEMPTS + 1;
 
-        for (
-            let attempt = 0;
-            attempt < totalAttempts;
-            attempt++
-        ) {
-            try {
-                const result = await withTimeout(
-                    Promise.resolve().then(() =>
-                        callback(endpoint.provider)
-                    ),
-                    RPC_TIMEOUT,
-                    `${endpoint.name} RPC request`
-                );
+        try {
+            const result = await withTimeout(
+                Promise.resolve().then(() =>
+                    callback(endpoint.provider)
+                ),
+                RPC_TIMEOUT,
+                `${endpoint.name} RPC request`
+            );
 
-                markProviderHealthy(index);
+            markProviderHealthy(index);
+            setActiveProvider(index, requestId);
 
-                setActiveProvider(index, requestId);
+            return result;
+        } catch (error) {
+            lastError = error;
 
-                return result;
-            } catch (error) {
-                lastError = error;
+            markProviderFailed(index);
 
+            console.warn(
+                `[josjis RPC] ${endpoint.name} request failed:`,
+                error?.message || String(error)
+            );
+
+            if (!isRetryableRpcError(error)) {
+                throw error;
+            }
+
+            if (i < endpointsToTry - 1) {
                 console.warn(
-                    `[josjis RPC] ${endpoint.name} request failed:`,
-                    error?.message || String(error)
+                    `[josjis RPC] Switching to backup endpoint: ${providers[(index + 1) % providers.length].name}`
                 );
-
-                if (!isRetryableRpcError(error)) {
-                    throw error;
-                }
-
-                markProviderFailed(index);
-
-                if (attempt < totalAttempts - 1) {
-                    await wait(
-                        RETRY_DELAY * (attempt + 1)
-                    );
-                }
             }
         }
-
-        console.warn(
-            "[josjis RPC] Moving to the next endpoint."
-        );
     }
 
     throw lastError || new Error(

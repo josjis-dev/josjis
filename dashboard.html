@@ -306,14 +306,19 @@ function validateConfiguration() {
         );
     }
 
-    const network = appConfig.network;
+    const coreNetwork = Registry?.NETWORK;
+
+    if (!coreNetwork) {
+        throw new Error(
+            "Core Network Registry is unavailable."
+        );
+    }
 
     expectedChainId = normalizeChainId(
-        network?.chainId
+        coreNetwork.CHAIN_ID
     );
 
-    networkName =
-        network?.name || "Polygon";
+    networkName = coreNetwork.NAME;
 
     const configuredRefreshInterval = Number(
         appConfig.staking?.autoRefresh ?? 15000
@@ -324,7 +329,16 @@ function validateConfiguration() {
         expectedChainId <= 0
     ) {
         throw new Error(
-            "Invalid network chain ID in central configuration."
+            "Invalid network chain ID in Core Network Registry."
+        );
+    }
+
+    if (
+        typeof networkName !== "string" ||
+        !networkName.trim()
+    ) {
+        throw new Error(
+            "Invalid network name in Core Network Registry."
         );
     }
 
@@ -341,7 +355,7 @@ function validateConfiguration() {
         configuredRefreshInterval;
 
     jjsContractAddress =
-        Registry?.CONTRACTS?.JJS?.address;
+        Registry.CONTRACTS?.JJS?.address;
 
     if (!isValidAddress(jjsContractAddress)) {
         throw new Error(

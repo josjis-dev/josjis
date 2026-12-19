@@ -20,10 +20,10 @@
     <meta property="og:title" content="JosJis Dashboard | JJS Web3">
     <meta
         property="og:description"
-        content="Connect your wallet and view your JosJis token balance directly on Polygon."
+        content="Connect your wallet and view your JJS balance directly on Polygon."
     >
     <meta property="og:url" content="https://josjis.dev/dashboard.html">
-    <meta property="og:site_name" content="JosJis">
+    <meta property="og:site_name" content="josjis">
 
     <link rel="stylesheet" href="assets/css/style.css">
 
@@ -42,7 +42,7 @@
     <h1>My <span>Dashboard</span></h1>
 
     <p>
-        Connect your wallet and access your JosJis account.
+        Connect your wallet and access your josjis account.
         View your JJS balance directly from Polygon.
     </p>
 </section>
@@ -94,7 +94,7 @@
         <div class="card">
             <h3>JJS Balance</h3>
             <div class="value purple" id="jjsBalance">-- JJS</div>
-            <div class="sub">JosJis Token on Polygon</div>
+            <div class="sub">josjis Token on Polygon</div>
         </div>
 
         <div class="card">
@@ -386,9 +386,9 @@ function validateCoreModules() {
         }
     }
 
-    if (typeof Token.getAllBalances !== "function") {
+    if (typeof Token.getTokenBalance !== "function") {
         throw new Error(
-            "Core Token Manager is missing getAllBalances."
+            "Core Token Manager is missing getTokenBalance."
         );
     }
 }
@@ -490,7 +490,7 @@ function showConnectedWallet(address) {
         "Wallet Connected";
 
     walletDescription.textContent =
-        "Your wallet is connected to JosJis.";
+        "Your wallet is connected to josjis.";
 
     walletAddressElement.textContent =
         address;
@@ -697,8 +697,12 @@ async function refreshDashboard() {
             "connected"
         );
 
-        const balances =
-            await Token.getAllBalances(address);
+        jjsBalanceElement.textContent =
+            "Loading...";
+
+        // Read only the JJS token balance.
+        const jjs =
+            await Token.getTokenBalance("JJS", address);
 
         if (!isCurrentSession(address, requestId)) {
             return;
@@ -714,8 +718,6 @@ async function refreshDashboard() {
             showWrongNetwork(address);
             return;
         }
-
-        const jjs = balances?.JJS;
 
         if (
             !jjs ||

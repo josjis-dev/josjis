@@ -13,6 +13,7 @@
  * - Validates the configured network.
  * - Matches the signer with the active wallet account.
  * - Detects wallet session changes.
+ * - Prevents stale signer reuse.
  * - Never uses public RPC as a transaction signer.
  */
 
@@ -122,7 +123,6 @@ function invalidateSignerSession() {
     destroyBrowserProvider(previousProvider);
 }
 
-// Register cleanup when the provider session changes.
 registerProviderSessionInvalidator(
     invalidateSignerSession
 );
@@ -133,6 +133,7 @@ registerProviderSessionInvalidator(
 
 function validateWallet() {
     const address = getAddress();
+    const chainId = Number(getChainId());
 
     if (
         typeof address !== "string" ||
@@ -143,9 +144,7 @@ function validateWallet() {
         );
     }
 
-    if (
-        Number(getChainId()) !== NETWORK_CHAIN_ID
-    ) {
+    if (chainId !== NETWORK_CHAIN_ID) {
         throw new Error(
             "Please switch to the configured network."
         );
@@ -161,11 +160,62 @@ function validateWallet() {
 }
 
 // ============================================================
-// 7. GET BROWSER PROVIDER
+// 7. SESSION VALIDATION
+// ============================================================
+
+function assertWalletSession(
+    generation,
+    expectedAddress,
+    expectedProvider
+) {
+    if (
+        generation !== getSessionGeneration()
+    ) {
+        throw new Error(
+            "Wallet session changed. Please retry the operation."
+        );
+    }
+
+    const currentAddress = getAddress();
+    const currentChainId = Number(getChainId());
+
+    if (
+        !currentAddress ||
+        currentAddress.toLowerCase() !==
+            expectedAddress.toLowerCase()
+    ) {
+        throw new Error(
+            "Active wallet account changed."
+        );
+    }
+
+    if (currentChainId !== NETWORK_CHAIN_ID) {
+        throw new Error(
+            "Wallet is no longer connected to the configured network."
+        );
+    }
+
+    if (
+        expectedProvider &&
+        getWalletProvider() !== expectedProvider
+    ) {
+        throw new Error(
+            "Wallet provider changed."
+        );
+    }
+
+    return true;
+}
+
+// ============================================================
+// 8. GET BROWSER PROVIDER
 // ============================================================
 
 export async function getBrowserProvider() {
-    if (browserProvider) {
+    if (
+        browserProvider &&
+        getWalletProvider()
+    ) {
         return browserProvider;
     }
 
@@ -175,7 +225,17 @@ export async function getBrowserProvider() {
 
     const task = (async () => {
         const provider = await findWalletProvider();
+
         const generation = getSessionGeneration();
+
+        if (
+            !provider ||
+            provider !== getWalletProvider()
+        ) {
+            throw new Error(
+                "Wallet provider is unavailable."
+            );
+        }
 
         const instance = new BrowserProvider(
             provider,
@@ -184,7 +244,7 @@ export async function getBrowserProvider() {
 
         if (
             generation !== getSessionGeneration() ||
-            getWalletProvider() !== provider
+            provider !== getWalletProvider()
         ) {
             destroyBrowserProvider(instance);
 
@@ -210,7 +270,7 @@ export async function getBrowserProvider() {
 }
 
 // ============================================================
-// 8. GET WALLET SIGNER
+// 9. GET WALLET SIGNER
 // ============================================================
 
 export async function getWalletSigner() {
@@ -231,7 +291,19 @@ export async function getWalletSigner() {
             );
         }
 
+        assertWalletSession(
+            generation,
+            expectedAddress,
+            activeProvider
+        );
+
         const network = await provider.getNetwork();
+
+        assertWalletSession(
+            generation,
+            expectedAddress,
+            activeProvider
+        );
 
         if (
             Number(network.chainId) !== NETWORK_CHAIN_ID
@@ -245,6 +317,12 @@ export async function getWalletSigner() {
             method: "eth_accounts"
         });
 
+        assertWalletSession(
+            generation,
+            expectedAddress,
+            activeProvider
+        );
+
         if (
             !Array.isArray(accounts) ||
             typeof accounts[0] !== "string"
@@ -254,8 +332,20 @@ export async function getWalletSigner() {
             );
         }
 
+        let providerAccount;
+
+        try {
+            providerAccount = ethersGetAddress(
+                accounts[0]
+            );
+        } catch {
+            throw new Error(
+                "Wallet provider returned an invalid account."
+            );
+        }
+
         if (
-            accounts[0].toLowerCase() !==
+            providerAccount.toLowerCase() !==
             expectedAddress.toLowerCase()
         ) {
             throw new Error(
@@ -263,28 +353,32 @@ export async function getWalletSigner() {
             );
         }
 
-        if (
-            generation !== getSessionGeneration()
-        ) {
-            throw new Error(
-                "Wallet session changed."
-            );
-        }
-
         let signer = walletSigner;
 
-        if (
-            !signer ||
-            !signerAddress ||
-            signerAddress.toLowerCase() !==
-                expectedAddress.toLowerCase()
-        ) {
+        const cachedSignerValid =
+            signer &&
+            signerAddress &&
+            signerAddress.toLowerCase() ===
+                expectedAddress.toLowerCase();
+
+        if (!cachedSignerValid) {
             signer = await provider.getSigner(
                 expectedAddress
             );
 
-            const actualAddress =
-                await signer.getAddress();
+            assertWalletSession(
+                generation,
+                expectedAddress,
+                activeProvider
+            );
+
+            const actualAddress = await signer.getAddress();
+
+            assertWalletSession(
+                generation,
+                expectedAddress,
+                activeProvider
+            );
 
             if (
                 actualAddress.toLowerCase() !==
@@ -295,19 +389,17 @@ export async function getWalletSigner() {
                 );
             }
 
-            if (
-                generation !== getSessionGeneration()
-            ) {
-                throw new Error(
-                    "Wallet session changed."
-                );
-            }
-
             walletSigner = signer;
             signerAddress = actualAddress;
         }
 
         const finalAddress = await signer.getAddress();
+
+        assertWalletSession(
+            generation,
+            expectedAddress,
+            activeProvider
+        );
 
         if (
             finalAddress.toLowerCase() !==
@@ -315,14 +407,6 @@ export async function getWalletSigner() {
         ) {
             throw new Error(
                 "Signer identity validation failed."
-            );
-        }
-
-        if (
-            generation !== getSessionGeneration()
-        ) {
-            throw new Error(
-                "Wallet session changed."
             );
         }
 
@@ -348,51 +432,99 @@ export async function getWalletSigner() {
 }
 
 // ============================================================
-// 9. GET SIGNER SESSION
+// 10. GET SIGNER SESSION
 // ============================================================
 
 export async function getSignerSession() {
     const signer = await getWalletSigner();
-    const address = await signer.getAddress();
+
+    const generation = getSessionGeneration();
+    const expectedAddress = validateWallet();
+    const activeProvider = getWalletProvider();
+
+    if (!activeProvider) {
+        throw new Error(
+            "Wallet provider is unavailable."
+        );
+    }
+
     const provider = await getBrowserProvider();
+
+    assertWalletSession(
+        generation,
+        expectedAddress,
+        activeProvider
+    );
+
+    const address = await signer.getAddress();
+
+    assertWalletSession(
+        generation,
+        expectedAddress,
+        activeProvider
+    );
+
+    if (
+        address.toLowerCase() !==
+        expectedAddress.toLowerCase()
+    ) {
+        throw new Error(
+            "Signer session address validation failed."
+        );
+    }
+
+    const network = await provider.getNetwork();
+
+    assertWalletSession(
+        generation,
+        expectedAddress,
+        activeProvider
+    );
+
+    if (
+        Number(network.chainId) !== NETWORK_CHAIN_ID
+    ) {
+        throw new Error(
+            "Signer session network validation failed."
+        );
+    }
 
     return {
         signer,
         address,
         provider,
-        chainId: NETWORK_CHAIN_ID
+        chainId: NETWORK_CHAIN_ID,
+        sessionGeneration: generation
     };
 }
 
 // ============================================================
-// 10. SIGNER DIAGNOSTICS
+// 11. SIGNER DIAGNOSTICS
 // ============================================================
 
 export async function diagnoseWalletSigner() {
     try {
+        const session = await getSignerSession();
+
         const expectedAddress = validateWallet();
-        const signer = await getWalletSigner();
-
-        const actualAddress = await signer.getAddress();
-
-        const provider = await getBrowserProvider();
-        const network = await provider.getNetwork();
-
-        const correctNetwork =
-            Number(network.chainId) === NETWORK_CHAIN_ID;
 
         const matched =
             expectedAddress.toLowerCase() ===
-            actualAddress.toLowerCase();
+            session.address.toLowerCase();
+
+        const correctNetwork =
+            session.chainId === NETWORK_CHAIN_ID;
 
         return {
-            success: correctNetwork && matched,
+            success: matched && correctNetwork,
 
             walletAddress: expectedAddress,
 
-            signerAddress: actualAddress,
+            signerAddress: session.address,
 
-            chainId: Number(network.chainId),
+            chainId: session.chainId,
+
+            sessionGeneration: session.sessionGeneration,
 
             matched,
 
@@ -407,7 +539,7 @@ export async function diagnoseWalletSigner() {
 }
 
 // ============================================================
-// 11. DEFAULT EXPORT
+// 12. DEFAULT EXPORT
 // ============================================================
 
 export default {

@@ -1,46 +1,12 @@
 
-/**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: SHARED FOOTER
- * FILE: assets/js/footer.js
- * ============================================================
- *
- * PURPOSE:
- * Provides a centralized footer component for all JosJis
- * websites and applications.
- *
- * RESPONSIBILITIES:
- * 1. Load public information from the central configuration.
- * 2. Display official JosJis brand information.
- * 3. Display website navigation links.
- * 4. Display official community links.
- * 5. Display the official JJS token contract address.
- * 6. Display blockchain network information.
- * 7. Load shared layout styles from the main website.
- * 8. Prevent duplicate footer initialization.
- *
- * ARCHITECTURE:
- * - Independent from JosJis Core Modules.
- * - Uses the centralized public configuration.
- * - Supports applications hosted on separate domains.
- * - Exports a reusable renderFooter() function.
- *
- * CONFIGURATION SOURCE:
- * https://josjis.dev/config/app-config.json
- *
- * SHARED STYLE SOURCE:
- * https://josjis.dev/assets/css/shared-layout.css
- *
- * ============================================================
- */
+import {
+    configReady,
+    getConfig
+} from "../config/config-loader.js";
 
 // ============================================================
 // 1. CENTRAL SETTINGS
 // ============================================================
-
-const CONFIG_URL =
-    "https://josjis.dev/config/app-config.json";
 
 const SHARED_STYLE_URL =
     "https://josjis.dev/assets/css/shared-layout.css";
@@ -51,65 +17,26 @@ const FOOTER_ID =
 const STYLE_ID =
     "josjis-shared-layout-style";
 
-const CONFIG_CACHE_KEY =
-    "josjisSharedConfigPromise";
-
 
 // ============================================================
 // 2. CONFIGURATION LOADER
 // ============================================================
 
-let configPromise = null;
-
 /**
- * Load the centralized application configuration.
- *
- * The promise is reused to prevent duplicate requests
- * during the current page session.
+ * Load configuration through the central configuration loader.
  *
  * @returns {Promise<Object>}
  */
 async function loadCentralConfig() {
 
-    if (configPromise) {
-        return configPromise;
-    }
+    await configReady;
 
-    configPromise = (async () => {
+    const config = getConfig();
 
-        const response = await fetch(CONFIG_URL, {
-            method: "GET",
-            cache: "no-cache",
-            headers: {
-                Accept: "application/json"
-            }
-        });
+    validateConfiguration(config);
 
-        if (!response.ok) {
-            throw new Error(
-                `Configuration request failed: ${response.status}`
-            );
-        }
+    return config;
 
-        const config = await response.json();
-
-        validateConfiguration(config);
-
-        return config;
-
-    })();
-
-    try {
-
-        return await configPromise;
-
-    } catch (error) {
-
-        configPromise = null;
-
-        throw error;
-
-    }
 }
 
 
@@ -126,25 +53,15 @@ async function loadCentralConfig() {
 function validateConfiguration(config) {
 
     const requiredValues = [
-
         config?.app?.name,
-
         config?.app?.tagline,
-
         config?.app?.websiteUrl,
-
         config?.network?.name,
-
         config?.network?.explorer?.baseUrl,
-
         config?.contracts?.JJS_TOKEN,
-
         config?.social?.x,
-
         config?.social?.telegram,
-
         config?.social?.tiktok
-
     ];
 
     if (
@@ -154,23 +71,15 @@ function validateConfiguration(config) {
                 value.trim() === ""
         )
     ) {
-
         throw new Error(
             "Central application configuration is incomplete."
         );
-
     }
 
     validateHttpURL(config.app.websiteUrl);
-
-    validateHttpURL(
-        config.network.explorer.baseUrl
-    );
-
+    validateHttpURL(config.network.explorer.baseUrl);
     validateHttpURL(config.social.x);
-
     validateHttpURL(config.social.telegram);
-
     validateHttpURL(config.social.tiktok);
 
     if (
@@ -178,11 +87,9 @@ function validateConfiguration(config) {
             config.contracts.JJS_TOKEN
         )
     ) {
-
         throw new Error(
             "Invalid JJS token contract address."
         );
-
     }
 
     return true;
@@ -205,26 +112,20 @@ function validateHttpURL(value) {
     let url;
 
     try {
-
         url = new URL(value);
-
     } catch {
-
         throw new Error(
             "Invalid URL in central configuration."
         );
-
     }
 
     if (
         url.protocol !== "https:" &&
         url.protocol !== "http:"
     ) {
-
         throw new Error(
             "Only HTTP and HTTPS URLs are supported."
         );
-
     }
 
     return url;
@@ -247,17 +148,11 @@ function escapeHTML(value) {
     return String(value ?? "").replace(
         /[&<>"']/g,
         character => ({
-
             "&": "&amp;",
-
             "<": "&lt;",
-
             ">": "&gt;",
-
             '"': "&quot;",
-
             "'": "&#39;"
-
         })[character]
     );
 
@@ -338,9 +233,7 @@ async function loadSharedStyles() {
         document.createElement("link");
 
     stylesheet.id = STYLE_ID;
-
     stylesheet.rel = "stylesheet";
-
     stylesheet.href = SHARED_STYLE_URL;
 
     const loadingPromise =
@@ -382,9 +275,7 @@ async function loadSharedStyles() {
 function generateFooterHTML(config) {
 
     const app = config.app;
-
     const network = config.network;
-
     const social = config.social;
 
     const contractAddress =
@@ -413,8 +304,6 @@ function generateFooterHTML(config) {
 
             <div class="footer-content">
 
-                <!-- BRAND -->
-
                 <div class="footer-brand">
 
                     <h3>
@@ -435,8 +324,6 @@ function generateFooterHTML(config) {
 
                 </div>
 
-
-                <!-- QUICK LINKS -->
 
                 <div class="footer-links">
 
@@ -469,8 +356,6 @@ function generateFooterHTML(config) {
                 </div>
 
 
-                <!-- ECOSYSTEM -->
-
                 <div class="footer-links">
 
                     <h4>Ecosystem</h4>
@@ -497,8 +382,6 @@ function generateFooterHTML(config) {
 
                 </div>
 
-
-                <!-- COMMUNITY -->
 
                 <div class="footer-social">
 
@@ -540,8 +423,6 @@ function generateFooterHTML(config) {
             </div>
 
 
-            <!-- OFFICIAL CONTRACT -->
-
             <div class="footer-contract">
 
                 <h4>Official JJS Contract</h4>
@@ -572,8 +453,6 @@ function generateFooterHTML(config) {
 
             </div>
 
-
-            <!-- FOOTER BOTTOM -->
 
             <div class="footer-bottom">
 
@@ -630,11 +509,9 @@ export async function renderFooter(target = "body") {
             !container ||
             !container.appendChild
         ) {
-
             throw new Error(
                 "Footer target container was not found."
             );
-
         }
 
         const config =
@@ -657,7 +534,7 @@ export async function renderFooter(target = "body") {
     } catch (error) {
 
         console.error(
-            "[JosJis Shared Footer] Initialization failed:",
+            "[josjis Shared Footer] Initialization failed:",
             error
         );
 

@@ -44,7 +44,7 @@ const {
 // INTERNAL STATE
 // ============================================================
 
-const decimalsCache = new WeakMap();
+const decimalsCache = new Map();
 
 // ============================================================
 // TOKEN CONFIGURATION
@@ -221,8 +221,7 @@ export function getTokenContract(tokenName, provider) {
 
 async function validateOnChainDecimals(
     contract,
-    tokenName,
-    provider
+    tokenName
 ) {
     if (
         !contract ||
@@ -234,19 +233,10 @@ async function validateOnChainDecimals(
     }
 
     const token = getErc20TokenConfig(tokenName);
-    const validProvider = validateProvider(provider);
-
-    let providerCache = decimalsCache.get(validProvider);
-
-    if (!providerCache) {
-        providerCache = new Map();
-        decimalsCache.set(validProvider, providerCache);
-    }
-
     const cacheKey = token.address.toLowerCase();
 
-    if (providerCache.has(cacheKey)) {
-        return providerCache.get(cacheKey);
+    if (decimalsCache.has(cacheKey)) {
+        return decimalsCache.get(cacheKey);
     }
 
     const validationPromise = (async () => {
@@ -272,7 +262,7 @@ async function validateOnChainDecimals(
         return onChainDecimals;
     })();
 
-    providerCache.set(
+    decimalsCache.set(
         cacheKey,
         validationPromise
     );
@@ -280,7 +270,10 @@ async function validateOnChainDecimals(
     try {
         return await validationPromise;
     } catch (error) {
-        providerCache.delete(cacheKey);
+        if (decimalsCache.get(cacheKey) === validationPromise) {
+            decimalsCache.delete(cacheKey);
+        }
+
         throw error;
     }
 }
@@ -329,8 +322,7 @@ export async function getTokenDetails(tokenName) {
             contract.symbol(),
             validateOnChainDecimals(
                 contract,
-                normalizedName,
-                provider
+                normalizedName
             )
         ]);
 
@@ -400,15 +392,16 @@ export async function getTokenBalance(tokenName, address) {
             provider
         );
 
-        await validateOnChainDecimals(
-            contract,
-            tokenName,
-            provider
-        );
-
-        const balance = await contract.balanceOf(
-            walletAddress
-        );
+        const [
+            ,
+            balance
+        ] = await Promise.all([
+            validateOnChainDecimals(
+                contract,
+                tokenName
+            ),
+            contract.balanceOf(walletAddress)
+        ]);
 
         return {
             raw: balance,
@@ -475,13 +468,16 @@ export async function getTotalSupply(tokenName) {
             provider
         );
 
-        await validateOnChainDecimals(
-            contract,
-            tokenName,
-            provider
-        );
-
-        const supply = await contract.totalSupply();
+        const [
+            ,
+            supply
+        ] = await Promise.all([
+            validateOnChainDecimals(
+                contract,
+                tokenName
+            ),
+            contract.totalSupply()
+        ]);
 
         return {
             raw: supply,
@@ -521,16 +517,19 @@ export async function getAllowance(
             provider
         );
 
-        await validateOnChainDecimals(
-            contract,
-            tokenName,
-            provider
-        );
-
-        const allowance = await contract.allowance(
-            ownerAddress,
-            spenderAddress
-        );
+        const [
+            ,
+            allowance
+        ] = await Promise.all([
+            validateOnChainDecimals(
+                contract,
+                tokenName
+            ),
+            contract.allowance(
+                ownerAddress,
+                spenderAddress
+            )
+        ]);
 
         return {
             raw: allowance,

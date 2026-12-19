@@ -1,56 +1,20 @@
 
 /**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: STAKING MAIN CONTROLLER
- * FILE: member/staking/staking.js
- * NETWORK: Polygon Mainnet
- * ============================================================
+ * Josjis staking application controller.
  *
- * PURPOSE:
- * Controls the JosJis staking application interface.
- *
- * RESPONSIBILITIES:
- * 1. Synchronize AppKit wallet sessions.
- * 2. Retrieve transaction signers through Core Transaction Manager.
- * 3. Initialize and validate staking contracts.
- * 4. Load dashboard overview independently from position history.
- * 5. Display all staking positions.
- * 6. Handle staking approval and transactions.
- * 7. Handle principal withdrawals and reward claims.
- * 8. Refresh dashboard information automatically.
- * 9. Update staking countdowns.
- *
- * ARCHITECTURE:
- * - AppKit: Wallet connection.
- * - Core Transaction Manager: Transaction signing.
- * - Core RPC Manager: Blockchain read operations.
- * - Staking modules: Contract reads and staking operations.
- *
- * IMPORTANT:
- * This controller does not create its own RPC provider.
- * ============================================================
+ * Wallet access and session synchronization are handled by Core Wallet.
+ * Transaction signer management is handled by Core Transaction.
+ * Contract reads and staking actions remain in their dedicated modules.
  */
 
-// ============================================================
-// IMPORT APPKIT
-// ============================================================
-
 import {
-    modal
-} from "../../web3/web3-config.js";
-
-// ============================================================
-// IMPORT CONFIGURATION
-// ============================================================
+    Wallet,
+    Transaction
+} from "../../assets/js/core/index.js";
 
 import {
     CONFIG
 } from "./modules/config.js";
-
-// ============================================================
-// IMPORT HELPERS
-// ============================================================
 
 import {
     formatJJS,
@@ -60,28 +24,11 @@ import {
     shortenAddress
 } from "./modules/helpers.js";
 
-// ============================================================
-// IMPORT CONTRACT READS
-// ============================================================
-
 import {
     validateStakingContract,
     getDurationConfig,
     getJJSBalance
 } from "./modules/contracts.js";
-
-// ============================================================
-// IMPORT CORE TRANSACTION MANAGER
-// ============================================================
-
-import {
-    clearWalletSession,
-    getWalletSigner
-} from "../../assets/js/core/transaction-manager.js";
-
-// ============================================================
-// IMPORT STAKING ACTIONS
-// ============================================================
 
 import {
     approveJJS,
@@ -90,10 +37,6 @@ import {
     claimReward
 } from "./modules/staking-actions.js";
 
-// ============================================================
-// IMPORT DASHBOARD MODULE
-// ============================================================
-
 import {
     loadDashboardOverview,
     loadDashboardPositions,
@@ -101,7 +44,7 @@ import {
 } from "./modules/dashboard.js";
 
 // ============================================================
-// 1. DOM ELEMENTS
+// DOM ELEMENTS
 // ============================================================
 
 const $ = (id) => document.getElementById(id);
@@ -132,7 +75,7 @@ const elements = {
 };
 
 // ============================================================
-// 2. APPLICATION STATE
+// APPLICATION STATE
 // ============================================================
 
 const state = {
@@ -158,13 +101,12 @@ const state = {
 let refreshInterval = null;
 let countdownInterval = null;
 
-// Wallet synchronization controls.
 let walletSyncSequence = 0;
 let walletSyncTask = null;
 let walletSyncPending = false;
 let walletConnectTask = null;
+let walletSessionUnsubscribe = null;
 
-// Dashboard request controls.
 let dashboardRefreshSequence = 0;
 
 let overviewTask = null;
@@ -173,19 +115,12 @@ let overviewTaskWallet = null;
 let positionsTask = null;
 let positionsTaskWallet = null;
 
-let appKitListenersInitialized = false;
+let walletSessionListenerInitialized = false;
 
 // ============================================================
-// 3. UI HELPERS
+// UI HELPERS
 // ============================================================
 
-/**
- * Updates a message element.
- *
- * @param {HTMLElement} element - Target element.
- * @param {string} message - Message text.
- * @param {string} type - Message type.
- */
 function setMessage(element, message, type = "") {
     if (!element) return;
 
@@ -193,30 +128,19 @@ function setMessage(element, message, type = "") {
     element.dataset.type = type;
 }
 
-/**
- * Updates a button loading state.
- *
- * @param {HTMLElement} button - Target button.
- * @param {boolean} loading - Loading state.
- * @param {string} originalText - Original button text.
- */
 function setButtonLoading(button, loading, originalText) {
     if (!button) return;
 
     button.disabled = loading;
-
     button.textContent = loading
         ? "Please wait..."
         : originalText;
 }
 
 // ============================================================
-// 4. UPDATE ACTION BUTTONS
+// ACTION BUTTONS
 // ============================================================
 
-/**
- * Updates transaction and refresh button availability.
- */
 function updateActionButtons() {
     const transactionReady =
         state.connected &&
@@ -231,45 +155,36 @@ function updateActionButtons() {
         !state.refreshing;
 
     if (elements.stakeAmount) {
-        elements.stakeAmount.disabled =
-            !controlsEnabled;
+        elements.stakeAmount.disabled = !controlsEnabled;
     }
 
     if (elements.maxBtn) {
-        elements.maxBtn.disabled =
-            !controlsEnabled;
+        elements.maxBtn.disabled = !controlsEnabled;
     }
 
     if (elements.stakeDuration) {
-        elements.stakeDuration.disabled =
-            !controlsEnabled;
+        elements.stakeDuration.disabled = !controlsEnabled;
     }
 
     if (elements.stakeBtn) {
-        elements.stakeBtn.disabled =
-            !controlsEnabled;
+        elements.stakeBtn.disabled = !controlsEnabled;
 
         if (!state.busy) {
             if (!state.connected) {
                 elements.stakeBtn.textContent =
                     "Connect Wallet to Stake";
-
             } else if (state.chainId !== CONFIG.chainId) {
                 elements.stakeBtn.textContent =
                     "Switch to Polygon to Stake";
-
             } else if (!state.providerReady) {
                 elements.stakeBtn.textContent =
                     "Checking Transaction Signer...";
-
             } else if (!state.contractReady) {
                 elements.stakeBtn.textContent =
                     "Staking Contract Unavailable";
-
             } else if (state.stakingPaused) {
                 elements.stakeBtn.textContent =
                     "Staking Paused";
-
             } else {
                 elements.stakeBtn.textContent =
                     "Approve & Stake JJS";
@@ -300,15 +215,9 @@ function updateActionButtons() {
 }
 
 // ============================================================
-// 5. WALLET UI
+// WALLET UI
 // ============================================================
 
-/**
- * Updates the connected wallet interface.
- *
- * @param {boolean} connected - Wallet connection state.
- * @param {string|null} address - Wallet address.
- */
 function setWalletUI(connected, address = null) {
     state.connected = connected;
     state.walletAddress = address;
@@ -349,9 +258,6 @@ function setWalletUI(connected, address = null) {
     updateActionButtons();
 }
 
-/**
- * Clears wallet-related application state.
- */
 function clearWalletUI() {
     walletSyncSequence++;
     dashboardRefreshSequence++;
@@ -361,7 +267,6 @@ function clearWalletUI() {
 
     state.connected = false;
     state.providerReady = false;
-
     state.chainId = null;
 
     state.refreshing = false;
@@ -375,7 +280,7 @@ function clearWalletUI() {
     positionsTask = null;
     positionsTaskWallet = null;
 
-    clearWalletSession();
+    Transaction.clearWalletSession();
 
     setWalletUI(false);
 
@@ -401,44 +306,29 @@ function clearWalletUI() {
 }
 
 // ============================================================
-// 6. APPKIT WALLET SYNCHRONIZATION
+// CORE WALLET SYNCHRONIZATION
 // ============================================================
 
-/**
- * Performs one wallet synchronization operation.
- *
- * @returns {Promise<void>}
- */
 async function performWalletSync() {
     const sequence = ++walletSyncSequence;
 
     try {
-        if (
-            !modal ||
-            typeof modal.getAddress !== "function" ||
-            typeof modal.getChainId !== "function"
-        ) {
-            throw new Error(
-                "AppKit account information is unavailable."
-            );
-        }
+        const session = Wallet.getSessionSnapshot();
 
-        const address = modal.getAddress();
-        const chainId = modal.getChainId();
+        const address = session.address;
+        const normalizedChainId = session.chainId;
 
-        if (!address) {
+        if (!session.connected || !address) {
             clearWalletUI();
             return;
         }
-
-        const normalizedChainId = Number(chainId);
 
         const previousAddress = state.walletAddress;
 
         const accountChanged =
             previousAddress &&
             previousAddress.toLowerCase() !==
-            address.toLowerCase();
+                address.toLowerCase();
 
         if (accountChanged) {
             dashboardRefreshSequence++;
@@ -458,10 +348,8 @@ async function performWalletSync() {
         const sameWallet =
             previousAddress &&
             previousAddress.toLowerCase() ===
-            address.toLowerCase();
+                address.toLowerCase();
 
-        // Avoid requesting the signer again when the
-        // current wallet session is already ready.
         if (
             sameWallet &&
             state.providerReady &&
@@ -482,7 +370,7 @@ async function performWalletSync() {
         setWalletUI(true, address);
 
         if (normalizedChainId !== CONFIG.chainId) {
-            clearWalletSession();
+            Transaction.clearWalletSession();
 
             setMessage(
                 elements.stakingMessage,
@@ -491,7 +379,6 @@ async function performWalletSync() {
             );
 
             updateActionButtons();
-
             startDashboardRefresh();
 
             return;
@@ -502,25 +389,21 @@ async function performWalletSync() {
             "Checking transaction signer..."
         );
 
-        const signer = await getWalletSigner();
-
+        const signer = await Transaction.getWalletSigner();
         const signerAddress = await signer.getAddress();
 
-        // Check whether AppKit still reports the same
-        // account and network after signer initialization.
-        const latestAddress = modal.getAddress();
-        const latestChainId = Number(modal.getChainId());
+        const latestSession = Wallet.getSessionSnapshot();
 
-        if (
-            sequence !== walletSyncSequence
-        ) {
+        if (sequence !== walletSyncSequence) {
             return;
         }
 
         if (
-            !latestAddress ||
-            latestAddress.toLowerCase() !== address.toLowerCase() ||
-            latestChainId !== normalizedChainId
+            !latestSession.connected ||
+            !latestSession.address ||
+            latestSession.address.toLowerCase() !==
+                address.toLowerCase() ||
+            latestSession.chainId !== normalizedChainId
         ) {
             walletSyncPending = true;
             return;
@@ -535,9 +418,7 @@ async function performWalletSync() {
             );
         }
 
-        state.walletProvider =
-            signer.provider || signer;
-
+        state.walletProvider = signer.provider || signer;
         state.providerReady = true;
 
         setMessage(
@@ -547,12 +428,11 @@ async function performWalletSync() {
         );
 
         updateActionButtons();
-
         startDashboardRefresh();
 
     } catch (error) {
         console.error(
-            "AppKit wallet synchronization error:",
+            "Wallet synchronization error:",
             error
         );
 
@@ -563,7 +443,7 @@ async function performWalletSync() {
         state.walletProvider = null;
         state.providerReady = false;
 
-        clearWalletSession();
+        Transaction.clearWalletSession();
 
         updateActionButtons();
 
@@ -577,14 +457,6 @@ async function performWalletSync() {
     }
 }
 
-/**
- * Serializes wallet synchronization requests.
- *
- * Multiple AppKit events are combined into one
- * synchronization queue instead of running concurrently.
- *
- * @returns {Promise<void>}
- */
 function syncAppKitWallet() {
     walletSyncPending = true;
 
@@ -595,14 +467,11 @@ function syncAppKitWallet() {
     walletSyncTask = (async () => {
         while (walletSyncPending) {
             walletSyncPending = false;
-
             await performWalletSync();
         }
     })().finally(() => {
         walletSyncTask = null;
 
-        // Process an event that arrived while the
-        // previous synchronization task was finishing.
         if (walletSyncPending) {
             void syncAppKitWallet();
         }
@@ -612,64 +481,44 @@ function syncAppKitWallet() {
 }
 
 // ============================================================
-// 7. APPKIT LISTENERS
+// CORE WALLET SESSION LISTENER
 // ============================================================
 
-/**
- * Registers AppKit wallet listeners.
- *
- * Account and network events use the same serialized
- * synchronization queue.
- *
- * State subscription is used only as a fallback.
- */
-function setupAppKitListeners() {
-    if (appKitListenersInitialized) return;
+function setupWalletSessionListener() {
+    if (walletSessionListenerInitialized) return;
 
-    appKitListenersInitialized = true;
+    try {
+        walletSessionUnsubscribe = Wallet.subscribeSession(
+            () => {
+                void syncAppKitWallet();
+            },
+            {
+                emitCurrent: false
+            }
+        );
 
-    let hasDedicatedListeners = false;
+        walletSessionListenerInitialized = true;
 
-    if (typeof modal.subscribeAccount === "function") {
-        modal.subscribeAccount(() => {
-            void syncAppKitWallet();
-        });
+    } catch (error) {
+        walletSessionListenerInitialized = false;
 
-        hasDedicatedListeners = true;
-    }
+        console.error(
+            "Wallet session subscription error:",
+            error
+        );
 
-    if (typeof modal.subscribeNetwork === "function") {
-        modal.subscribeNetwork(() => {
-            void syncAppKitWallet();
-        });
-
-        hasDedicatedListeners = true;
-    }
-
-    // Use the general state listener only when
-    // dedicated account and network listeners are absent.
-    if (
-        !hasDedicatedListeners &&
-        typeof modal.subscribeState === "function"
-    ) {
-        modal.subscribeState(() => {
-            void syncAppKitWallet();
-        });
+        setMessage(
+            elements.stakingMessage,
+            getErrorMessage(error),
+            "error"
+        );
     }
 }
 
 // ============================================================
-// 8. WALLET CONNECTION
+// WALLET CONNECTION
 // ============================================================
 
-/**
- * Opens the AppKit wallet connection modal.
- *
- * Prevents repeated connection requests while one
- * connection operation is still running.
- *
- * @returns {Promise<void>}
- */
 function connectWallet() {
     if (walletConnectTask) {
         return walletConnectTask;
@@ -677,19 +526,12 @@ function connectWallet() {
 
     walletConnectTask = (async () => {
         try {
-            if (!modal || typeof modal.open !== "function") {
-                throw new Error(
-                    "Wallet connection modal is unavailable."
-                );
-            }
-
             setMessage(
                 elements.stakingMessage,
                 "Opening wallet connection..."
             );
 
-            await modal.open();
-
+            await Wallet.openConnectModal();
             await syncAppKitWallet();
 
         } catch (error) {
@@ -713,14 +555,9 @@ function connectWallet() {
 }
 
 // ============================================================
-// 9. CONTRACT INITIALIZATION
+// CONTRACT INITIALIZATION
 // ============================================================
 
-/**
- * Validates the deployed staking contract.
- *
- * @returns {Promise<boolean>} Validation result.
- */
 async function initializeContracts() {
     if (state.contractReady) {
         return true;
@@ -775,12 +612,9 @@ async function initializeContracts() {
 }
 
 // ============================================================
-// 10. DURATION CONFIGURATION
+// DURATION CONFIGURATION
 // ============================================================
 
-/**
- * Updates the selected staking duration reward information.
- */
 async function updateDurationInfo() {
     if (!elements.stakeDuration) return;
 
@@ -824,7 +658,6 @@ async function updateDurationInfo() {
         }
 
         setMessage(elements.stakeMessage, "");
-
         updateStakeEstimate();
 
     } catch (error) {
@@ -846,12 +679,9 @@ async function updateDurationInfo() {
 }
 
 // ============================================================
-// 11. STAKE REWARD ESTIMATE
+// STAKE REWARD ESTIMATE
 // ============================================================
 
-/**
- * Calculates the estimated staking reward.
- */
 function updateStakeEstimate() {
     if (!elements.estimatedReward) return;
 
@@ -875,14 +705,9 @@ function updateStakeEstimate() {
 }
 
 // ============================================================
-// 12. DASHBOARD OVERVIEW UPDATE
+// DASHBOARD UPDATES
 // ============================================================
 
-/**
- * Updates primary dashboard values independently from positions.
- *
- * @param {object} data - Dashboard overview data.
- */
 function updateDashboardOverview(data) {
     if (data.balanceLoaded && elements.availableBalance) {
         elements.availableBalance.textContent =
@@ -904,15 +729,6 @@ function updateDashboardOverview(data) {
     updateActionButtons();
 }
 
-// ============================================================
-// 13. DASHBOARD POSITION UPDATE
-// ============================================================
-
-/**
- * Updates position-related dashboard values.
- *
- * @param {object} summary - Position summary.
- */
 function updateDashboardPositions(summary) {
     state.positions = summary.positions || [];
 
@@ -935,15 +751,9 @@ function updateDashboardPositions(summary) {
 }
 
 // ============================================================
-// 14. DASHBOARD OVERVIEW REFRESH
+// DASHBOARD OVERVIEW REFRESH
 // ============================================================
 
-/**
- * Loads dashboard overview without waiting for position history.
- *
- * @param {string} walletAddress - Active wallet address.
- * @param {number} requestSequence - Dashboard request sequence.
- */
 async function refreshDashboardOverview(
     walletAddress,
     requestSequence
@@ -959,7 +769,6 @@ async function refreshDashboardOverview(
 
     const task = (async () => {
         state.refreshing = true;
-
         updateActionButtons();
 
         try {
@@ -1029,15 +838,9 @@ async function refreshDashboardOverview(
 }
 
 // ============================================================
-// 15. DASHBOARD POSITION REFRESH
+// DASHBOARD POSITION REFRESH
 // ============================================================
 
-/**
- * Loads position history independently in the background.
- *
- * @param {string} walletAddress - Active wallet address.
- * @param {number} requestSequence - Dashboard request sequence.
- */
 async function refreshDashboardPositions(
     walletAddress,
     requestSequence
@@ -1055,7 +858,6 @@ async function refreshDashboardPositions(
         state.positionsLoading = true;
 
         renderPositions(state.positions);
-
         updateActionButtons();
 
         try {
@@ -1095,7 +897,6 @@ async function refreshDashboardPositions(
                 walletAddress === state.walletAddress
             ) {
                 state.positionsLoading = false;
-
                 updateActionButtons();
 
                 if (state.positions.length === 0) {
@@ -1116,14 +917,9 @@ async function refreshDashboardPositions(
 }
 
 // ============================================================
-// 16. DASHBOARD REFRESH
+// DASHBOARD REFRESH
 // ============================================================
 
-/**
- * Starts dashboard overview and position history independently.
- *
- * @returns {Promise<void>} Overview refresh operation.
- */
 function refreshAll() {
     if (!state.connected || !state.walletAddress) {
         return Promise.resolve();
@@ -1213,26 +1009,16 @@ function refreshAll() {
     return task;
 }
 
-/**
- * Starts dashboard refresh without blocking wallet synchronization.
- */
 function startDashboardRefresh() {
     void refreshAll();
 }
 
 // ============================================================
-// 17. RENDER POSITIONS
+// RENDER POSITIONS
 // ============================================================
 
-/**
- * Creates a position card.
- *
- * @param {object} position - Formatted staking position.
- * @returns {HTMLElement} Position card.
- */
 function createPositionElement(position) {
     const card = document.createElement("div");
-
     card.className = "position-card";
 
     const title = document.createElement("h3");
@@ -1328,11 +1114,6 @@ function createPositionElement(position) {
     return card;
 }
 
-/**
- * Renders all staking positions.
- *
- * @param {object[]} positions - Position list.
- */
 function renderPositions(positions) {
     if (!elements.positionsContainer) return;
 
@@ -1348,7 +1129,6 @@ function renderPositions(positions) {
             : "Connect your wallet to view positions.";
 
         elements.positionsContainer.appendChild(empty);
-
         return;
     }
 
@@ -1362,12 +1142,9 @@ function renderPositions(positions) {
 }
 
 // ============================================================
-// 18. COUNTDOWN REFRESH
+// COUNTDOWN REFRESH
 // ============================================================
 
-/**
- * Updates all visible staking countdowns.
- */
 function updateCountdowns() {
     if (!elements.positionsContainer) return;
 
@@ -1384,15 +1161,9 @@ function updateCountdowns() {
 }
 
 // ============================================================
-// 19. TRANSACTION READINESS
+// TRANSACTION READINESS
 // ============================================================
 
-/**
- * Validates wallet and contract readiness before transactions.
- *
- * @returns {Promise<void>}
- * @throws {Error} If transaction requirements are not satisfied.
- */
 async function requireTransactionReady() {
     if (!state.connected || !state.walletAddress) {
         throw new Error(
@@ -1427,8 +1198,7 @@ async function requireTransactionReady() {
         );
     }
 
-    const signer = await getWalletSigner();
-
+    const signer = await Transaction.getWalletSigner();
     const signerAddress = await signer.getAddress();
 
     if (
@@ -1442,15 +1212,9 @@ async function requireTransactionReady() {
 }
 
 // ============================================================
-// 20. APPROVE AND STAKE
+// APPROVE AND STAKE
 // ============================================================
 
-/**
- * Handles JJS approval and staking transactions.
- *
- * The transaction lock is activated before any asynchronous
- * readiness checks to prevent repeated user submissions.
- */
 async function handleStake() {
     if (state.busy) return;
 
@@ -1563,16 +1327,9 @@ async function handleStake() {
 }
 
 // ============================================================
-// 21. POSITION ACTIONS
+// POSITION ACTIONS
 // ============================================================
 
-/**
- * Handles principal withdrawal and reward claim transactions.
- *
- * @param {string} action - Position action.
- * @param {string} positionId - Position ID.
- * @param {HTMLElement} button - Triggering button.
- */
 async function handlePositionAction(
     action,
     positionId,
@@ -1650,12 +1407,9 @@ async function handlePositionAction(
 }
 
 // ============================================================
-// 22. MAX BUTTON
+// MAX BALANCE
 // ============================================================
 
-/**
- * Sets the staking amount to the available JJS balance.
- */
 async function handleMaxAmount() {
     if (!state.connected || !state.walletAddress) {
         setMessage(
@@ -1705,12 +1459,9 @@ async function handleMaxAmount() {
 }
 
 // ============================================================
-// 23. COPY WALLET ADDRESS
+// COPY WALLET ADDRESS
 // ============================================================
 
-/**
- * Copies the connected wallet address.
- */
 async function handleCopyAddress() {
     if (!state.walletAddress) return;
 
@@ -1740,12 +1491,9 @@ async function handleCopyAddress() {
 }
 
 // ============================================================
-// 24. EVENT LISTENERS
+// EVENT LISTENERS
 // ============================================================
 
-/**
- * Registers staking interface event listeners.
- */
 function setupEventListeners() {
     elements.connectBtn?.addEventListener(
         "click",
@@ -1801,25 +1549,20 @@ function setupEventListeners() {
 }
 
 // ============================================================
-// 25. INITIALIZE APPLICATION
+// INITIALIZE APPLICATION
 // ============================================================
 
-/**
- * Initializes contracts, wallet listeners, and refresh timers.
- */
 async function initialize() {
     console.log(
-        "JosJis Staking initializing..."
+        "josjis staking initializing..."
     );
 
     updateActionButtons();
 
     setupEventListeners();
 
-    // Register wallet listeners before asynchronous initialization.
-    setupAppKitListeners();
+    setupWalletSessionListener();
 
-    // Start automatic dashboard refresh.
     if (!refreshInterval) {
         refreshInterval = setInterval(
             () => {
@@ -1836,7 +1579,6 @@ async function initialize() {
         );
     }
 
-    // Start position countdown updates.
     if (!countdownInterval) {
         countdownInterval = setInterval(
             updateCountdowns,
@@ -1844,23 +1586,21 @@ async function initialize() {
         );
     }
 
-    // Validate the staking contract.
     await initializeContracts();
 
     if (state.contractReady) {
         void updateDurationInfo();
     }
 
-    // Synchronize the initial wallet session.
     await syncAppKitWallet();
 
     console.log(
-        "JosJis Staking initialized."
+        "josjis staking initialized."
     );
 }
 
 // ============================================================
-// 26. START APPLICATION
+// START APPLICATION
 // ============================================================
 
 if (document.readyState === "loading") {

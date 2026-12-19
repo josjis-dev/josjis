@@ -159,7 +159,7 @@
 <script type="module">
 
 // ============================================================
-// 1. IMPORT APPLICATION MODULES
+// IMPORT APPLICATION MODULES
 // ============================================================
 
 import {
@@ -169,15 +169,12 @@ import {
 
 import {
     Registry,
+    Wallet,
     Token
 } from "./assets/js/core/index.js";
 
-import {
-    modal
-} from "./web3/web3-config.js";
-
 // ============================================================
-// 2. HTML ELEMENTS
+// HTML ELEMENTS
 // ============================================================
 
 const connectBtn =
@@ -232,7 +229,7 @@ const requiredElements = [
 ];
 
 // ============================================================
-// 3. APPLICATION STATE
+// APPLICATION STATE
 // ============================================================
 
 let appConfig = null;
@@ -254,12 +251,13 @@ let refreshQueued = false;
 let initialized = false;
 let disconnecting = false;
 
+let walletSessionUnsubscribe = null;
+
 // ============================================================
-// 4. STATUS MANAGEMENT
+// STATUS MANAGEMENT
 // ============================================================
 
 function setStatus(message, type = "") {
-
     statusBox.textContent = message;
     statusBox.className = "status";
 
@@ -269,11 +267,10 @@ function setStatus(message, type = "") {
 }
 
 // ============================================================
-// 5. VALIDATION HELPERS
+// VALIDATION HELPERS
 // ============================================================
 
 function isValidAddress(address) {
-
     return (
         typeof address === "string" &&
         /^0x[a-fA-F0-9]{40}$/.test(address)
@@ -281,7 +278,6 @@ function isValidAddress(address) {
 }
 
 function normalizeChainId(chainId) {
-
     if (
         typeof chainId === "string" &&
         chainId.startsWith("eip155:")
@@ -300,11 +296,10 @@ function normalizeChainId(chainId) {
 }
 
 // ============================================================
-// 6. CONFIGURATION VALIDATION
+// CONFIGURATION VALIDATION
 // ============================================================
 
 function validateConfiguration() {
-
     if (!appConfig) {
         throw new Error(
             "Central application configuration is unavailable."
@@ -356,52 +351,42 @@ function validateConfiguration() {
 }
 
 // ============================================================
-// 7. CORE MODULE VALIDATION
+// CORE MODULE VALIDATION
 // ============================================================
 
 function validateCoreModules() {
+    const requiredWalletMethods = [
+        "getAddress",
+        "getChainId",
+        "getSessionSnapshot",
+        "openConnectModal",
+        "disconnectWallet",
+        "subscribeSession"
+    ];
 
-    if (
-        typeof Token.getAllBalances !== "function"
-    ) {
-        throw new Error(
-            "Core Token Manager is missing getAllBalances."
-        );
+    for (const method of requiredWalletMethods) {
+        if (typeof Wallet[method] !== "function") {
+            throw new Error(
+                "Core Wallet Manager is missing " + method + "."
+            );
+        }
     }
 
-    if (
-        !modal ||
-        typeof modal.getAddress !== "function" ||
-        typeof modal.getChainId !== "function" ||
-        typeof modal.open !== "function" ||
-        typeof modal.subscribeState !== "function" ||
-        typeof modal.subscribeAccount !== "function" ||
-        typeof modal.subscribeNetwork !== "function"
-    ) {
+    if (typeof Token.getAllBalances !== "function") {
         throw new Error(
-            "The AppKit wallet interface is incomplete."
+            "Core Token Manager is missing getAllBalances."
         );
     }
 }
 
 // ============================================================
-// 8. CURRENT WALLET SESSION
+// CURRENT WALLET SESSION
 // ============================================================
 
 function getCurrentAddress() {
-
     try {
-
-        const address = modal.getAddress();
-
-        if (!isValidAddress(address)) {
-            return null;
-        }
-
-        return address;
-
+        return Wallet.getAddress();
     } catch (error) {
-
         console.error(
             "[Dashboard] Wallet state error:",
             error
@@ -412,26 +397,9 @@ function getCurrentAddress() {
 }
 
 function getCurrentChainId() {
-
     try {
-
-        const chainId = modal.getChainId();
-
-        if (
-            chainId === null ||
-            chainId === undefined
-        ) {
-            return null;
-        }
-
-        const normalized = normalizeChainId(chainId);
-
-        return Number.isSafeInteger(normalized)
-            ? normalized
-            : null;
-
+        return Wallet.getChainId();
     } catch (error) {
-
         console.error(
             "[Dashboard] Network state error:",
             error
@@ -442,7 +410,6 @@ function getCurrentChainId() {
 }
 
 function isCurrentSession(address, requestId) {
-
     if (requestId !== refreshRequestId) {
         return false;
     }
@@ -460,11 +427,10 @@ function isCurrentSession(address, requestId) {
 }
 
 // ============================================================
-// 9. DISPLAY CONFIGURATION
+// DISPLAY CONFIGURATION
 // ============================================================
 
 function displayConfiguration() {
-
     contractAddressElement.textContent =
         jjsContractAddress;
 
@@ -478,11 +444,10 @@ function displayConfiguration() {
 }
 
 // ============================================================
-// 10. AUTO REFRESH MANAGEMENT
+// AUTO REFRESH MANAGEMENT
 // ============================================================
 
 function stopAutoRefresh() {
-
     if (autoRefreshTimer !== null) {
         clearInterval(autoRefreshTimer);
         autoRefreshTimer = null;
@@ -490,24 +455,20 @@ function stopAutoRefresh() {
 }
 
 function startAutoRefresh() {
-
     if (autoRefreshTimer !== null) {
         return;
     }
 
     autoRefreshTimer = setInterval(() => {
-
-        syncWallet(null, true);
-
+        syncWallet(true);
     }, autoRefreshIntervalMs);
 }
 
 // ============================================================
-// 11. SHOW CONNECTED WALLET
+// SHOW CONNECTED WALLET
 // ============================================================
 
 function showConnectedWallet(address) {
-
     activeAddress = address;
     lastWrongNetworkAddress = null;
 
@@ -533,11 +494,10 @@ function showConnectedWallet(address) {
 }
 
 // ============================================================
-// 12. RESET DASHBOARD
+// RESET DASHBOARD
 // ============================================================
 
 function resetDashboard() {
-
     const wasConnected =
         activeAddress !== null ||
         lastWrongNetworkAddress !== null;
@@ -586,11 +546,10 @@ function resetDashboard() {
 }
 
 // ============================================================
-// 13. SHOW WRONG NETWORK
+// SHOW WRONG NETWORK
 // ============================================================
 
 function showWrongNetwork(address) {
-
     const normalizedAddress =
         address.toLowerCase();
 
@@ -643,11 +602,10 @@ function showWrongNetwork(address) {
 }
 
 // ============================================================
-// 14. FORMAT TOKEN BALANCE
+// FORMAT TOKEN BALANCE
 // ============================================================
 
 function formatTokenBalance(value) {
-
     if (
         value === null ||
         value === undefined
@@ -674,11 +632,10 @@ function formatTokenBalance(value) {
 }
 
 // ============================================================
-// 15. REFRESH DASHBOARD
+// REFRESH DASHBOARD
 // ============================================================
 
 async function refreshDashboard() {
-
     const address = getCurrentAddress();
 
     if (!address) {
@@ -689,7 +646,6 @@ async function refreshDashboard() {
     const chainId = getCurrentChainId();
 
     if (chainId === null) {
-
         setStatus(
             "Checking wallet network...",
             "error"
@@ -714,7 +670,6 @@ async function refreshDashboard() {
     refreshQueued = false;
 
     try {
-
         showConnectedWallet(address);
 
         networkNameElement.textContent =
@@ -728,20 +683,12 @@ async function refreshDashboard() {
             "connected"
         );
 
-        // ----------------------------------------------------
-        // READ TOKEN BALANCES
-        // ----------------------------------------------------
-
         const balances =
             await Token.getAllBalances(address);
 
         if (!isCurrentSession(address, requestId)) {
             return;
         }
-
-        // ----------------------------------------------------
-        // VERIFY NETWORK
-        // ----------------------------------------------------
 
         const latestChainId =
             getCurrentChainId();
@@ -753,10 +700,6 @@ async function refreshDashboard() {
             showWrongNetwork(address);
             return;
         }
-
-        // ----------------------------------------------------
-        // VALIDATE JJS BALANCE
-        // ----------------------------------------------------
 
         const jjs = balances?.JJS;
 
@@ -771,10 +714,6 @@ async function refreshDashboard() {
                 "JJS balance data is unavailable."
             );
         }
-
-        // ----------------------------------------------------
-        // UPDATE DASHBOARD
-        // ----------------------------------------------------
 
         jjsBalanceElement.textContent =
             formatTokenBalance(jjs.formatted) + " JJS";
@@ -791,14 +730,12 @@ async function refreshDashboard() {
         );
 
     } catch (error) {
-
         console.error(
             "[Dashboard] Balance loading error:",
             error
         );
 
         if (isCurrentSession(address, requestId)) {
-
             jjsBalanceElement.textContent =
                 "Unable to load";
 
@@ -809,11 +746,9 @@ async function refreshDashboard() {
         }
 
     } finally {
-
         refreshInProgress = false;
 
         if (refreshQueued) {
-
             refreshQueued = false;
 
             if (getCurrentAddress()) {
@@ -824,27 +759,15 @@ async function refreshDashboard() {
 }
 
 // ============================================================
-// 16. WALLET SYNCHRONIZATION
+// WALLET SYNCHRONIZATION
 // ============================================================
 
-function syncWallet(
-    accountAddress = null,
-    forceRefresh = false
-) {
-
-    let address;
-    let chainId;
+function syncWallet(forceRefresh = false) {
+    let snapshot;
 
     try {
-
-        address =
-            modal.getAddress() || accountAddress;
-
-        chainId =
-            modal.getChainId();
-
+        snapshot = Wallet.getSessionSnapshot();
     } catch (error) {
-
         console.error(
             "[Dashboard] Wallet synchronization error:",
             error
@@ -858,15 +781,18 @@ function syncWallet(
         return;
     }
 
-    if (!isValidAddress(address)) {
+    const address = snapshot.address;
+    const chainId = snapshot.chainId;
+
+    if (
+        !snapshot.connected ||
+        !isValidAddress(address)
+    ) {
         resetDashboard();
         return;
     }
 
-    if (
-        chainId === null ||
-        chainId === undefined
-    ) {
+    if (chainId === null) {
         setStatus(
             "Checking wallet network...",
             "error"
@@ -875,10 +801,7 @@ function syncWallet(
         return;
     }
 
-    const currentChainId =
-        normalizeChainId(chainId);
-
-    if (currentChainId !== expectedChainId) {
+    if (chainId !== expectedChainId) {
         showWrongNetwork(address);
         return;
     }
@@ -888,7 +811,6 @@ function syncWallet(
         activeAddress.toLowerCase() !== address.toLowerCase();
 
     if (addressChanged) {
-
         refreshRequestId++;
         refreshQueued = false;
 
@@ -911,11 +833,10 @@ function syncWallet(
 }
 
 // ============================================================
-// 17. CONNECT WALLET
+// CONNECT WALLET
 // ============================================================
 
 async function handleConnect() {
-
     if (connectBtn.disabled) {
         return;
     }
@@ -927,15 +848,12 @@ async function handleConnect() {
     );
 
     try {
-
-        await modal.open({
-            view: "Connect"
-        });
+        await Wallet.openConnectModal();
 
         const address = getCurrentAddress();
 
         if (address) {
-            syncWallet(address, true);
+            syncWallet(true);
         } else {
             setStatus(
                 "Select a wallet to continue."
@@ -943,7 +861,6 @@ async function handleConnect() {
         }
 
     } catch (error) {
-
         console.error(
             "[Dashboard] Connect error:",
             error
@@ -955,30 +872,16 @@ async function handleConnect() {
         );
 
     } finally {
-
         connectBtn.disabled = false;
     }
 }
 
 // ============================================================
-// 18. DISCONNECT WALLET
+// DISCONNECT WALLET
 // ============================================================
 
 async function handleDisconnect() {
-
     if (disconnecting) {
-        return;
-    }
-
-    if (
-        !modal ||
-        typeof modal.disconnect !== "function"
-    ) {
-        setStatus(
-            "Wallet disconnect is unavailable.",
-            "error"
-        );
-
         return;
     }
 
@@ -990,13 +893,11 @@ async function handleDisconnect() {
     );
 
     try {
-
-        await modal.disconnect();
+        await Wallet.disconnectWallet();
 
         resetDashboard();
 
     } catch (error) {
-
         console.error(
             "[Dashboard] Disconnect error:",
             error
@@ -1008,7 +909,6 @@ async function handleDisconnect() {
         );
 
     } finally {
-
         disconnecting = false;
         disconnectBtn.disabled = false;
 
@@ -1019,58 +919,47 @@ async function handleDisconnect() {
 }
 
 // ============================================================
-// 19. WALLET EVENT LISTENERS
+// WALLET EVENT LISTENERS
 // ============================================================
 
 function registerWalletListeners() {
+    if (walletSessionUnsubscribe) {
+        walletSessionUnsubscribe();
+    }
 
-    modal.subscribeState(() => {
-        syncWallet();
-    });
-
-    modal.subscribeAccount(account => {
-
-        if (account?.address) {
-            syncWallet(account.address);
-            return;
+    walletSessionUnsubscribe = Wallet.subscribeSession(
+        () => {
+            syncWallet();
+        },
+        {
+            emitCurrent: false
         }
-
-        if (account?.isConnected === false) {
-            resetDashboard();
-        }
-    });
-
-    modal.subscribeNetwork(() => {
-        syncWallet();
-    });
+    );
 }
 
 // ============================================================
-// 20. RESTORE WALLET SESSION
+// RESTORE WALLET SESSION
 // ============================================================
 
 async function restoreWalletSession() {
-
     setStatus(
         "Restoring saved wallet session..."
     );
 
     for (let attempt = 0; attempt < 40; attempt++) {
-
         try {
+            const snapshot =
+                Wallet.getSessionSnapshot();
 
-            const address =
-                modal.getAddress();
-
-            if (isValidAddress(address)) {
-
-                syncWallet(address);
-
+            if (
+                snapshot.connected &&
+                isValidAddress(snapshot.address)
+            ) {
+                syncWallet();
                 return;
             }
 
         } catch (error) {
-
             console.error(
                 "[Dashboard] Wallet restore error:",
                 error
@@ -1088,11 +977,10 @@ async function restoreWalletSession() {
 }
 
 // ============================================================
-// 21. COPY CONTRACT ADDRESS
+// COPY CONTRACT ADDRESS
 // ============================================================
 
 async function handleCopyContract() {
-
     if (!jjsContractAddress) {
         setStatus(
             "JJS contract address is unavailable.",
@@ -1103,7 +991,6 @@ async function handleCopyContract() {
     }
 
     try {
-
         await navigator.clipboard.writeText(
             jjsContractAddress
         );
@@ -1115,14 +1002,11 @@ async function handleCopyContract() {
             "Contract Address Copied!";
 
         setTimeout(() => {
-
             copyBtn.textContent =
                 originalText;
-
         }, 2000);
 
     } catch (error) {
-
         console.error(
             "[Dashboard] Copy contract error:",
             error
@@ -1136,17 +1020,15 @@ async function handleCopyContract() {
 }
 
 // ============================================================
-// 22. INITIALIZE DASHBOARD
+// INITIALIZE DASHBOARD
 // ============================================================
 
 async function initializeDashboard() {
-
     if (initialized) {
         return;
     }
 
     try {
-
         if (
             requiredElements.some(element => !element)
         ) {
@@ -1168,10 +1050,6 @@ async function initializeDashboard() {
 
         displayConfiguration();
 
-        // ----------------------------------------------------
-        // REGISTER BUTTON EVENTS
-        // ----------------------------------------------------
-
         connectBtn.addEventListener(
             "click",
             handleConnect
@@ -1187,24 +1065,15 @@ async function initializeDashboard() {
             handleCopyContract
         );
 
-        // ----------------------------------------------------
-        // REGISTER WALLET LISTENERS
-        // ----------------------------------------------------
-
         registerWalletListeners();
 
         initialized = true;
 
         connectBtn.disabled = false;
 
-        // ----------------------------------------------------
-        // RESTORE EXISTING SESSION
-        // ----------------------------------------------------
-
         await restoreWalletSession();
 
     } catch (error) {
-
         console.error(
             "[Dashboard] Initialization error:",
             error
@@ -1227,19 +1096,23 @@ async function initializeDashboard() {
 }
 
 // ============================================================
-// 23. PAGE CLEANUP
+// PAGE CLEANUP
 // ============================================================
 
 window.addEventListener("pagehide", () => {
-
     stopAutoRefresh();
+
+    if (walletSessionUnsubscribe) {
+        walletSessionUnsubscribe();
+        walletSessionUnsubscribe = null;
+    }
 
     refreshRequestId++;
     refreshQueued = false;
 });
 
 // ============================================================
-// 24. START APPLICATION
+// START APPLICATION
 // ============================================================
 
 initializeDashboard();

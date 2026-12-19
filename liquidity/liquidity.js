@@ -11,7 +11,7 @@
  *
  * RESPONSIBILITIES:
  * - Load centralized application configuration.
- * - Load Core RPC Manager and Contract Registry.
+ * - Use JosJis Core RPC Manager and Contract Registry.
  * - Verify the configured Pool ID.
  * - Read pool data through the Reserve Lens contract.
  * - Display liquidity statistics and reserve diagnostics.
@@ -26,9 +26,9 @@
  */
 
 import {
-    configReady,
-    getConfig
-} from "../config/config-loader.js";
+    RPC,
+    Registry
+} from "../assets/js/core/index.js";
 
 // ============================================================
 // 1. APPLICATION STATE
@@ -126,7 +126,7 @@ function displayInitializationError(error) {
     }
 
     console.error(
-        "[JosJis Liquidity] Initialization failed:",
+        "[josjis Liquidity] Initialization failed:",
         error
     );
 }
@@ -188,46 +188,31 @@ function initializeElements() {
 }
 
 // ============================================================
-// 5. CONFIGURATION
+// 5. CORE CONFIGURATION
 // ============================================================
 
 async function loadConfiguration() {
 
-    await configReady;
+    const ethersSource =
+        Registry.DEPENDENCIES?.ETHERS?.source;
 
-    const appConfig = getConfig();
-
-    if (!appConfig) {
+    if (
+        typeof ethersSource !== "string" ||
+        !ethersSource.startsWith("https://")
+    ) {
         throw new Error(
-            "Application configuration is unavailable."
+            "Ethers.js source is unavailable in Core Registry."
         );
     }
 
-    if (!appConfig.dependencies?.ethers?.source) {
-        throw new Error(
-            "Ethers.js source is missing from application configuration."
-        );
-    }
+    const ethersModule = await import(ethersSource);
 
-    const [
-        rpcModule,
-        registryModule,
-        ethersModule
-    ] = await Promise.all([
+    rpcRequest = RPC.rpcRequest;
 
-        import("../assets/js/core/rpc-manager.js"),
-
-        import("../assets/js/core/contract-registry.js"),
-
-        import(appConfig.dependencies.ethers.source)
-    ]);
-
-    rpcRequest = rpcModule.rpcRequest;
-
-    LIQUIDITY = registryModule.LIQUIDITY;
-    CONTRACTS = registryModule.CONTRACTS;
-    ABIS = registryModule.ABIS;
-    NETWORK = registryModule.NETWORK;
+    LIQUIDITY = Registry.LIQUIDITY;
+    CONTRACTS = Registry.CONTRACTS;
+    ABIS = Registry.ABIS;
+    NETWORK = Registry.NETWORK;
 
     ethersTools = {
 
@@ -559,7 +544,7 @@ function formatTokenAmount(
     } catch (error) {
 
         console.error(
-            "[JosJis Liquidity] Token formatting error:",
+            "[josjis Liquidity] Token formatting error:",
             error
         );
 
@@ -721,7 +706,7 @@ function initializeClipboard() {
             } catch (error) {
 
                 console.error(
-                    "[JosJis Liquidity] Clipboard error:",
+                    "[josjis Liquidity] Clipboard error:",
                     error
                 );
 
@@ -829,10 +814,6 @@ function processPoolData(poolData) {
     const usdtDecimals =
         Number(CONTRACTS.USDT0.decimals);
 
-    // --------------------------------------------------------
-    // Read reserve values
-    // --------------------------------------------------------
-
     const coreAmount0 =
         BigInt(poolData.coreAmount0);
 
@@ -856,10 +837,6 @@ function processPoolData(poolData) {
 
     const usdtRaw =
         coreAmount1 + hookEffective1;
-
-    // --------------------------------------------------------
-    // Format token reserves without Number conversion
-    // --------------------------------------------------------
 
     const jjsFormatted =
         ethersTools.formatUnits(
@@ -885,10 +862,6 @@ function processPoolData(poolData) {
             4
         );
 
-    // --------------------------------------------------------
-    // Calculate pool price
-    // --------------------------------------------------------
-
     const sqrtPriceX96 =
         BigInt(poolData.sqrtPriceX96);
 
@@ -898,10 +871,6 @@ function processPoolData(poolData) {
             jjsDecimals,
             usdtDecimals
         );
-
-    // --------------------------------------------------------
-    // Calculate approximate liquidity value
-    // --------------------------------------------------------
 
     const jjsAmount =
         Number(jjsFormatted);
@@ -919,10 +888,6 @@ function processPoolData(poolData) {
             "Unable to calculate total liquidity value."
         );
     }
-
-    // --------------------------------------------------------
-    // Build reserve audit
-    // --------------------------------------------------------
 
     const auditData = {
 
@@ -1050,7 +1015,6 @@ function updatePage(result) {
     elements.usdtReserve.textContent =
         result.usdtReserveDisplay;
 
-    // Reserve Lens does not provide historical volume data.
     elements.volume24h.textContent =
         "Not available";
 
@@ -1063,7 +1027,7 @@ function updatePage(result) {
         `Last updated: ${updatedAt} | Block: ${result.blockNumber}`;
 
     console.info(
-        "[JosJis Liquidity] Pool data updated.",
+        "[josjis Liquidity] Pool data updated.",
         result.auditData
     );
 }
@@ -1108,7 +1072,7 @@ async function fetchPoolData() {
     } catch (error) {
 
         console.error(
-            "[JosJis Liquidity] Pool data request failed:",
+            "[josjis Liquidity] Pool data request failed:",
             error
         );
 
@@ -1223,25 +1187,13 @@ async function initializeLiquidity() {
         elements.lastUpdated.textContent =
             "Loading central configuration...";
 
-        // ----------------------------------------------------
-        // Load configuration and modules
-        // ----------------------------------------------------
-
         await loadConfiguration();
 
         if (!pageActive) {
             return;
         }
 
-        // ----------------------------------------------------
-        // Display configuration
-        // ----------------------------------------------------
-
         displayPageInformation();
-
-        // ----------------------------------------------------
-        // Verify configured Pool ID
-        // ----------------------------------------------------
 
         poolVerification =
             verifyPoolId();
@@ -1263,15 +1215,7 @@ async function initializeLiquidity() {
             elements.copyPoolId.disabled = false;
         }
 
-        // ----------------------------------------------------
-        // Initialize clipboard
-        // ----------------------------------------------------
-
         initializeClipboard();
-
-        // ----------------------------------------------------
-        // Display initial audit
-        // ----------------------------------------------------
 
         displayReserveAudit({
 
@@ -1291,10 +1235,6 @@ async function initializeLiquidity() {
                 "true"
         });
 
-        // ----------------------------------------------------
-        // Start application
-        // ----------------------------------------------------
-
         initialized = true;
 
         await fetchPoolData();
@@ -1306,7 +1246,7 @@ async function initializeLiquidity() {
         startAutoRefresh();
 
         console.info(
-            "[JosJis Liquidity] Initialization completed."
+            "[josjis Liquidity] Initialization completed."
         );
 
     } catch (error) {

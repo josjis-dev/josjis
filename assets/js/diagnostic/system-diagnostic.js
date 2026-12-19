@@ -7,7 +7,7 @@
  * ============================================================
  *
  * PURPOSE:
- * Runs read-only health checks across the JosJis Core modules.
+ * Runs read-only health checks across the josjis Core modules.
  *
  * SECURITY:
  * - No wallet connection request.
@@ -53,7 +53,7 @@ const {
 
 import * as Core from "../core/index.js";
 
-import {
+const {
     NETWORK,
     CONTRACTS,
     LIQUIDITY,
@@ -61,7 +61,7 @@ import {
     NATIVE_TOKEN,
     getAllContracts,
     isRegisteredContract
-} from "../core/contract-registry.js";
+} = Core.Registry;
 
 
 // ============================================================
@@ -80,7 +80,7 @@ try {
 
 } catch (error) {
     console.error(
-        "[JosJis] Unable to activate global error capture:",
+        "[josjis] Unable to activate global error capture:",
         error
     );
 }
@@ -116,7 +116,7 @@ function importEarlyRuntimeErrors() {
 
         } catch (error) {
             console.error(
-                "[JosJis] Failed to import an early runtime error:",
+                "[josjis] Failed to import an early runtime error:",
                 error
             );
         }
@@ -903,12 +903,12 @@ function syncTransactionProvider(providers) {
             Core.Transaction.setWalletProvider(provider);
 
             console.info(
-                "[JosJis] Diagnostic transaction provider synchronized."
+                "[josjis] Diagnostic transaction provider synchronized."
             );
 
         } catch (error) {
             console.error(
-                "[JosJis] Diagnostic provider synchronization failed:",
+                "[josjis] Diagnostic provider synchronization failed:",
                 error
             );
         }
@@ -920,12 +920,12 @@ function syncTransactionProvider(providers) {
         Core.Transaction.clearWalletSession();
 
         console.info(
-            "[JosJis] Diagnostic transaction provider session cleared."
+            "[josjis] Diagnostic transaction provider session cleared."
         );
 
     } else {
         console.warn(
-            "[JosJis] AppKit provider update did not contain an EVM provider."
+            "[josjis] AppKit provider update did not contain an EVM provider."
         );
     }
 }
@@ -943,7 +943,7 @@ async function syncInitialTransactionProvider() {
 
     if (typeof appKit?.getWalletProvider !== "function") {
         console.warn(
-            "[JosJis] AppKit getWalletProvider method is unavailable. Waiting for provider subscription."
+            "[josjis] AppKit getWalletProvider method is unavailable. Waiting for provider subscription."
         );
 
         return;
@@ -966,13 +966,13 @@ async function syncInitialTransactionProvider() {
 
         } else {
             console.warn(
-                "[JosJis] AppKit has not returned a wallet provider yet."
+                "[josjis] AppKit has not returned a wallet provider yet."
             );
         }
 
     } catch (error) {
         console.warn(
-            "[JosJis] Initial diagnostic provider synchronization unavailable:",
+            "[josjis] Initial diagnostic provider synchronization unavailable:",
             error
         );
     }
@@ -985,12 +985,12 @@ function initializeTransactionProviderListener() {
         });
 
         console.info(
-            "[JosJis] Diagnostic provider listener registered."
+            "[josjis] Diagnostic provider listener registered."
         );
 
     } catch (error) {
         console.error(
-            "[JosJis] Unable to register diagnostic provider listener:",
+            "[josjis] Unable to register diagnostic provider listener:",
             error
         );
     }
@@ -1205,7 +1205,7 @@ async function runLiquidityDiagnostic() {
 
     } catch (error) {
         console.error(
-            "[JosJis] Liquidity diagnostic failed:",
+            "[josjis] Liquidity diagnostic failed:",
             error
         );
 

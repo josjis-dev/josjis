@@ -1,3 +1,4 @@
+
 import { validateConfig } from "./config-validator.js";
 
 import {
@@ -32,12 +33,10 @@ let currentVersion = null;
 let loadingPromise = null;
 let forceRefreshPromise = null;
 
-/**
- * Create a readable error message.
- *
- * @param {*} error
- * @returns {string}
- */
+// ============================================================
+// ERROR HANDLING
+// ============================================================
+
 function createErrorMessage(error) {
     if (
         error instanceof Error &&
@@ -50,12 +49,10 @@ function createErrorMessage(error) {
     return "Unknown configuration loading error.";
 }
 
-/**
- * Fetch and parse a JSON resource.
- *
- * @param {URL} url
- * @returns {Promise<Object>}
- */
+// ============================================================
+// REMOTE JSON FETCH
+// ============================================================
+
 async function fetchJSON(url) {
     const controller = new AbortController();
 
@@ -104,11 +101,10 @@ async function fetchJSON(url) {
     }
 }
 
-/**
- * Fetch and validate remote configuration.
- *
- * @returns {Promise<Object>}
- */
+// ============================================================
+// FETCH AND VALIDATE REMOTE CONFIGURATION
+// ============================================================
+
 async function fetchRemoteConfiguration() {
     let lastError = null;
 
@@ -157,13 +153,10 @@ async function fetchRemoteConfiguration() {
     );
 }
 
-/**
- * Save validated configuration to local storage.
- *
- * @param {Object} rawConfig
- * @param {Object} rawVersion
- * @returns {boolean}
- */
+// ============================================================
+// LOCAL CACHE
+// ============================================================
+
 function saveLocalCache(rawConfig, rawVersion) {
     try {
         if (typeof localStorage === "undefined") {
@@ -194,11 +187,6 @@ function saveLocalCache(rawConfig, rawVersion) {
     }
 }
 
-/**
- * Load and validate local configuration cache.
- *
- * @returns {Object|null}
- */
 function loadLocalCache() {
     try {
         if (typeof localStorage === "undefined") {
@@ -255,12 +243,10 @@ function loadLocalCache() {
     }
 }
 
-/**
- * Activate validated configuration.
- *
- * @param {Object} rawConfig
- * @param {Object} rawVersion
- */
+// ============================================================
+// ACTIVATE CONFIGURATION
+// ============================================================
+
 function activateConfiguration(rawConfig, rawVersion) {
     const cleanConfig = removeDocumentationProperties(
         rawConfig
@@ -274,12 +260,10 @@ function activateConfiguration(rawConfig, rawVersion) {
     currentVersion = deepFreeze(cleanVersion);
 }
 
-/**
- * Validate configuration loader options.
- *
- * @param {Object} options
- * @returns {boolean}
- */
+// ============================================================
+// LOADER OPTIONS
+// ============================================================
+
 function validateLoaderOptions(options) {
     if (!isPlainObject(options)) {
         throw new Error(
@@ -307,13 +291,10 @@ function validateLoaderOptions(options) {
     return true;
 }
 
-/**
- * Start a configuration loading operation.
- *
- * @param {Object} options
- * @param {boolean} options.forceRefresh
- * @returns {Promise<Object>}
- */
+// ============================================================
+// REMOTE CONFIGURATION LOADING
+// ============================================================
+
 function startLoading({ forceRefresh = false } = {}) {
     if (loadingPromise) {
         return loadingPromise;
@@ -412,12 +393,10 @@ function startLoading({ forceRefresh = false } = {}) {
     return loadingPromise;
 }
 
-/**
- * Load centralized application configuration.
- *
- * @param {Object} options
- * @returns {Promise<Object>}
- */
+// ============================================================
+// PUBLIC CONFIGURATION LOADER
+// ============================================================
+
 export async function loadConfig(options = {}) {
     validateLoaderOptions(options);
 
@@ -465,11 +444,10 @@ export async function loadConfig(options = {}) {
     }
 }
 
-/**
- * Get active application configuration.
- *
- * @returns {Object}
- */
+// ============================================================
+// PUBLIC CONFIGURATION ACCESS
+// ============================================================
+
 export function getConfig() {
     if (!currentConfig) {
         throw new Error(
@@ -480,11 +458,6 @@ export function getConfig() {
     return currentConfig;
 }
 
-/**
- * Get active configuration version metadata.
- *
- * @returns {Object}
- */
 export function getConfigVersion() {
     if (!currentVersion) {
         throw new Error(
@@ -495,22 +468,10 @@ export function getConfigVersion() {
     return currentVersion;
 }
 
-/**
- * Get installed configuration loader version.
- *
- * @returns {string}
- */
 export function getLoaderVersion() {
     return CONFIG_LOADER_VERSION;
 }
 
-/**
- * Get a nested configuration value.
- *
- * @param {string} path
- * @param {*} fallback
- * @returns {*}
- */
 export function getConfigValue(path, fallback = undefined) {
     return getNestedValue(
         getConfig(),
@@ -519,9 +480,10 @@ export function getConfigValue(path, fallback = undefined) {
     );
 }
 
-/**
- * Clear in-memory configuration.
- */
+// ============================================================
+// CACHE MANAGEMENT
+// ============================================================
+
 export function clearConfigMemory() {
     if (loadingPromise || forceRefreshPromise) {
         throw new Error(
@@ -533,11 +495,6 @@ export function clearConfigMemory() {
     currentVersion = null;
 }
 
-/**
- * Clear local configuration cache.
- *
- * @returns {boolean}
- */
 export function clearConfigCache() {
     try {
         if (typeof localStorage === "undefined") {
@@ -558,10 +515,43 @@ export function clearConfigCache() {
     }
 }
 
-/**
- * Initialize configuration when this module is imported.
- */
-export const configReady = loadConfig();
+// ============================================================
+// CACHE-FIRST INITIALIZATION
+// ============================================================
+
+async function initializeConfiguration() {
+    const cached = loadLocalCache();
+
+    if (cached) {
+        activateConfiguration(
+            cached.config,
+            cached.version
+        );
+
+        console.info(
+            `[josjis config] Using cached version ${currentVersion.configVersion}.`
+        );
+
+        const refreshPromise = startLoading();
+
+        refreshPromise.catch(error => {
+            console.warn(
+                "[josjis config] Background refresh failed:",
+                createErrorMessage(error)
+            );
+        });
+
+        return currentConfig;
+    }
+
+    return startLoading();
+}
+
+// ============================================================
+// PUBLIC INITIALIZATION PROMISE
+// ============================================================
+
+export const configReady = initializeConfiguration();
 
 export default {
     loadConfig,

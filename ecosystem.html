@@ -803,11 +803,7 @@
     <div data-josjis-footer></div>
 
     <script type="module">
-        import {
-            CONTRACTS,
-            NETWORK,
-            getExplorerAddress
-        } from "./assets/js/core/contract-registry.js";
+        import { Registry } from "./assets/js/core/index.js";
 
         function setText(selector, value) {
             document.querySelectorAll(selector).forEach((element) => {
@@ -837,13 +833,16 @@
         }
 
         function initializeEcosystemPage() {
-            const token = CONTRACTS?.JJS;
+            const token = Registry.CONTRACTS?.JJS;
 
             if (!token) {
                 throw new Error("JJS token is not registered.");
             }
 
-            if (!NETWORK || typeof NETWORK.NAME !== "string") {
+            if (
+                !Registry.NETWORK ||
+                typeof Registry.NETWORK.NAME !== "string"
+            ) {
                 throw new Error("Network configuration is unavailable.");
             }
 
@@ -871,7 +870,7 @@
 
             setText(
                 "[data-network-name]",
-                `${NETWORK.NAME} Network`
+                `${Registry.NETWORK.NAME} Network`
             );
 
             setText(
@@ -886,8 +885,8 @@
                 throw new Error("Contract link element is missing.");
             }
 
-            // Resolve the explorer URL using the registered contract name.
-            const explorerUrl = getExplorerAddress("JJS");
+            const explorerUrl =
+                Registry.getExplorerAddress("JJS");
 
             contractLink.textContent = token.address;
 
@@ -904,7 +903,7 @@
                 new CustomEvent("josjis:ecosystem-ready", {
                     detail: {
                         tokenAddress: token.address,
-                        chainId: NETWORK.CHAIN_ID
+                        chainId: Registry.NETWORK.CHAIN_ID
                     }
                 })
             );
@@ -912,7 +911,7 @@
 
         function showInitializationError(error) {
             console.error(
-                "[JosJis Ecosystem] Initialization failed:",
+                "[josjis ecosystem] Initialization failed:",
                 error
             );
 

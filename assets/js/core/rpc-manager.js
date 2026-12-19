@@ -313,7 +313,7 @@ function getErrorDetails(error) {
     const queue = [error];
     const visited = new Set();
 
-    while (queue.length > 0 && details.length < 12) {
+    while (queue.length > 0 && details.length < 16) {
         const current = queue.shift();
 
         if (
@@ -342,10 +342,60 @@ function getErrorDetails(error) {
         if (current.response) {
             queue.push(current.response);
         }
+
+        if (current.data?.error) {
+            queue.push(current.data.error);
+        }
     }
 
     return details;
 }
+
+// ============================================================
+// HTTP STATUS EXTRACTION
+// ============================================================
+
+function getHttpStatus(details) {
+    for (const item of details) {
+        const candidates = [
+            item.status,
+            item.statusCode,
+            item.response?.status,
+            item.info?.response?.status
+        ];
+
+        for (const candidate of candidates) {
+            const status = Number(candidate);
+
+            if (
+                Number.isInteger(status) &&
+                status >= 100 &&
+                status <= 599
+            ) {
+                return status;
+            }
+        }
+    }
+
+    const message = details
+        .map(item => [
+            item.shortMessage,
+            item.message,
+            item.reason,
+            item.statusText
+        ].filter(Boolean).join(" "))
+        .join(" ");
+
+    const match = message.match(
+        /(?:server response|response status|http|status code)\s*[:=]?\s*(401|403|408|425|429|500|502|503|504)\b/i
+    );
+
+    return match ? Number(match[1]) : null;
+}
+
+// ============================================================
+// RETRYABLE ERROR CLASSIFICATION
+// ============================================================
 
 function isRetryableRpcError(error) {
     if (!error) {
@@ -398,20 +448,22 @@ function isRetryableRpcError(error) {
         return true;
     }
 
+    const status = getHttpStatus(details);
+
     const retryableStatuses = new Set([
-        408, 425, 429, 500, 502, 503, 504
+        401,
+        403,
+        408,
+        425,
+        429,
+        500,
+        502,
+        503,
+        504
     ]);
 
-    if (
-        details.some(item => {
-            const status = Number(
-                item.status ?? item.statusCode
-            );
-
-            return retryableStatuses.has(status);
-        })
-    ) {
-        return true;
+    if (status !== null) {
+        return retryableStatuses.has(status);
     }
 
     const message = details
@@ -444,20 +496,14 @@ function isRetryableRpcError(error) {
         "bad gateway",
         "internal server error",
         "temporarily unavailable",
-        "http 408",
-        "http 425",
-        "http 429",
-        "http 500",
-        "http 502",
-        "http 503",
-        "http 504",
-        "status code 408",
-        "status code 425",
-        "status code 429",
-        "status code 500",
-        "status code 502",
-        "status code 503",
-        "status code 504"
+        "server response 401",
+        "server response 403",
+        "response status 401",
+        "response status 403",
+        "http 401",
+        "http 403",
+        "status code 401",
+        "status code 403"
     ];
 
     return retryableMessages.some(pattern =>
@@ -724,7 +770,7 @@ export async function getHealthyProvider() {
 }
 
 // ============================================================
-// RPC REQUEST WITH FAST FAILOVER
+// RPC REQUEST WITH FAILOVER
 // ============================================================
 
 export async function rpcRequest(callback) {
@@ -739,10 +785,9 @@ export async function rpcRequest(callback) {
 
     let lastError = null;
 
-    // Try each configured endpoint at most once per request.
     const endpointsToTry = Math.min(
         providers.length,
-        Math.max(1, RETRY_ATTEMPTS + 1)
+        RETRY_ATTEMPTS + 1
     );
 
     for (let i = 0; i < endpointsToTry; i++) {
@@ -779,9 +824,16 @@ export async function rpcRequest(callback) {
             }
 
             if (i < endpointsToTry - 1) {
+                const nextIndex =
+                    (index + 1) % providers.length;
+
                 console.warn(
-                    `[josjis RPC] Switching to backup endpoint: ${providers[(index + 1) % providers.length].name}`
+                    `[josjis RPC] Switching to backup endpoint: ${providers[nextIndex].name}`
                 );
+
+                if (RETRY_DELAY > 0) {
+                    await wait(RETRY_DELAY);
+                }
             }
         }
     }

@@ -1007,10 +1007,8 @@
 
 <script type="module">
 import {
-    CONTRACTS,
-    NETWORK,
-    getExplorerToken
-} from "./assets/js/core/contract-registry.js";
+    Registry
+} from "./assets/js/core/index.js";
 
 import {
     getConfig
@@ -1052,8 +1050,8 @@ function initializeHome() {
         throw new Error("Central configuration is unavailable.");
     }
 
-    const token = CONTRACTS.JJS;
-    const chainId = Number(NETWORK.CHAIN_ID);
+    const token = Registry.CONTRACTS.JJS;
+    const chainId = Number(Registry.NETWORK.CHAIN_ID);
 
     if (!token || !token.address || !token.symbol) {
         throw new Error("JJS token configuration is incomplete.");
@@ -1067,7 +1065,7 @@ function initializeHome() {
         throw new Error("Invalid network chain ID.");
     }
 
-    const explorerTokenUrl = getExplorerToken("JJS");
+    const explorerTokenUrl = Registry.getExplorerToken("JJS");
 
     if (!isValidHttpUrl(explorerTokenUrl)) {
         throw new Error("Invalid token explorer URL.");
@@ -1084,9 +1082,15 @@ function initializeHome() {
     setText("[data-jjs-symbol]", token.symbol);
     setText("[data-jjs-decimals]", token.decimals);
     setText("[data-jjs-standard]", token.type);
-    setText("[data-jjs-network-name]", NETWORK.NAME);
-    setText("[data-jjs-network]", `BUILT ON ${NETWORK.NAME.toUpperCase()} · COMMUNITY DRIVEN`);
-    setText("[data-jjs-contract-title]", `${token.name} (${token.symbol}) · ${NETWORK.NAME}`);
+    setText("[data-jjs-network-name]", Registry.NETWORK.NAME);
+    setText(
+        "[data-jjs-network]",
+        `BUILT ON ${Registry.NETWORK.NAME.toUpperCase()} · COMMUNITY DRIVEN`
+    );
+    setText(
+        "[data-jjs-contract-title]",
+        `${token.name} (${token.symbol}) · ${Registry.NETWORK.NAME}`
+    );
 
     setLink("[data-jjs-explorer-link]", explorerTokenUrl);
     setLink("[data-jjs-metamask-link]", metamaskUrl);

@@ -2,7 +2,7 @@
 import {
     configReady,
     getConfig
-} from "../config/config-loader.js";
+} from "../../config/config-loader.js";
 
 // ============================================================
 // 1. CENTRAL SETTINGS
@@ -22,11 +22,6 @@ const STYLE_ID =
 // 2. CONFIGURATION LOADER
 // ============================================================
 
-/**
- * Load configuration through the central configuration loader.
- *
- * @returns {Promise<Object>}
- */
 async function loadCentralConfig() {
 
     await configReady;
@@ -44,12 +39,6 @@ async function loadCentralConfig() {
 // 3. CONFIGURATION VALIDATION
 // ============================================================
 
-/**
- * Validate required public configuration values.
- *
- * @param {Object} config
- * @returns {boolean}
- */
 function validateConfiguration(config) {
 
     const requiredValues = [
@@ -101,12 +90,6 @@ function validateConfiguration(config) {
 // 4. URL VALIDATION
 // ============================================================
 
-/**
- * Validate an HTTP or HTTPS URL.
- *
- * @param {string} value
- * @returns {URL}
- */
 function validateHttpURL(value) {
 
     let url;
@@ -137,12 +120,6 @@ function validateHttpURL(value) {
 // 5. HTML ESCAPE HELPER
 // ============================================================
 
-/**
- * Escape HTML special characters.
- *
- * @param {*} value
- * @returns {string}
- */
 function escapeHTML(value) {
 
     return String(value ?? "").replace(
@@ -163,13 +140,6 @@ function escapeHTML(value) {
 // 6. WEBSITE URL HELPER
 // ============================================================
 
-/**
- * Generate absolute URLs for main website pages.
- *
- * @param {string} baseURL
- * @param {string} path
- * @returns {string}
- */
 function createPageURL(baseURL, path = "") {
 
     const normalizedBaseURL =
@@ -189,11 +159,6 @@ function createPageURL(baseURL, path = "") {
 // 7. SHARED STYLE LOADER
 // ============================================================
 
-/**
- * Load shared layout CSS from the main website.
- *
- * @returns {Promise<void>}
- */
 async function loadSharedStyles() {
 
     const existingStyle =
@@ -266,12 +231,6 @@ async function loadSharedStyles() {
 // 8. FOOTER HTML GENERATOR
 // ============================================================
 
-/**
- * Generate the shared footer markup.
- *
- * @param {Object} config
- * @returns {string}
- */
 function generateFooterHTML(config) {
 
     const app = config.app;
@@ -483,12 +442,6 @@ function generateFooterHTML(config) {
 // 9. FOOTER RENDERER
 // ============================================================
 
-/**
- * Render the shared footer into a target container.
- *
- * @param {string|Element} target
- * @returns {Promise<Element>}
- */
 export async function renderFooter(target = "body") {
 
     try {
@@ -549,13 +502,6 @@ export async function renderFooter(target = "body") {
 // 10. AUTOMATIC INITIALIZATION
 // ============================================================
 
-/**
- * Automatically render the footer when the module
- * declares the data-josjis-footer attribute.
- *
- * Manual initialization remains available through
- * renderFooter().
- */
 async function initializeAutomaticFooter() {
 
     const target =

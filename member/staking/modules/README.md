@@ -1,14 +1,14 @@
 
-# JosJis Staking Modules
+# josjis Staking Modules
 
-This directory contains the staking-specific JavaScript modules used by the JosJis Staking application.
+This directory contains the staking-specific JavaScript modules used by the josjis Staking application.
 
-Each module has a defined responsibility and works with the shared JosJis configuration and Core infrastructure.
+The modules use the central configuration system and shared JosJis Core infrastructure.
 
 ## 1. Module Structure
 
 ```text
-modules/
+member/staking/modules/
 ├── README.md
 ├── config.js
 ├── contracts.js
@@ -22,12 +22,12 @@ modules/
 
 | Module | Responsibility |
 |---|---|
-| `config.js` | Loads shared settings and exports staking configuration, token and staking ABIs, duration labels, and token units. |
-| `contracts.js` | Initializes token and staking contract access and provides contract operations. |
-| `dashboard.js` | Retrieves dashboard statistics, token balances, and staking summaries. |
-| `helpers.js` | Provides formatting, parsing, validation, countdown, and error-handling utilities. |
-| `positions.js` | Retrieves staking position data and processes position-related events. |
-| `staking-actions.js` | Handles token approval, staking, principal withdrawal, and reward claims. |
+| `config.js` | Loads shared settings and exports staking configuration, token ABI, staking ABI, duration labels, and token units. |
+| `contracts.js` | Provides read-only token and staking contract operations. |
+| `dashboard.js` | Retrieves token balance, global staking status, and user staking summaries. |
+| `helpers.js` | Provides formatting, parsing, countdown, address validation, and error utilities. |
+| `positions.js` | Discovers, retrieves, caches, and summarizes staking positions. |
+| `staking-actions.js` | Handles wallet status, token approval, staking, principal withdrawal, and reward claims. |
 
 ## 3. Main Application Controller
 
@@ -50,21 +50,13 @@ It coordinates the staking modules and manages:
 
 Individual modules should not duplicate responsibilities already handled by the main controller or JosJis Core.
 
-## 4. Configuration Architecture
+## 4. Core Integration
 
-The staking application uses the central configuration system.
-
-```text
-config/
-├── app-config.json
-├── config-loader.js
-└── version.json
-```
-
-Relevant shared modules:
+Staking modules reuse the shared infrastructure in:
 
 ```text
 assets/js/core/
+├── appkit-manager.js
 ├── contract-registry.js
 ├── rpc-manager.js
 ├── wallet-manager.js
@@ -72,7 +64,36 @@ assets/js/core/
 ├── data-manager.js
 ├── transaction-manager.js
 ├── error-manager.js
-└── index.js
+├── index.js
+├── public/
+└── transaction/
+```
+
+The staking modules use Core for:
+
+- Read-only RPC requests.
+- Token information and balance reads.
+- Wallet session information.
+- Wallet provider and signer access.
+- Transaction execution.
+- Transaction confirmation monitoring.
+- Shared error handling.
+
+Staking-specific business logic remains in the staking modules.
+
+## 5. Central Configuration
+
+Shared public settings are maintained in:
+
+```text
+config/
+├── app-config.json
+├── version.json
+├── config-loader.js
+├── config-schema.js
+├── config-validator.js
+├── config-utils.js
+└── validators/
 ```
 
 The staking configuration module loads shared settings through:
@@ -90,7 +111,7 @@ const APP_CONFIG = getConfig();
 
 Use the correct relative path when importing the configuration loader from another directory.
 
-## 5. Runtime Configuration
+## 6. Runtime Configuration
 
 The staking configuration derives values from the central application configuration.
 
@@ -114,13 +135,13 @@ The central configuration is the source of truth for shared public settings.
 
 Do not introduce duplicate deployment settings in individual modules.
 
-## 6. Contract ABIs
+## 7. Contract ABIs
 
 Contract ABIs are maintained in JavaScript modules.
 
-The staking modules require ABI definitions for the following operations.
-
 ### ERC-20 Token
+
+The staking token ABI includes:
 
 - `balanceOf`
 - `allowance`
@@ -130,6 +151,9 @@ The staking modules require ABI definitions for the following operations.
 
 Read operations:
 
+- `BPS`
+- `MAX_DURATION`
+- `MAX_REWARD_BPS`
 - `availableRewards`
 - `durationConfigs`
 - `nextPositionId`
@@ -175,41 +199,58 @@ Events:
 - `Staked`
 - `UnusedRewardsWithdrawn`
 
-The actual deployed contract ABI and implementation remain authoritative.
+The deployed contract implementation and verified on-chain ABI remain authoritative.
 
-## 7. Dependencies
+## 8. Transaction Responsibilities
 
-The application uses shared dependencies:
+`staking-actions.js` coordinates staking-specific user operations.
 
-| Dependency | Configuration Source |
+These operations include:
+
+- Reading wallet and contract status.
+- Checking token allowance.
+- Approving JJS spending.
+- Creating staking positions.
+- Withdrawing eligible principal.
+- Claiming eligible rewards.
+
+Transaction execution must use the shared Core wallet provider and signer infrastructure.
+
+Read-only modules must not request wallet signatures or submit transactions.
+
+Every user transaction requires explicit user action and wallet confirmation.
+
+## 9. Dependencies
+
+| Dependency | Source |
 |---|---|
 | Ethers.js | `config/app-config.json` |
 | Reown AppKit | `config/app-config.json` |
 | Reown Ethers Adapter | `config/app-config.json` |
 | JosJis Core | `assets/js/core/` |
-| Central Configuration Loader | `config/config-loader.js` |
+| Configuration Loader | `config/config-loader.js` |
 
-Do not hardcode dependency versions in individual modules or documentation.
+Do not hardcode dependency versions in individual modules.
 
 Always use the central configuration as the source of truth.
 
-## 8. Development Guidelines
+## 10. Development Guidelines
 
-1. Keep each module focused on one responsibility.
+1. Keep each module focused on its responsibility.
 2. Use JavaScript ES modules.
 3. Reuse JosJis Core services.
 4. Avoid duplicate wallet initialization.
 5. Avoid duplicate RPC provider management.
 6. Load shared settings through the central configuration.
 7. Keep contract ABIs in JavaScript modules.
-8. Preserve existing exports unless changes are required.
+8. Preserve existing exports unless a migration is required.
 9. Validate wallet and network state before transactions.
 10. Validate contract readiness before transaction execution.
 11. Never silently replace an invalid contract address.
 12. Require explicit user confirmation for every transaction.
 13. Keep documentation aligned with actual module functionality.
 
-## 9. Security Guidelines
+## 11. Security Guidelines
 
 - Never store private keys or seed phrases in source files.
 - Never expose wallet credentials.
@@ -220,9 +261,7 @@ Always use the central configuration as the source of truth.
 - Never execute staking transactions automatically.
 - Treat blockchain responses as untrusted until validated.
 
-## 10. Architecture Principle
-
-JosJis Staking follows a layered architecture:
+## 12. Architecture Principle
 
 ```text
 Central Configuration
@@ -237,7 +276,7 @@ JosJis Core
 Staking Modules
         |
         v
-Staking Application
+Staking Application Controller
         |
         v
 Polygon Mainnet
@@ -253,4 +292,4 @@ The main application controller coordinates the user interface and application w
 
 ---
 
-JosJis — One token. One community. Many possibilities.
+josjis — One token. One community. Many possibilities.

@@ -5,61 +5,64 @@
 
 josjis Core is the shared Web3 infrastructure layer for josjis applications.
 
-It provides reusable modules for:
+It provides reusable services for:
 
 - Reown AppKit initialization.
 - Read-only blockchain RPC connections.
-- Network and smart contract registry.
-- Wallet connection and account state.
-- Token balances and allowances.
-- Shared application data.
-- Blockchain transaction execution and monitoring.
-- Centralized error handling.
+- Network and contract registry.
+- Wallet connection and session state.
+- Token balances, supply, and allowances.
+- Shared blockchain data and caching.
+- Wallet providers and signer management.
+- Token and native transactions.
+- Transaction monitoring.
+- Error handling and runtime diagnostics.
 
-Core separates shared blockchain infrastructure from application-specific pages and presentation logic.
+Core separates reusable Web3 infrastructure from application-specific pages and presentation logic.
 
 ## Architecture
 
 ```text
-Application Modules
+Central Configuration
         |
         v
-Core Public API
+Configuration Loader
         |
-        +----------------------+
-        |                      |
-        v                      v
-    index.js                public/
-  Aggregate API          Selective APIs
-        |                      |
-        +----------+-----------+
-                   |
-                   v
-             Core Modules
-                   |
-        +----------+----------+
-        |          |          |
-        v          v          v
-      AppKit      RPC      Registry
-        |          |          |
-        +----------+----------+
-                   |
-        +----------+----------+
-        |          |          |
-        v          v          v
-      Wallet     Token       Data
-                   |
-                   v
-               Transaction
-                   |
-                   v
-                 Error
-                   |
-                   v
-        Central Configuration
+        v
+JosJis Core
+        |
+        +-------------------------------+
+        |                               |
+        v                               v
+Core Public API                  Core Internal Modules
+        |                               |
+        +---------------+---------------+
+                        |
+          +-------------+-------------+
+          |             |             |
+          v             v             v
+        AppKit         RPC         Registry
+          |             |             |
+          +-------------+-------------+
+                        |
+          +-------------+-------------+
+          |             |             |
+          v             v             v
+        Wallet         Token         Data
+          |             |             |
+          +-------------+-------------+
+                        |
+                        v
+                   Transaction
+                        |
+                        v
+                      Error
+                        |
+                        v
+                Application Pages
 ```
 
-The diagram represents the logical architecture. It does not mean every module imports every other module.
+The diagram represents logical responsibilities. It does not mean every module imports every other module.
 
 ## Directory Structure
 
@@ -101,13 +104,13 @@ assets/js/core/
 
 ## Public API
 
-Core provides two ways to access its functionality.
+Core provides two public import approaches.
 
 ### 1. Aggregate Entry Point
 
 File: `index.js`
 
-The aggregate entry point exports all eight Core namespaces.
+The aggregate entry point exports eight namespaces:
 
 ```javascript
 import {
@@ -122,23 +125,29 @@ import {
 } from "./assets/js/core/index.js";
 ```
 
-Use this entry point when an application needs multiple Core namespaces.
+Alternatively:
 
-Important:
+```javascript
+import * as Core from "./assets/js/core/index.js";
 
-- `index.js` uses static namespace exports.
-- Importing it can evaluate all exported Core modules and their dependencies.
-- It does not implement lazy loading.
-- It must not contain blockchain business logic.
-- It must preserve the existing namespace API.
+const provider = Core.RPC.getProvider();
+```
+
+The aggregate entry point:
+
+- Exposes the shared Core namespaces.
+- Uses static namespace exports.
+- Does not implement lazy loading.
+- Must not contain application-specific business logic.
+- Must preserve the existing namespace API.
 
 ### 2. Selective Public Entry Points
 
 Directory: `public/`
 
-The `public/` directory provides separate entry points for individual Core namespaces.
+Each file exposes one Core namespace.
 
-| File | Namespace | Source module |
+| File | Namespace | Source |
 |---|---|---|
 | `public/appkit.js` | AppKit | `appkit-manager.js` |
 | `public/registry.js` | Registry | `contract-registry.js` |
@@ -149,7 +158,7 @@ The `public/` directory provides separate entry points for individual Core names
 | `public/transaction.js` | Transaction | `transaction-manager.js` |
 | `public/error.js` | Error | `error-manager.js` |
 
-Example: import only RPC.
+Example:
 
 ```javascript
 import { RPC } from "./assets/js/core/public/rpc.js";
@@ -157,51 +166,42 @@ import { RPC } from "./assets/js/core/public/rpc.js";
 const provider = RPC.getProvider();
 ```
 
-Example: import only Token.
+Selective entry points avoid importing the aggregate entry point when an application only needs selected namespaces.
 
-```javascript
-import { Token } from "./assets/js/core/public/token.js";
-
-const balances = await Token.getAllBalances();
-```
-
-Example: import multiple selected namespaces.
-
-```javascript
-import { RPC } from "./assets/js/core/public/rpc.js";
-import { Registry } from "./assets/js/core/public/registry.js";
-import { Wallet } from "./assets/js/core/public/wallet.js";
-```
-
-Adjust relative paths according to the location of the importing file.
-
-Selective entry points help applications avoid importing the aggregate `index.js` when they only need a specific namespace.
-
-They do not guarantee that every dependency of the selected module is excluded. JavaScript still evaluates the selected module's own dependency graph.
+They do not guarantee that all dependencies of a selected module are excluded. JavaScript still evaluates that module's dependency graph.
 
 ## Central Configuration
 
-Core uses the centralized configuration system.
-
-Configuration flow:
+Core obtains shared public settings through:
 
 ```text
-config/version.json
-        |
-        v
-config/app-config.json
-        |
-        v
-config/config-loader.js
-        |
-        v
-Core Modules
-        |
-        v
-Application Modules
+config/
+├── app-config.json
+├── version.json
+├── config-loader.js
+├── config-schema.js
+├── config-validator.js
+├── config-utils.js
+└── validators/
 ```
 
-Core modules must obtain shared configuration through the central configuration loader.
+The configuration flow is:
+
+```text
+app-config.json + version.json
+                |
+                v
+        config-loader.js
+                |
+                v
+        Configuration Validation
+                |
+                v
+             Core
+                |
+                v
+          Applications
+```
 
 Example:
 
@@ -216,17 +216,17 @@ await configReady;
 const APP_CONFIG = getConfig();
 ```
 
-The relative import path must match the location of the importing module.
+Use the relative path appropriate to the importing file.
 
 ### Configuration Rules
 
-1. Do not duplicate shared application configuration.
+1. Do not duplicate shared application settings.
 2. Do not fetch configuration JSON directly from individual Core modules.
-3. Do not hardcode network settings or contract addresses.
-4. Do not silently replace invalid contract addresses with fallback addresses.
-5. Keep shared application settings in the central configuration.
+3. Do not hardcode shared network settings or contract addresses.
+4. Do not silently replace invalid addresses with fallback values.
+5. Keep shared public settings in the central configuration.
 6. Keep contract ABIs in JavaScript modules.
-7. Validate configuration before using critical network or contract values.
+7. Validate critical configuration before using it.
 
 ## Core Modules
 
@@ -234,14 +234,14 @@ The relative import path must match the location of the importing module.
 
 File: `appkit-manager.js`
 
-Responsible for:
+Responsibilities:
 
-- Creating the shared Reown AppKit instance.
-- Initializing the Ethers adapter.
-- Loading configured network information.
-- Validating AppKit configuration.
-- Exposing the shared modal instance.
-- Exposing the configured project ID.
+- Initialize the shared Reown AppKit instance.
+- Initialize the configured Ethers adapter.
+- Load configured network information.
+- Validate AppKit configuration.
+- Expose the shared modal instance.
+- Expose the configured project ID.
 
 Architecture rules:
 
@@ -254,49 +254,49 @@ Architecture rules:
 
 File: `rpc-manager.js`
 
-Responsible for:
+Responsibilities:
 
-- Configured read-only RPC providers.
-- RPC endpoint validation.
-- Provider health monitoring.
-- Request timeouts.
-- Eligible request retries.
-- Provider failover.
-- Active RPC information.
+- Create configured read-only RPC providers.
+- Validate RPC endpoint configuration.
+- Check provider health.
+- Handle request timeouts.
+- Retry eligible failed requests.
+- Perform endpoint failover.
+- Expose active RPC information.
 
-RPC is intended for blockchain read operations.
+RPC Manager is intended for blockchain read operations.
 
-Wallet signing must not be handled by the RPC Manager.
+Wallet signing must use the wallet provider and signer infrastructure, not a read-only RPC provider.
 
 ### 3. Contract Registry
 
 File: `contract-registry.js`
 
-Responsible for:
+Responsibilities:
 
-- Network information.
-- Contract addresses.
-- Contract ABIs.
-- Token registry.
-- Contract lookup utilities.
-- Shared blockchain configuration access.
+- Expose network information.
+- Expose registered contract addresses.
+- Maintain contract ABIs.
+- Provide token registry information.
+- Provide contract lookup utilities.
+- Expose shared blockchain configuration.
 
-Contract addresses and network settings must remain centralized.
+Shared contract addresses and network settings must remain centralized.
 
 ### 4. Wallet Manager
 
 File: `wallet-manager.js`
 
-Responsible for:
+Responsibilities:
 
-- Wallet connection state.
-- Connected account information.
-- Active network information.
-- Wallet connection interface.
-- Wallet disconnection.
-- Wallet state subscriptions.
+- Read wallet connection state.
+- Expose connected account information.
+- Expose active network information.
+- Open wallet connection and network interfaces.
+- Disconnect the wallet.
+- Subscribe to wallet and session changes.
 
-The Wallet Manager uses the shared AppKit instance.
+Wallet Manager uses the shared AppKit instance.
 
 It must not import `web3-config.js` or `index.js`.
 
@@ -304,14 +304,14 @@ It must not import `web3-config.js` or `index.js`.
 
 File: `token-manager.js`
 
-Responsible for:
+Responsibilities:
 
-- Native token balances.
-- ERC-20 balances.
-- Token supply.
-- Token allowances.
-- Registered token information.
-- Token-related read operations.
+- Read native token balances.
+- Read ERC-20 balances.
+- Read token supply.
+- Read token allowances.
+- Expose registered token information.
+- Provide token-related read operations.
 
 Token operations should use the centralized registry and configured RPC infrastructure.
 
@@ -319,44 +319,33 @@ Token operations should use the centralized registry and configured RPC infrastr
 
 File: `data-manager.js`
 
-Responsible for:
+Responsibilities:
 
-- Shared application data.
-- Data retrieval.
-- Data caching.
-- Reusable data utilities.
+- Retrieve shared application data.
+- Manage reusable data operations.
+- Cache blockchain data.
+- Prevent unnecessary duplicate requests.
+- Manage cache invalidation.
 
-Application-specific data presentation must remain outside Core.
+Application-specific data presentation remains outside Core.
 
 ### 7. Transaction Manager
 
 File: `transaction-manager.js`
 
-The Transaction Manager provides the public transaction namespace and delegates functionality to dedicated modules in the `transaction/` directory.
+Transaction Manager exposes the public transaction namespace and coordinates dedicated modules in `transaction/`.
 
 | Module | Responsibility |
 |---|---|
-| `provider-manager.js` | Wallet transaction provider management |
-| `signer-manager.js` | Browser provider and signer management |
-| `validator.js` | Transaction validation |
-| `token-transactions.js` | ERC-20 token transactions |
-| `native-transactions.js` | Native token transactions |
-| `approval-manager.js` | Token approvals and allowance checks |
-| `transaction-monitor.js` | Transaction confirmation monitoring |
-| `explorer-helper.js` | Explorer URL utilities |
-| `diagnostics.js` | Wallet and signer diagnostics |
-
-Responsibilities include:
-
-- Wallet transaction providers.
-- Signer management.
-- Transaction request validation.
-- Native token transfers.
-- ERC-20 transactions.
-- Token approvals.
-- Transaction confirmation monitoring.
-- Explorer links.
-- Transaction diagnostics.
+| `provider-manager.js` | Wallet transaction provider and session management. |
+| `signer-manager.js` | BrowserProvider and wallet signer management. |
+| `validator.js` | Transaction and wallet validation. |
+| `token-transactions.js` | ERC-20 transactions. |
+| `native-transactions.js` | Native token transactions. |
+| `approval-manager.js` | Token approvals and allowance checks. |
+| `transaction-monitor.js` | Transaction confirmation monitoring. |
+| `explorer-helper.js` | Explorer URL utilities. |
+| `diagnostics.js` | Wallet and signer diagnostics. |
 
 Signing operations must use the connected wallet provider and signer.
 
@@ -366,80 +355,64 @@ Never use a read-only RPC provider as a substitute for a wallet signer.
 
 File: `error-manager.js`
 
-Responsible for:
+Responsibilities:
 
-- Error classification.
-- Error normalization.
-- User-friendly error messages.
-- Centralized error logging.
-- Runtime error history.
-- Global JavaScript error monitoring.
+- Classify errors.
+- Normalize error objects.
+- Provide readable error information.
+- Record error history.
+- Monitor global JavaScript errors.
+- Monitor unhandled promise rejections.
 
-Use the actual exported function signatures when calling error-handling utilities.
+Use the actual exported function signatures when calling Error Manager utilities.
 
 ## Dependency Principles
 
-Core follows these dependency principles:
+Core follows these rules:
 
 1. Shared configuration is loaded through `config-loader.js`.
-2. AppKit owns the shared wallet connection interface.
-3. RPC handles read-only blockchain access.
-4. Wallet handles wallet connection state.
-5. Transaction modules handle signing and transaction execution.
-6. Registry provides shared network and contract information.
-7. Internal modules import only the dependencies they need.
+2. AppKit Manager owns the shared AppKit instance.
+3. RPC Manager handles read-only blockchain access.
+4. Wallet Manager handles wallet connection state.
+5. Transaction Manager handles wallet signing and transaction execution.
+6. Contract Registry provides shared network and contract information.
+7. Internal modules import only the dependencies they require.
 8. Internal Core modules must not import `index.js`.
 9. Core modules must not depend on application page scripts.
 10. Circular dependencies must be avoided.
 
-Important restrictions:
-
-```text
-appkit-manager.js
-    must not import wallet-manager.js
-
-wallet-manager.js
-    must not import web3-config.js
-
-Core internal modules
-    must not import core/index.js
-
-Core modules
-    must not depend on application page scripts
-```
-
-## Web3 Integration Facade
+## Web3 Integration Compatibility Module
 
 File: `web3/web3-config.js`
 
-The Web3 integration facade belongs to the application integration layer, not the Core module directory.
+This file is outside the Core directory.
 
-It may connect application-level Web3 configuration with Core functionality.
+It acts as an application-level integration facade that imports and exposes selected Core functionality for application consumers.
 
-Its responsibilities may include exposing:
-
-- Shared AppKit modal.
-- Reown project ID.
-- Contract information.
-- Read-only RPC provider.
-- Token contract interfaces.
-- Unit formatting utilities.
-
-The facade must not initialize a second independent AppKit instance.
-
-Core modules must never import `web3-config.js`.
-
-This keeps the dependency direction clear:
+The dependency direction is:
 
 ```text
-Core
-  |
-  v
+Central Configuration
+        |
+        v
+JosJis Core
+        |
+        v
 Web3 Integration Facade
-  |
-  v
+        |
+        v
 Application Pages
 ```
+
+Important:
+
+- Core must not import `web3-config.js`.
+- The facade must not initialize a second independent AppKit instance.
+- New application code should prefer the Core public API.
+- Existing consumers of `web3-config.js` must be checked before changing or removing the facade.
+- Do not remove the facade until all remaining application imports have been migrated and tested.
+
+The facade is not a Core dependency.
 
 ## Public API Compatibility
 
@@ -458,47 +431,24 @@ export * as Error from "./error-manager.js";
 
 Each selective public entry point must preserve its corresponding namespace export.
 
-Changes to namespace names or public entry points require checking application imports before migration.
-
-Do not remove or rename existing public exports without checking their usage across the repository.
-
-## Architecture Rules
-
-1. Keep Core functionality centralized.
-2. Use `index.js` when multiple namespaces are needed.
-3. Use `public/` entry points when only selected namespaces are needed.
-4. Keep one shared Reown AppKit instance.
-5. Do not initialize another AppKit instance in application pages.
-6. Do not duplicate Core functionality.
-7. Do not create separate RPC managers in application modules.
-8. Do not duplicate contract addresses or network settings.
-9. Load shared configuration through `config-loader.js`.
-10. Keep wallet signing separate from read-only RPC connections.
-11. Use Transaction Manager for transaction operations.
-12. Use Error Manager for centralized error handling.
-13. Keep ABIs in JavaScript modules.
-14. Avoid circular dependencies.
-15. Keep application page layout and presentation logic outside Core.
-16. Preserve existing public namespace names.
-17. Do not introduce silent contract-address fallbacks.
-18. Keep source code, comments, identifiers, and error messages in English.
+Do not rename or remove public exports without checking application imports across the repository.
 
 ## Maintenance Guidelines
 
-Before modifying Core modules:
+Before modifying Core:
 
 1. Check existing imports and exports.
-2. Check all public entry points.
+2. Check aggregate and selective public entry points.
 3. Check application dependencies.
 4. Check for circular imports.
 5. Preserve public API compatibility.
 6. Verify central configuration integration.
 7. Verify wallet connection and restoration.
 8. Verify read-only RPC operations.
-9. Verify transaction provider and signer operations.
+9. Verify provider and signer operations.
 10. Verify token balance and allowance operations.
-11. Verify error handling.
-12. Run relevant application diagnostics.
+11. Verify transaction validation and monitoring.
+12. Verify error handling and diagnostics.
 
 Avoid changing unrelated application behavior during Core maintenance.
 
@@ -507,12 +457,12 @@ Avoid changing unrelated application behavior during Core maintenance.
 josjis Core is the shared Web3 infrastructure layer.
 
 - `index.js` provides the aggregate public API.
-- `public/` provides selective public APIs.
+- `public/` provides selective namespace APIs.
 - `appkit-manager.js` owns the shared Reown AppKit instance.
-- `rpc-manager.js` handles read-only RPC connections.
+- `rpc-manager.js` manages read-only RPC connections.
 - `contract-registry.js` centralizes network and contract information.
 - `wallet-manager.js` manages wallet connection state.
 - `transaction-manager.js` coordinates transaction operations.
-- `web3-config.js` belongs to the application integration layer.
+- `web3-config.js` is an application-level facade, not a Core dependency.
 
 Keep Core centralized, reusable, modular, and free from circular dependencies.

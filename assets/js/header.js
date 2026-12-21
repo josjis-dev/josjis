@@ -1,133 +1,51 @@
 
-/* JOSJIS SHARED HEADER */
-
 import {
     configReady,
     getConfig
 } from "../../config/config-loader.js";
 
-const STYLE_URL = "https://josjis.dev/assets/css/shared-layout.css";
-
 const HEADER_ID = "josjis-shared-header";
-const HEADER_STYLE_ID = "josjis-shared-header-dropdown-style";
+const HEADER_STYLE_ID = "josjis-shared-dropdown-style";
 const HEADER_INIT_KEY = "__josjisSharedHeaderInitialized";
+const SHARED_STYLE_ATTRIBUTE = "data-josjis-shared-layout";
 
 const NAVIGATION = [
-    {
-        label: "Home",
-        path: "/"
-    },
-    {
-        label: "How to Buy",
-        path: "/buy-jjs.html"
-    },
-    {
-        label: "About",
-        path: "/about.html"
-    },
+    { label: "Home", path: "/" },
+    { label: "How to Buy", path: "/buy-jjs.html" },
+    { label: "About", path: "/about.html" },
     {
         label: "Token",
         children: [
-            {
-                label: "Tokenomics",
-                path: "/tokenomics.html"
-            },
-            {
-                label: "Utility",
-                path: "/utility.html"
-            }
+            { label: "Tokenomics", path: "/tokenomics.html" },
+            { label: "Utility", path: "/utility.html" }
         ]
     },
     {
         label: "Ecosystem",
         children: [
-            {
-                label: "Ecosystem Overview",
-                path: "/ecosystem.html"
-            },
-            {
-                label: "Liquidity Center",
-                path: "/liquidity/"
-            },
-            {
-                label: "Community LP",
-                path: "/community-lp.html"
-            },
-            {
-                label: "Community Builders",
-                path: "/community-builders.html"
-            }
+            { label: "Ecosystem Overview", path: "/ecosystem.html" },
+            { label: "Liquidity Center", path: "/liquidity/" },
+            { label: "Community LP", path: "/community-lp.html" },
+            { label: "Community Builders", path: "/community-builders.html" }
         ]
     },
-    {
-        label: "Dashboard",
-        path: "/dashboard.html"
-    },
-    {
-        label: "TxCard",
-        path: "/txcard.html"
-    },
-    {
-        label: "Member Area",
-        path: "/member.html"
-    },
+    { label: "Dashboard", path: "/dashboard.html" },
+    { label: "TxCard", path: "/txcard.html" },
+    { label: "Member Area", path: "/member.html" },
     {
         label: "Community",
         children: [
-            {
-                label: "Donate",
-                path: "/crypto-donations.html"
-            },
-            {
-                label: "Roadmap",
-                path: "/roadmap.html"
-            },
-            {
-                label: "Contact",
-                path: "/contact.html"
-            }
+            { label: "Donate", path: "/crypto-donations.html" },
+            { label: "Roadmap", path: "/roadmap.html" },
+            { label: "Contact", path: "/contact.html" }
         ]
     }
 ];
 
-
-// LOAD CENTRAL CONFIGURATION
-
-async function loadHeaderConfig() {
-    await configReady;
-
-    const config = getConfig();
-
-    const websiteUrl = config?.app?.websiteUrl;
-    const appName = config?.app?.name;
-
-    if (!websiteUrl || !appName) {
-        throw new Error(
-            "Required header configuration is missing."
-        );
-    }
-
-    const normalizedWebsiteUrl = websiteUrl.endsWith("/")
-        ? websiteUrl
-        : `${websiteUrl}/`;
-
-    const parsedWebsiteUrl = new URL(normalizedWebsiteUrl);
-
-    if (!["https:", "http:"].includes(parsedWebsiteUrl.protocol)) {
-        throw new Error("Invalid website URL protocol.");
-    }
-
-    return {
-        websiteUrl: normalizedWebsiteUrl,
-        appName
-    };
-}
-
-
-// HTML UTILITIES
+let headerRenderPromise = null;
 
 function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
@@ -136,29 +54,81 @@ function escapeHTML(value) {
     })[character]);
 }
 
+function normalizeWebsiteURL(value) {
+    let url;
+
+    try {
+        url = new URL(value);
+    } catch {
+        throw new Error("Invalid website URL in central configuration.");
+    }
+
+    if (!["https:", "http:"].includes(url.protocol)) {
+        throw new Error("Unsupported website URL protocol.");
+    }
+
+    if (url.username || url.password) {
+        throw new Error("Website URL must not contain credentials.");
+    }
+
+    url.search = "";
+    url.hash = "";
+
+    if (!url.pathname.endsWith("/")) {
+        url.pathname += "/";
+    }
+
+    return url;
+}
+
+async function loadHeaderConfig() {
+    await configReady;
+
+    const config = getConfig();
+    const appName = config?.app?.name;
+    const websiteUrl = config?.app?.websiteUrl;
+
+    if (
+        typeof appName !== "string" ||
+        !appName.trim() ||
+        typeof websiteUrl !== "string" ||
+        !websiteUrl.trim()
+    ) {
+        throw new Error("Required header configuration is missing.");
+    }
+
+    const baseURL = normalizeWebsiteURL(websiteUrl);
+
+    return {
+        appName: appName.trim(),
+        websiteUrl: baseURL.href,
+        sharedStyleURL: new URL(
+            "assets/css/shared-layout.css",
+            baseURL
+        ).href
+    };
+}
 
 function createPageURL(path, websiteUrl) {
     return new URL(
-        path.replace(/^\/+/, ""),
+        String(path ?? "").replace(/^\/+/, ""),
         websiteUrl
     ).href;
 }
-
 
 function normalizePath(path) {
     if (!path || path === "/") {
         return "/";
     }
 
-    return path.replace(/\/+$/, "");
+    const normalized = path.replace(/\/+$/, "");
+
+    return normalized || "/";
 }
 
-
-// LOAD SHARED CSS
-
-async function loadSharedStyles() {
+async function loadSharedStyles(styleURL) {
     const existingStyle = document.querySelector(
-        'link[data-josjis-shared-layout]'
+        `link[${SHARED_STYLE_ATTRIBUTE}]`
     );
 
     if (existingStyle) {
@@ -168,31 +138,39 @@ async function loadSharedStyles() {
 
         await new Promise((resolve, reject) => {
             existingStyle.addEventListener("load", resolve, { once: true });
-            existingStyle.addEventListener("error", reject, { once: true });
+            existingStyle.addEventListener(
+                "error",
+                () => reject(
+                    new Error("Shared layout stylesheet failed to load.")
+                ),
+                { once: true }
+            );
         });
 
         return;
     }
 
-    await new Promise((resolve, reject) => {
-        const link = document.createElement("link");
+    const stylesheet = document.createElement("link");
 
-        link.rel = "stylesheet";
-        link.href = STYLE_URL;
-        link.dataset.josjisSharedLayout = "true";
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = styleURL;
+    stylesheet.setAttribute(SHARED_STYLE_ATTRIBUTE, "true");
 
-        link.onload = resolve;
+    const loadingPromise = new Promise((resolve, reject) => {
+        stylesheet.onload = resolve;
 
-        link.onerror = () => {
-            reject(new Error("Unable to load shared layout stylesheet."));
+        stylesheet.onerror = () => {
+            stylesheet.remove();
+            reject(
+                new Error("Unable to load shared layout stylesheet.")
+            );
         };
-
-        document.head.appendChild(link);
     });
+
+    document.head.appendChild(stylesheet);
+
+    await loadingPromise;
 }
-
-
-// DROPDOWN STYLES
 
 function loadDropdownStyles() {
     if (document.getElementById(HEADER_STYLE_ID)) {
@@ -236,9 +214,6 @@ function loadDropdownStyles() {
     document.head.appendChild(style);
 }
 
-
-// GENERATE NAVIGATION HTML
-
 function generateNavigationHTML(items, websiteUrl) {
     return items.map((item, index) => {
         if (item.path) {
@@ -252,6 +227,10 @@ function generateNavigationHTML(items, websiteUrl) {
                     ${escapeHTML(item.label)}
                 </a>
             `;
+        }
+
+        if (!Array.isArray(item.children)) {
+            return "";
         }
 
         const submenuId = `josjis-submenu-${index}`;
@@ -271,7 +250,6 @@ function generateNavigationHTML(items, websiteUrl) {
 
         return `
             <div class="nav-dropdown">
-
                 <button
                     class="dropdown-toggle"
                     type="button"
@@ -288,24 +266,16 @@ function generateNavigationHTML(items, websiteUrl) {
                 >
                     ${submenuHTML}
                 </div>
-
             </div>
         `;
     }).join("");
 }
 
-
-// GENERATE HEADER HTML
-
 function generateHeaderHTML(config) {
-    const homeURL = createPageURL(
-        "/",
-        config.websiteUrl
-    );
+    const homeURL = createPageURL("/", config.websiteUrl);
 
     return `
         <header class="site-header">
-
             <a
                 href="${escapeHTML(homeURL)}"
                 class="logo"
@@ -337,66 +307,38 @@ function generateHeaderHTML(config) {
                     config.websiteUrl
                 )}
             </nav>
-
         </header>
     `;
 }
 
-
-// INITIALIZE ACTIVE PAGE
-
 function initializeActiveNavigation(header) {
-    const currentPath = normalizePath(
-        window.location.pathname
-    );
+    const currentPath = normalizePath(window.location.pathname);
 
-    const navLinks = header.querySelectorAll(
-        ".main-nav a"
-    );
+    const navLinks = header.querySelectorAll(".main-nav a");
 
     navLinks.forEach(link => {
-        const targetPath = normalizePath(
-            link.dataset.page
-        );
+        const targetPath = normalizePath(link.dataset.page);
 
-        if (targetPath === currentPath) {
-            link.classList.add("active");
+        if (targetPath !== currentPath) {
+            return;
+        }
 
-            link.setAttribute(
-                "aria-current",
-                "page"
-            );
+        link.classList.add("active");
+        link.setAttribute("aria-current", "page");
 
-            const dropdown = link.closest(
-                ".nav-dropdown"
-            );
+        const dropdown = link.closest(".nav-dropdown");
 
-            if (dropdown) {
-                dropdown.classList.add("has-active");
-            }
+        if (dropdown) {
+            dropdown.classList.add("has-active");
         }
     });
 }
 
-
-// INITIALIZE HEADER INTERACTIONS
-
 function initializeHeaderInteractions(header) {
-    const menuToggle = header.querySelector(
-        ".menu-toggle"
-    );
-
-    const mainNav = header.querySelector(
-        ".main-nav"
-    );
-
-    const dropdowns = header.querySelectorAll(
-        ".nav-dropdown"
-    );
-
-    const navLinks = header.querySelectorAll(
-        ".main-nav a"
-    );
+    const menuToggle = header.querySelector(".menu-toggle");
+    const mainNav = header.querySelector(".main-nav");
+    const dropdowns = header.querySelectorAll(".nav-dropdown");
+    const navLinks = header.querySelectorAll(".main-nav a");
 
     if (!menuToggle || !mainNav) {
         return;
@@ -406,60 +348,35 @@ function initializeHeaderInteractions(header) {
         dropdowns.forEach(dropdown => {
             dropdown.classList.remove("open");
 
-            const button = dropdown.querySelector(
-                ".dropdown-toggle"
-            );
+            const button = dropdown.querySelector(".dropdown-toggle");
 
             if (button) {
-                button.setAttribute(
-                    "aria-expanded",
-                    "false"
-                );
+                button.setAttribute("aria-expanded", "false");
             }
         });
     }
 
     function closeMainMenu() {
         mainNav.classList.remove("open");
-
         menuToggle.classList.remove("active");
-
-        menuToggle.setAttribute(
-            "aria-expanded",
-            "false"
-        );
+        menuToggle.setAttribute("aria-expanded", "false");
 
         closeAllDropdowns();
     }
 
-
-    // MOBILE MAIN MENU
-
     menuToggle.addEventListener("click", () => {
         const isOpen = mainNav.classList.toggle("open");
 
-        menuToggle.classList.toggle(
-            "active",
-            isOpen
-        );
-
-        menuToggle.setAttribute(
-            "aria-expanded",
-            String(isOpen)
-        );
+        menuToggle.classList.toggle("active", isOpen);
+        menuToggle.setAttribute("aria-expanded", String(isOpen));
 
         if (!isOpen) {
             closeAllDropdowns();
         }
     });
 
-
-    // DROPDOWN MENUS
-
     dropdowns.forEach(dropdown => {
-        const button = dropdown.querySelector(
-            ".dropdown-toggle"
-        );
+        const button = dropdown.querySelector(".dropdown-toggle");
 
         if (!button) {
             return;
@@ -472,33 +389,20 @@ function initializeHeaderInteractions(header) {
 
             if (!isCurrentlyOpen) {
                 dropdown.classList.add("open");
-
-                button.setAttribute(
-                    "aria-expanded",
-                    "true"
-                );
+                button.setAttribute("aria-expanded", "true");
             }
         });
     });
 
-
-    // CLOSE MENUS AFTER NAVIGATION
-
     navLinks.forEach(link => {
         link.addEventListener("click", closeMainMenu);
     });
-
-
-    // CLOSE DROPDOWNS WHEN CLICKING OUTSIDE
 
     document.addEventListener("click", event => {
         if (!header.contains(event.target)) {
             closeAllDropdowns();
         }
     });
-
-
-    // CLOSE MENUS WITH ESCAPE KEY
 
     document.addEventListener("keydown", event => {
         if (event.key === "Escape") {
@@ -507,59 +411,63 @@ function initializeHeaderInteractions(header) {
     });
 }
 
-
-// RENDER SHARED HEADER
-
 export async function renderHeader(target = "body") {
-    const existingHeader = document.getElementById(
-        HEADER_ID
-    );
+    const existingHeader = document.getElementById(HEADER_ID);
 
     if (existingHeader) {
         return existingHeader.querySelector(".site-header");
     }
 
-    const container = typeof target === "string"
-        ? document.querySelector(target)
-        : target;
-
-    if (!container) {
-        throw new Error("Header target element was not found.");
+    if (headerRenderPromise) {
+        return headerRenderPromise;
     }
 
-    const config = await loadHeaderConfig();
+    headerRenderPromise = (async () => {
+        const container = typeof target === "string"
+            ? document.querySelector(target)
+            : target;
 
-    await loadSharedStyles();
+        if (!container || !container.appendChild) {
+            throw new Error("Header target element was not found.");
+        }
 
-    loadDropdownStyles();
+        const config = await loadHeaderConfig();
 
-    const wrapper = document.createElement("div");
+        await loadSharedStyles(config.sharedStyleURL);
 
-    wrapper.id = HEADER_ID;
+        loadDropdownStyles();
 
-    wrapper.innerHTML = generateHeaderHTML(config);
+        const existingAfterLoad = document.getElementById(HEADER_ID);
 
-    if (container === document.body) {
-        container.insertBefore(
-            wrapper,
-            container.firstChild
-        );
-    } else {
-        container.appendChild(wrapper);
+        if (existingAfterLoad) {
+            return existingAfterLoad.querySelector(".site-header");
+        }
+
+        const wrapper = document.createElement("div");
+
+        wrapper.id = HEADER_ID;
+        wrapper.innerHTML = generateHeaderHTML(config);
+
+        if (container === document.body) {
+            container.insertBefore(wrapper, container.firstChild);
+        } else {
+            container.appendChild(wrapper);
+        }
+
+        const header = wrapper.querySelector(".site-header");
+
+        initializeActiveNavigation(wrapper);
+        initializeHeaderInteractions(wrapper);
+
+        return header;
+    })();
+
+    try {
+        return await headerRenderPromise;
+    } finally {
+        headerRenderPromise = null;
     }
-
-    const header = wrapper.querySelector(
-        ".site-header"
-    );
-
-    initializeActiveNavigation(wrapper);
-    initializeHeaderInteractions(wrapper);
-
-    return header;
 }
-
-
-// AUTOMATIC INITIALIZATION
 
 async function initializeAutomaticHeader() {
     if (window[HEADER_INIT_KEY]) {
@@ -569,12 +477,9 @@ async function initializeAutomaticHeader() {
     window[HEADER_INIT_KEY] = true;
 
     try {
-        const target = document.querySelector(
-            "[data-josjis-header]"
-        );
+        const target = document.querySelector("[data-josjis-header]");
 
         await renderHeader(target || "body");
-
     } catch (error) {
         window[HEADER_INIT_KEY] = false;
 
@@ -585,9 +490,6 @@ async function initializeAutomaticHeader() {
     }
 }
 
-
-// START HEADER
-
 if (document.readyState === "loading") {
     document.addEventListener(
         "DOMContentLoaded",
@@ -597,8 +499,5 @@ if (document.readyState === "loading") {
 } else {
     initializeAutomaticHeader();
 }
-
-
-// DEFAULT EXPORT
 
 export default renderHeader;

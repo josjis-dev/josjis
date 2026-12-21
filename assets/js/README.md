@@ -3,7 +3,7 @@
 
 This directory contains shared JavaScript modules used by the josjis website and Web3 applications.
 
-It includes shared interface components, the Core infrastructure, diagnostics, and page-specific scripts.
+It includes shared interface components, Core infrastructure, diagnostics, and page-specific scripts.
 
 ## Directory Structure
 
@@ -59,7 +59,7 @@ assets/js/
 
 These files should reuse shared infrastructure instead of implementing duplicate Web3 services.
 
-## JosJis Core
+## josjis Core
 
 The `core/` directory provides the shared Web3 infrastructure.
 
@@ -125,6 +125,8 @@ It checks the configured application infrastructure, including:
 
 Diagnostic operations should not automatically submit blockchain transactions or request wallet signatures.
 
+Diagnostic results indicate the status of checks at the time they are executed. They do not guarantee that future transactions will succeed.
+
 ## Central Configuration
 
 Shared public settings are maintained outside this directory:
@@ -136,6 +138,7 @@ config/
 ├── config-loader.js
 ├── config-schema.js
 ├── config-validator.js
+├── config-utils.js
 └── validators/
 ```
 
@@ -177,7 +180,7 @@ Central Configuration
 Configuration Loader
         |
         v
-JosJis Core
+    josjis Core
         |
         +-----------------------+
         |                       |
@@ -220,10 +223,12 @@ Core provides shared infrastructure. Interface components and application module
 
 ## Related Documentation
 
-- [Assets Overview](../README.md)
+- [Repository Overview](../../README.md)
 - [JosJis Core](core/README.md)
 - [Central Configuration](../../config/README.md)
-- [Web3 Integration](../../web3/README.md)
+- [Member Area](../../member/README.md)
+- [Staking](../../member/staking/README.md)
+- [Liquidity Center](../../liquidity/README.md)
 
 ---
 

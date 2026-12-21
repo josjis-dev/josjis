@@ -1,9 +1,9 @@
 
-# JosJis Member Area
+# josjis Member Area
 
-The JosJis Member Area provides access to wallet-based services within the JosJis Web3 ecosystem.
+The josjis Member Area provides access to wallet-based services within the josjis Web3 ecosystem.
 
-It uses Polygon Mainnet and shared JosJis Web3 infrastructure to retrieve blockchain information and perform supported user-authorized transactions.
+It uses Polygon Mainnet and shared josjis Web3 infrastructure to retrieve blockchain information and perform supported user-authorized transactions.
 
 ## 1. Available Services
 
@@ -29,7 +29,7 @@ Dependency sources and versions are managed through the central configuration.
 
 ## 3. Project Structure
 
-```text id="membertree"
+```text
 member/
 ├── README.md
 ├── my-assets/
@@ -59,16 +59,38 @@ The Member Area uses the following shared infrastructure:
 | Component | Responsibility |
 |---|---|
 | Central Configuration | Shared public network, token, and contract settings. |
-| Configuration Loader | Loads application configuration. |
-| JosJis Core | Reusable Web3 services. |
-| Reown AppKit | Wallet connection interface. |
+| Configuration Loader | Loads and validates application configuration. |
+| josjis Core | Reusable Web3 services. |
+| Reown AppKit | Shared wallet connection interface. |
 | Ethers.js | Blockchain provider and contract interaction. |
 
 Service-specific functionality remains inside its respective directory.
 
+Architecture flow:
+
+```text
+Central Configuration
+        |
+        v
+Configuration Loader
+        |
+        v
+    josjis Core
+        |
+        +------------------+
+        |                  |
+        v                  v
+    My Assets           Staking
+        |                  |
+        +--------+---------+
+                 |
+                 v
+           Polygon Mainnet
+```
+
 ## 5. Wallet Connection
 
-Users connect their own supported wallet through the wallet interface.
+Users connect their own supported wallet through the shared wallet interface.
 
 The application uses the connected public wallet address to retrieve relevant blockchain information.
 
@@ -78,7 +100,7 @@ Every transaction requires explicit user action and wallet confirmation.
 
 ## 6. Security
 
-- JosJis does not request private keys or seed phrases.
+- josjis does not request private keys or seed phrases.
 - Users remain responsible for their wallet security.
 - Every transaction requires explicit user action.
 - Wallet confirmation is required before transaction execution.
@@ -90,7 +112,7 @@ Every transaction requires explicit user action and wallet confirmation.
 ## 7. Development Guidelines
 
 1. Use the central configuration system.
-2. Reuse JosJis Core modules.
+2. Reuse josjis Core modules.
 3. Avoid duplicate wallet initialization.
 4. Keep service-specific code in its relevant directory.
 5. Preserve existing application functionality.
@@ -104,8 +126,9 @@ Every transaction requires explicit user action and wallet confirmation.
 
 - [My Assets](my-assets/README.md)
 - [Staking](staking/README.md)
+- [JosJis Core](../assets/js/core/README.md)
 - [Central Configuration](../config/README.md)
-- [Web3 Configuration](../web3/README.md)
+- [JavaScript Assets](../assets/js/README.md)
 
 ## 9. Official Links
 
@@ -116,4 +139,4 @@ Every transaction requires explicit user action and wallet confirmation.
 
 ---
 
-JosJis — One token. One community. Many possibilities.
+josjis — One token. One community. Many possibilities.

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#10121b">
 
-    <title>JosJis Staking Diagnostic</title>
+    <title>josjis Staking Diagnostic</title>
 
     <style>
         * {
@@ -153,7 +153,7 @@
 <body>
 <div class="container">
 
-    <h2>JosJis Staking Diagnostic</h2>
+    <h2>josjis Staking Diagnostic</h2>
 
     <div class="subtitle">
         Core Transaction Manager ·
@@ -281,9 +281,6 @@ const STAKING_ACTIONS_URL =
 
 const CONFIG_URL =
     "./modules/config.js";
-
-const WEB3_CONFIG_URL =
-    "../../web3/web3-config.js";
 
 let EXPECTED_CHAIN_ID = null;
 
@@ -497,7 +494,7 @@ function clearCopyStatuses() {
 async function initialize() {
     $("log").textContent = "";
 
-    log("Starting JosJis Staking Diagnostic...");
+    log("Starting josjis Staking Diagnostic...");
 
     try {
         log("Loading central configuration...");
@@ -537,27 +534,34 @@ async function initialize() {
             "OK"
         );
 
-        log("Loading shared AppKit configuration...");
-
-        const web3Config =
-            await import(WEB3_CONFIG_URL);
-
-        modal = web3Config.modal;
-
-        if (!modal) {
-            throw new Error(
-                "AppKit modal export not found."
-            );
-        }
-
-        log("Shared AppKit configuration loaded.", "OK");
-
         log("Loading Core through central index...");
 
         const coreModules = await import(CORE_URL);
 
+        if (
+            !coreModules.AppKit ||
+            !coreModules.Transaction ||
+            !coreModules.RPC
+        ) {
+            throw new Error(
+                "Required Core namespaces are unavailable."
+            );
+        }
+
+        modal = coreModules.AppKit.modal;
         core = coreModules.Transaction;
         rpcManager = coreModules.RPC;
+
+        if (!modal) {
+            throw new Error(
+                "Core AppKit modal is unavailable."
+            );
+        }
+
+        log(
+            "Shared AppKit modal loaded through Core.",
+            "OK"
+        );
 
         if (!core || !rpcManager) {
             throw new Error(
@@ -668,6 +672,7 @@ async function initialize() {
                 getJJSWalletStatus: true,
                 approveJJS: true
             },
+            appKitAvailable: true,
             rpcManagerAvailable: true
         });
 

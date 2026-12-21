@@ -1,9 +1,11 @@
 
-# JosJis Staking
+# josjis Staking
 
-JosJis Staking is the JJS staking application in the JosJis Web3 ecosystem on Polygon Mainnet.
+josjis Staking is the JJS staking application in the josjis Web3 ecosystem on Polygon Mainnet.
 
-The application allows users to create staking positions, monitor their positions, withdraw eligible principal, and claim available rewards through the deployed staking smart contract.
+The application interacts with the deployed staking smart contract to create staking positions, display position information, withdraw eligible principal, and claim eligible rewards.
+
+The smart contract is authoritative for staking permissions, duration settings, and reward calculations.
 
 ## 1. Deployment Information
 
@@ -16,22 +18,21 @@ The application allows users to create staking positions, monitor their position
 | JJS Contract | `0x52C8Ff13ada1431376b3E77E8219b644805122dF` |
 | Staking Contract | `0x9b196084F6650bf5A1f38d2Abc0f93358Dc31382` |
 
-The application loads shared deployment settings from the central configuration.
+The application loads shared deployment settings through the central configuration system.
 
 Always verify the network and contract addresses before signing transactions.
 
 ## 2. Application Features
 
-The staking application includes:
+The staking application provides:
 
 - Wallet connection and session synchronization.
 - JJS wallet balance display.
-- Staking contract initialization.
-- Staking contract status information.
+- Staking contract initialization and validation.
 - JJS allowance verification.
 - JJS token approval.
 - Staking position creation.
-- Staked position information.
+- Staking position information.
 - Lock-period countdown.
 - Principal withdrawal when eligible.
 - Reward information.
@@ -39,11 +40,11 @@ The staking application includes:
 - Dashboard refresh.
 - Transaction status messages.
 
-The smart contract is authoritative for transaction permissions and staking rules.
+The actual transaction permissions and eligibility rules are enforced by the deployed smart contract.
 
-## 3. Supported Staking Durations
+## 3. Supported Duration Labels
 
-The application defines the following duration options:
+The application defines these duration labels:
 
 | Duration | Seconds |
 |---|---:|
@@ -56,21 +57,15 @@ The application defines the following duration options:
 | 180 Days | 15,552,000 |
 | 365 Days | 31,536,000 |
 
-A duration appearing in the interface does not necessarily mean that it is currently enabled.
+These labels do not guarantee that every duration is enabled.
 
-The staking contract determines:
-
-- Whether a duration is enabled.
-- The configured reward rate.
-- The applicable staking rules.
+The staking contract determines whether a duration is enabled and which reward rate applies.
 
 Always use the current on-chain duration configuration.
 
 ## 4. Reward System
 
-The staking contract includes reward-related functionality.
-
-Relevant contract functions include:
+The staking contract exposes reward-related functions, including:
 
 - `availableRewards()`
 - `totalReservedRewards()`
@@ -78,14 +73,14 @@ Relevant contract functions include:
 - `claimReward(uint256)`
 - `durationConfigs(uint256)`
 
-Reward availability depends on contract configuration and available reward funding.
+Reward availability depends on the contract configuration and available reward funding.
 
 Important considerations:
 
 - Rewards are not guaranteed.
 - Reward rates depend on contract configuration.
 - Available rewards can change.
-- The contract determines reward eligibility.
+- Reward eligibility is determined by the contract.
 - Reward claims are subject to contract rules.
 - The staking application does not mint additional JJS tokens.
 
@@ -109,46 +104,60 @@ member/staking/
     └── staking-actions.js
 ```
 
-## 6. Module Responsibilities
+## 6. File Responsibilities
 
 | File | Responsibility |
 |---|---|
 | `index.html` | Main staking interface. |
+| `index.js` | Re-exports selected shared Core namespaces for staking consumers. |
 | `staking.css` | Staking page styles. |
 | `staking.js` | Main application controller and event handling. |
-| `index.js` | Directory-level JavaScript entry file. |
 | `staking-test.html` | Separate staking diagnostic interface. |
-| `modules/config.js` | Staking configuration, ABIs, duration labels, and token units. |
-| `modules/contracts.js` | Token and staking contract operations. |
-| `modules/dashboard.js` | Dashboard information and statistics. |
-| `modules/helpers.js` | Formatting, parsing, and helper functions. |
-| `modules/positions.js` | Position loading and management. |
-| `modules/staking-actions.js` | Approval, staking, withdrawal, and claim operations. |
+| `modules/config.js` | Centralized staking settings, token ABI, staking ABI, duration labels, and token units. |
+| `modules/contracts.js` | Read-only token and staking contract operations. |
+| `modules/dashboard.js` | Dashboard information and staking summaries. |
+| `modules/helpers.js` | Formatting, parsing, validation, and helper functions. |
+| `modules/positions.js` | Position discovery, retrieval, caching, and summaries. |
+| `modules/staking-actions.js` | Wallet status, approvals, staking, withdrawal, and reward claim operations. |
 
 ## 7. Architecture
 
-The application uses the following components:
+The staking application uses the following layers:
 
 | Component | Responsibility |
 |---|---|
-| Central Configuration Loader | Loads shared public settings. |
-| JosJis Core | Shared Web3 services. |
-| Reown AppKit | Wallet connection interface. |
-| Ethers.js | Blockchain contract interaction. |
-| Staking Modules | Staking-specific application logic. |
+| Central Configuration Loader | Loads shared public application settings. |
+| JosJis Core | Shared RPC, wallet, token, data, transaction, and error services. |
+| Staking Modules | Staking-specific configuration and application operations. |
+| Main Controller | Coordinates application state, modules, and interface updates. |
+| Reown AppKit | Shared wallet connection interface. |
+| Ethers.js | Blockchain provider and contract interaction library. |
 
-Relevant source directories:
+Architecture flow:
 
 ```text
-config/
-web3/
-assets/js/core/
-member/staking/modules/
+Central Configuration
+        |
+        v
+Configuration Loader
+        |
+        v
+JosJis Core
+        |
+        v
+Staking Modules
+        |
+        v
+staking.js
+        |
+        v
+index.html
+        |
+        v
+Polygon Mainnet
 ```
 
-Shared network settings, token addresses, and dependency versions must remain centralized.
-
-Staking-specific ABIs and implementation logic belong in the staking JavaScript modules.
+The staking modules use the shared Core infrastructure. They should not create duplicate RPC managers or independent AppKit instances.
 
 ## 8. Transaction Flow
 
@@ -180,9 +189,34 @@ Staking-specific ABIs and implementation logic belong in the staking JavaScript 
 4. Submit the claim request.
 5. Confirm the transaction in the wallet.
 
-All actions remain subject to smart contract validation.
+All operations remain subject to smart contract validation.
 
-## 9. Security and Risk
+## 9. Diagnostic Page
+
+File:
+
+```text
+staking-test.html
+```
+
+This page is separate from the main staking interface.
+
+It is intended for checking:
+
+- Central configuration loading.
+- Core namespace availability.
+- Wallet session state.
+- RPC connectivity.
+- Wallet provider readiness.
+- BrowserProvider and signer readiness.
+- JJS balance and allowance reads.
+- Approve gas estimation.
+
+Diagnostic checks must not be treated as proof that a transaction will succeed.
+
+Gas estimation does not submit a transaction.
+
+## 10. Security and Risk
 
 - Never share private keys or seed phrases.
 - Verify the JJS token address.
@@ -195,7 +229,7 @@ All actions remain subject to smart contract validation.
 - Reward availability is not guaranteed.
 - Token prices may fluctuate.
 
-## 10. Official Contract Links
+## 11. Official Contract Links
 
 **JJS Token**
 
@@ -205,14 +239,15 @@ https://polygonscan.com/token/0x52C8Ff13ada1431376b3E77E8219b644805122dF
 
 https://polygonscan.com/address/0x9b196084F6650bf5A1f38d2Abc0f93358Dc31382
 
-## 11. Related Documentation
+## 12. Related Documentation
 
 - [Member Area](../README.md)
 - [Staking Modules](modules/README.md)
+- [JosJis Core](../../assets/js/core/README.md)
 - [Central Configuration](../../config/README.md)
-- [Web3 Configuration](../../web3/README.md)
+- [Web3 Integration](../../web3/README.md)
 
-## 12. Disclaimer
+## Disclaimer
 
 This documentation describes the staking application and its configured contract integration.
 
@@ -222,4 +257,4 @@ On-chain contract state takes precedence over interface information and document
 
 ---
 
-JosJis — One token. One community. Many possibilities.
+josjis — One token. One community. Many possibilities.

@@ -50,6 +50,15 @@ if (
     throw new Error("Invalid network or RPC configuration.");
 }
 
+const NETWORK_NAME = NETWORK_CONFIG.name;
+
+if (
+    typeof NETWORK_NAME !== "string" ||
+    !NETWORK_NAME.trim()
+) {
+    throw new Error("Invalid blockchain network name.");
+}
+
 const CHAIN_ID = Number(NETWORK_CONFIG.chainId);
 
 const RPC_TIMEOUT = Number(
@@ -762,7 +771,7 @@ export async function getHealthyProvider() {
 
     if (!connected) {
         throw new Error(
-            "All Polygon RPC endpoints are unavailable."
+            `All ${NETWORK_NAME} RPC endpoints are unavailable.`
         );
     }
 
@@ -839,7 +848,7 @@ export async function rpcRequest(callback) {
     }
 
     throw lastError || new Error(
-        "All Polygon RPC endpoints failed."
+        `All ${NETWORK_NAME} RPC endpoints failed.`
     );
 }
 

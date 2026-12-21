@@ -27,10 +27,13 @@
 │       │   ├── error-manager.js
 │       │   ├── index.js
 │       │   ├── public
+│       │   │   ├── appkit.js
 │       │   │   ├── data.js
 │       │   │   ├── registry.js
 │       │   │   ├── rpc.js
-│       │   │   └── token.js
+│       │   │   ├── token.js
+│       │   │   ├── transaction.js
+│       │   │   └── wallet.js
 │       │   ├── rpc-manager.js
 │       │   ├── token-manager.js
 │       │   ├── transaction
@@ -120,4 +123,4 @@
     ├── README.md
     └── web3-config.js
 
-17 directories, 104 files
+17 directories, 107 files

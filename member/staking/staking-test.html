@@ -7,8 +7,26 @@
     <meta name="theme-color" content="#10121b">
 
     <title>josjis Staking Diagnostic</title>
+    <meta
+        name="description"
+        content="Read-only diagnostic tools for the josjis staking system."
+    >
 
     <style>
+        :root {
+            color-scheme: dark;
+            --background: #10121b;
+            --surface: #1b1e2b;
+            --surface-alt: #0b0d14;
+            --border: #303449;
+            --text: #e8eaf2;
+            --muted: #9da3b8;
+            --accent: #9c7aff;
+            --success: #65e6a1;
+            --danger: #ff7777;
+            --warning: #ffd477;
+        }
+
         * {
             box-sizing: border-box;
         }
@@ -16,295 +34,400 @@
         body {
             margin: 0;
             padding: 18px;
-            background: #10121b;
-            color: #e8eaf2;
+            background: var(--background);
+            color: var(--text);
             font-family: Arial, sans-serif;
             line-height: 1.5;
         }
 
-        .container {
-            max-width: 850px;
-            margin: auto;
-        }
-
-        h2 {
-            color: #b9a0ff;
-            margin-bottom: 5px;
-        }
-
-        .subtitle {
-            color: #9da3b8;
-            font-size: 13px;
-            margin-bottom: 20px;
-        }
-
-        .panel {
-            background: #1b1e2b;
-            border: 1px solid #303449;
-            border-radius: 10px;
-            padding: 15px;
-            margin-bottom: 15px;
-        }
-
-        .panel h3 {
-            margin-top: 0;
-            color: #c9b8ff;
-            font-size: 16px;
+        button,
+        input {
+            font: inherit;
         }
 
         button {
             width: 100%;
             padding: 13px;
-            margin: 5px 0;
             border: 0;
             border-radius: 8px;
             background: #7955d9;
             color: white;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: bold;
             cursor: pointer;
         }
 
         button:disabled {
-            opacity: 0.5;
+            opacity: 0.45;
             cursor: not-allowed;
         }
 
-        .secondary,
-        .copy-button {
+        button.secondary {
             background: #34394d;
         }
 
-        .copy-button {
-            margin-top: 8px;
+        button.danger {
+            background: #793b48;
         }
 
-        .copy-button:active {
-            background: #51446f;
+        button:focus-visible,
+        input:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
         }
 
-        .copy-status {
-            min-height: 16px;
-            color: #65e6a1;
+        .container {
+            width: 100%;
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .header {
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--accent);
+            font-size: 25px;
+        }
+
+        h2 {
+            margin: 0 0 12px;
+            color: #c9b8ff;
+            font-size: 17px;
+        }
+
+        .subtitle {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .panel {
+            margin-bottom: 15px;
+            padding: 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .panel-description {
+            margin: -5px 0 12px;
+            color: var(--muted);
             font-size: 12px;
-            margin-top: 4px;
-            overflow-wrap: anywhere;
         }
 
         .status {
-            padding: 10px;
-            border-radius: 7px;
-            background: #252a3b;
             margin-bottom: 12px;
+            padding: 11px;
+            background: #252a3b;
+            border-radius: 8px;
             font-size: 13px;
             overflow-wrap: anywhere;
         }
 
         .green {
-            color: #65e6a1;
+            color: var(--success);
         }
 
         .red {
-            color: #ff7777;
+            color: var(--danger);
         }
 
         .yellow {
-            color: #ffd477;
+            color: var(--warning);
         }
 
-        pre {
-            white-space: pre-wrap;
-            overflow-wrap: anywhere;
-            background: #0b0d14;
-            border: 1px solid #292d3d;
-            border-radius: 8px;
-            padding: 12px;
-            min-height: 70px;
-            font-size: 12px;
-            color: #d8dbea;
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .button-grid button {
+            margin: 0;
         }
 
         label {
             display: block;
+            margin: 12px 0 5px;
             color: #c9b8ff;
             font-size: 13px;
-            margin-top: 10px;
         }
 
         input {
             width: 100%;
             padding: 12px;
-            margin: 8px 0;
-            background: #0b0d14;
+            background: var(--surface-alt);
             color: white;
             border: 1px solid #45405c;
             border-radius: 8px;
             font-size: 16px;
         }
 
-        .notice {
-            color: #ffd477;
+        pre {
+            min-height: 55px;
+            margin: 10px 0 0;
+            padding: 12px;
+            background: var(--surface-alt);
+            border: 1px solid #292d3d;
+            border-radius: 8px;
+            color: #d8dbea;
             font-size: 12px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            overflow-x: auto;
+        }
+
+        .copy-button {
             margin-top: 8px;
+            background: #34394d;
+        }
+
+        .copy-status {
+            min-height: 16px;
+            margin-top: 4px;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .notice {
+            margin-top: 10px;
+            padding: 10px;
+            background: #292638;
+            border-left: 3px solid var(--warning);
+            border-radius: 5px;
+            color: var(--warning);
+            font-size: 12px;
+        }
+
+        .footer {
+            padding: 18px 0;
+            color: var(--muted);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        @media (max-width: 520px) {
+            body {
+                padding: 12px;
+            }
+
+            .button-grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
         }
     </style>
 </head>
 
 <body>
-<div class="container">
+<main class="container">
 
-    <h2>josjis Staking Diagnostic</h2>
+    <header class="header">
+        <h1>josjis Staking Diagnostic</h1>
+        <div class="subtitle">
+            Core Integration · Staking Modules · Polygon Mainnet
+        </div>
+    </header>
 
-    <div class="subtitle">
-        Core Transaction Manager ·
-        Staking Actions ·
-        Polygon Mainnet
-    </div>
-
-    <div class="panel">
-        <h3>System Status</h3>
+    <section class="panel">
+        <h2>System Status</h2>
 
         <div id="systemStatus" class="status">
-            Initializing...
+            Initializing diagnostic system...
         </div>
 
-        <button id="runButton" disabled>
-            RUN COMPLETE DIAGNOSTIC
+        <div class="button-grid">
+            <button id="connectButton" disabled>
+                CONNECT WALLET
+            </button>
+
+            <button id="runButton" disabled>
+                RUN COMPLETE DIAGNOSTIC
+            </button>
+
+            <button id="networkButton" class="secondary" disabled>
+                OPEN NETWORK SETTINGS
+            </button>
+
+            <button id="clearButton" class="secondary">
+                CLEAR LOG
+            </button>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Wallet and Network</h2>
+        <p class="panel-description">
+            Reads the existing AppKit and Core wallet session.
+        </p>
+
+        <pre id="walletInfo">Not checked.</pre>
+        <button class="copy-button" data-copy="walletInfo">
+            COPY WALLET INFORMATION
         </button>
+        <div class="copy-status" id="copyStatus-walletInfo"></div>
+    </section>
 
-        <button id="clearButton" class="secondary">
-            CLEAR LOG
+    <section class="panel">
+        <h2>Core and Configuration</h2>
+
+        <pre id="coreInfo">Not checked.</pre>
+        <button class="copy-button" data-copy="coreInfo">
+            COPY CORE INFORMATION
         </button>
-    </div>
+        <div class="copy-status" id="copyStatus-coreInfo"></div>
+    </section>
 
-    <div class="panel">
-        <h3>Approve Gas Diagnostic</h3>
+    <section class="panel">
+        <h2>RPC Diagnostic</h2>
 
-        <label for="approveAmount">
-            Amount JJS untuk diuji
-        </label>
+        <pre id="rpcInfo">Not checked.</pre>
+        <button class="copy-button" data-copy="rpcInfo">
+            COPY RPC INFORMATION
+        </button>
+        <div class="copy-status" id="copyStatus-rpcInfo"></div>
+    </section>
+
+    <section class="panel">
+        <h2>Provider Diagnostic</h2>
+
+        <pre id="providerInfo">Not checked.</pre>
+        <button class="copy-button" data-copy="providerInfo">
+            COPY PROVIDER INFORMATION
+        </button>
+        <div class="copy-status" id="copyStatus-providerInfo"></div>
+    </section>
+
+    <section class="panel">
+        <h2>BrowserProvider Diagnostic</h2>
+
+        <pre id="browserInfo">Not checked.</pre>
+        <button class="copy-button" data-copy="browserInfo">
+            COPY BROWSERPROVIDER INFORMATION
+        </button>
+        <div class="copy-status" id="copyStatus-browserInfo"></div>
+    </section>
+
+    <section class="panel">
+        <h2>Signer Diagnostic</h2>
+
+        <pre id="signerInfo">Not checked.</pre>
+        <button class="copy-button" data-copy="signerInfo">
+            COPY SIGNER INFORMATION
+        </button>
+        <div class="copy-status" id="copyStatus-signerInfo"></div>
+    </section>
+
+    <section class="panel">
+        <h2>JJS Wallet Status</h2>
+
+        <pre id="jjsInfo">Not checked.</pre>
+        <button class="copy-button" data-copy="jjsInfo">
+            COPY JJS INFORMATION
+        </button>
+        <div class="copy-status" id="copyStatus-jjsInfo"></div>
+    </section>
+
+    <section class="panel">
+        <h2>Approve Gas Estimation</h2>
+
+        <p class="panel-description">
+            Estimates the gas for an approval request without sending
+            a transaction or requesting a wallet signature.
+        </p>
+
+        <label for="approveAmount">Approval Amount (JJS)</label>
 
         <input
             id="approveAmount"
             type="number"
             value="1"
-            min="0.000000000000000001"
+            min="0"
             step="any"
+            inputmode="decimal"
         >
 
         <button id="gasTestButton" disabled>
-            TEST APPROVE GAS — NO TRANSACTION
+            ESTIMATE APPROVE GAS
         </button>
 
         <div class="notice">
-            Tes ini hanya membaca allowance dan mengestimasi gas.
-            Tidak mengirim transaksi dan tidak meminta persetujuan wallet.
+            This test only reads the current allowance and calls
+            eth_estimateGas. It never broadcasts a transaction.
         </div>
 
         <pre id="gasInfo">Not tested.</pre>
-        <button class="copy-button" data-copy="gasInfo">COPY GAS INFORMATION</button>
+        <button class="copy-button" data-copy="gasInfo">
+            COPY GAS INFORMATION
+        </button>
         <div class="copy-status" id="copyStatus-gasInfo"></div>
-    </div>
+    </section>
 
-    <div class="panel">
-        <h3>Diagnostic Log</h3>
-        <pre id="log">Waiting...</pre>
-        <button class="copy-button" data-copy="log">COPY LOG</button>
-        <div class="copy-status" id="copyStatus-log"></div>
-    </div>
+    <section class="panel">
+        <h2>Final Diagnostic Summary</h2>
 
-    <div class="panel">
-        <h3>AppKit Information</h3>
-        <pre id="appkitInfo">Not checked.</pre>
-        <button class="copy-button" data-copy="appkitInfo">COPY APPKIT INFORMATION</button>
-        <div class="copy-status" id="copyStatus-appkitInfo"></div>
-    </div>
-
-    <div class="panel">
-        <h3>Core Transaction Manager</h3>
-        <pre id="coreInfo">Not checked.</pre>
-        <button class="copy-button" data-copy="coreInfo">COPY CORE INFORMATION</button>
-        <div class="copy-status" id="copyStatus-coreInfo"></div>
-    </div>
-
-    <div class="panel">
-        <h3>Provider Information</h3>
-        <pre id="providerInfo">Not checked.</pre>
-        <button class="copy-button" data-copy="providerInfo">COPY PROVIDER INFORMATION</button>
-        <div class="copy-status" id="copyStatus-providerInfo"></div>
-    </div>
-
-    <div class="panel">
-        <h3>BrowserProvider Information</h3>
-        <pre id="browserInfo">Not checked.</pre>
-        <button class="copy-button" data-copy="browserInfo">COPY BROWSERPROVIDER INFORMATION</button>
-        <div class="copy-status" id="copyStatus-browserInfo"></div>
-    </div>
-
-    <div class="panel">
-        <h3>Signer Information</h3>
-        <pre id="signerInfo">Not checked.</pre>
-        <button class="copy-button" data-copy="signerInfo">COPY SIGNER INFORMATION</button>
-        <div class="copy-status" id="copyStatus-signerInfo"></div>
-    </div>
-
-    <div class="panel">
-        <h3>JJS Wallet Status</h3>
-        <pre id="jjsInfo">Not checked.</pre>
-        <button class="copy-button" data-copy="jjsInfo">COPY JJS WALLET STATUS</button>
-        <div class="copy-status" id="copyStatus-jjsInfo"></div>
-    </div>
-
-    <div class="panel">
-        <h3>Final Diagnostic Summary</h3>
         <pre id="summaryInfo">Not checked.</pre>
-        <button class="copy-button" data-copy="summaryInfo">COPY FINAL SUMMARY</button>
+        <button class="copy-button" data-copy="summaryInfo">
+            COPY FINAL SUMMARY
+        </button>
         <div class="copy-status" id="copyStatus-summaryInfo"></div>
-    </div>
+    </section>
 
-</div>
+    <section class="panel">
+        <h2>Diagnostic Log</h2>
+
+        <pre id="log">Waiting...</pre>
+        <button class="copy-button" data-copy="log">
+            COPY LOG
+        </button>
+        <div class="copy-status" id="copyStatus-log"></div>
+    </section>
+
+    <footer class="footer">
+        josjis Web3 Ecosystem · Read-only Diagnostic
+    </footer>
+
+</main>
 
 <script type="module">
+"use strict";
 
 // ============================================================
 // MODULE CONFIGURATION
 // ============================================================
 
-const CONFIG_LOADER_URL =
-    "../../config/config-loader.js";
+const CONFIG_LOADER_URL = "../../config/config-loader.js";
+const CORE_URL = "../../assets/js/core/index.js";
+const STAKING_CONFIG_URL = "./modules/config.js";
+const STAKING_ACTIONS_URL = "./modules/staking-actions.js";
 
-const CORE_URL =
-    "../../assets/js/core/index.js";
-
-const STAKING_ACTIONS_URL =
-    "./modules/staking-actions.js";
-
-const CONFIG_URL =
-    "./modules/config.js";
-
-let EXPECTED_CHAIN_ID = null;
-
-let modal = null;
-let core = null;
-let rpcManager = null;
-let stakingActions = null;
-let ethersTools = null;
-let stakingConfig = null;
 let appConfig = null;
+let stakingConfig = null;
+let core = null;
+let ethersTools = null;
+let stakingActions = null;
 
 let initialized = false;
-let running = false;
-let gasTesting = false;
+let diagnosticRunning = false;
+let gasTestRunning = false;
+
+let expectedChainId = null;
 
 
 // ============================================================
-// GENERAL UTILITIES
+// DOM AND GENERAL UTILITIES
 // ============================================================
 
 const $ = id => document.getElementById(id);
 
 function timestamp() {
-    return new Date().toLocaleTimeString("id-ID");
+    return new Date().toLocaleTimeString("en-GB");
 }
 
 function log(message, type = "INFO") {
@@ -320,16 +443,16 @@ function print(id, value) {
     try {
         $(id).textContent = JSON.stringify(
             value,
-            (_, val) => {
-                if (typeof val === "bigint") {
-                    return val.toString();
+            (_, item) => {
+                if (typeof item === "bigint") {
+                    return item.toString();
                 }
 
-                if (typeof val === "function") {
+                if (typeof item === "function") {
                     return "[Function]";
                 }
 
-                return val;
+                return item;
             },
             2
         );
@@ -338,11 +461,13 @@ function print(id, value) {
     }
 }
 
-function errorText(error) {
-    return error?.message ||
+function errorMessage(error) {
+    return (
         error?.shortMessage ||
         error?.reason ||
-        String(error);
+        error?.message ||
+        String(error)
+    );
 }
 
 function serializeError(error) {
@@ -359,11 +484,7 @@ function serializeError(error) {
         "data",
         "info",
         "error",
-        "cause",
-        "status",
-        "statusText",
-        "body",
-        "transaction"
+        "cause"
     ];
 
     for (const key of keys) {
@@ -376,86 +497,76 @@ function serializeError(error) {
         }
     }
 
-    return JSON.stringify(
-        result,
-        (_, value) =>
-            typeof value === "bigint"
-                ? value.toString()
-                : value
-    );
+    return result;
 }
 
 function isAddress(value) {
-    return typeof value === "string" &&
-        /^0x[a-fA-F0-9]{40}$/.test(value);
+    return (
+        typeof value === "string" &&
+        /^0x[a-fA-F0-9]{40}$/.test(value) &&
+        !/^0x0{40}$/i.test(value)
+    );
 }
 
-function sameAddress(a, b) {
-    return isAddress(a) &&
-        isAddress(b) &&
-        a.toLowerCase() === b.toLowerCase();
+function sameAddress(first, second) {
+    return (
+        isAddress(first) &&
+        isAddress(second) &&
+        first.toLowerCase() === second.toLowerCase()
+    );
 }
 
 function setStatus(message, type = "yellow") {
-    const status = $("systemStatus");
+    const element = $("systemStatus");
 
-    status.textContent = message;
-    status.className = "status " + type;
+    element.textContent = message;
+    element.className = "status " + type;
 }
 
-
-// ============================================================
-// COPY UTILITIES
-// ============================================================
-
-function copyTextFallback(text) {
-    const textArea = document.createElement("textarea");
-
-    textArea.value = text;
-    textArea.setAttribute("readonly", "");
-
-    textArea.style.position = "fixed";
-    textArea.style.left = "-9999px";
-    textArea.style.top = "0";
-
-    document.body.appendChild(textArea);
-
-    textArea.focus();
-    textArea.select();
-    textArea.setSelectionRange(0, textArea.value.length);
-
-    let copied = false;
-
-    try {
-        copied = document.execCommand("copy");
-    } finally {
-        document.body.removeChild(textArea);
-    }
-
-    if (!copied) {
-        throw new Error("Clipboard access is unavailable.");
-    }
-
-    return true;
+function clearCopyStatuses() {
+    document.querySelectorAll(".copy-status").forEach(element => {
+        element.textContent = "";
+    });
 }
 
-async function copyDiagnostic(elementId) {
-    const output = $(elementId);
-    const status = $("copyStatus-" + elementId);
+function setCopyStatus(id, message, success) {
+    const element = $("copyStatus-" + id);
 
-    if (!output || !status) {
+    if (!element) {
         return;
     }
 
-    const text = output.textContent.trim();
+    element.textContent = message;
+    element.className =
+        "copy-status " + (success ? "green" : "yellow");
+}
+
+
+// ============================================================
+// CLIPBOARD
+// ============================================================
+
+async function copyDiagnostic(id) {
+    const element = $(id);
+
+    if (!element) {
+        return;
+    }
+
+    const value = element.textContent.trim();
 
     if (
-        !text ||
-        text === "Not checked." ||
-        text === "Waiting..."
+        !value ||
+        value === "Not checked." ||
+        value === "Not tested." ||
+        value === "Waiting..."
     ) {
-        status.textContent = "No diagnostic data available.";
-        status.style.color = "#ffd477";
+        setCopyStatus(
+            id,
+            "No diagnostic information available.",
+            false
+        );
+
         return;
     }
 
@@ -464,58 +575,67 @@ async function copyDiagnostic(elementId) {
             navigator.clipboard &&
             typeof navigator.clipboard.writeText === "function"
         ) {
-            await navigator.clipboard.writeText(text);
+            await navigator.clipboard.writeText(value);
         } else {
-            copyTextFallback(text);
+            const temporary = document.createElement("textarea");
+
+            temporary.value = value;
+            temporary.setAttribute("readonly", "");
+            temporary.style.position = "fixed";
+            temporary.style.opacity = "0";
+
+            document.body.appendChild(temporary);
+            temporary.select();
+
+            const copied = document.execCommand("copy");
+
+            temporary.remove();
+
+            if (!copied) {
+                throw new Error("Clipboard operation failed.");
+            }
         }
 
-        status.textContent = "Copied successfully.";
-        status.style.color = "#65e6a1";
+        setCopyStatus(id, "Copied successfully.", true);
 
     } catch (error) {
-        status.textContent =
-            "Copy failed: " + errorText(error);
-
-        status.style.color = "#ff7777";
+        setCopyStatus(
+            id,
+            "Copy failed: " + errorMessage(error),
+            false
+        );
     }
-}
-
-function clearCopyStatuses() {
-    document.querySelectorAll(".copy-status").forEach(status => {
-        status.textContent = "";
-    });
 }
 
 
 // ============================================================
-// MODULE INITIALIZATION
+// INITIALIZATION
 // ============================================================
 
 async function initialize() {
     $("log").textContent = "";
 
-    log("Starting josjis Staking Diagnostic...");
+    log("Starting staking diagnostic.");
 
     try {
-        log("Loading central configuration...");
+        log("Loading central configuration.");
 
-        const configLoader =
-            await import(CONFIG_LOADER_URL);
+        const loader = await import(CONFIG_LOADER_URL);
 
-        await configLoader.configReady;
+        await loader.configReady;
 
-        appConfig = configLoader.getConfig();
+        appConfig = loader.getConfig();
 
-        EXPECTED_CHAIN_ID = Number(
+        expectedChainId = Number(
             appConfig.network?.chainId
         );
 
         if (
-            !Number.isSafeInteger(EXPECTED_CHAIN_ID) ||
-            EXPECTED_CHAIN_ID <= 0
+            !Number.isSafeInteger(expectedChainId) ||
+            expectedChainId <= 0
         ) {
             throw new Error(
-                "Invalid configured network chain ID."
+                "Invalid central network configuration."
             );
         }
 
@@ -524,130 +644,162 @@ async function initialize() {
             "string"
         ) {
             throw new Error(
-                "Ethers.js source is missing from central configuration."
+                "Ethers dependency source is unavailable."
             );
         }
 
         log(
-            "Central configuration loaded. Version: " +
-            (appConfig.configVersion || "Available"),
+            "Central configuration loaded: " +
+            appConfig.configVersion,
             "OK"
         );
 
-        log("Loading Core through central index...");
+        log("Loading Core public entry point.");
 
-        const coreModules = await import(CORE_URL);
+        core = await import(CORE_URL);
 
-        if (
-            !coreModules.AppKit ||
-            !coreModules.Transaction ||
-            !coreModules.RPC
-        ) {
-            throw new Error(
-                "Required Core namespaces are unavailable."
-            );
-        }
-
-        modal = coreModules.AppKit.modal;
-        core = coreModules.Transaction;
-        rpcManager = coreModules.RPC;
-
-        if (!modal) {
-            throw new Error(
-                "Core AppKit modal is unavailable."
-            );
-        }
-
-        log(
-            "Shared AppKit modal loaded through Core.",
-            "OK"
-        );
-
-        if (!core || !rpcManager) {
-            throw new Error(
-                "Core Transaction or RPC namespace is unavailable."
-            );
-        }
-
-        const requiredCoreFunctions = [
-            "setWalletProvider",
-            "getWalletProvider",
-            "getBrowserProvider",
-            "getWalletSigner",
-            "getSignerSession",
-            "diagnoseWalletSigner",
-            "clearWalletSession"
+        const requiredNamespaces = [
+            "AppKit",
+            "RPC",
+            "Wallet",
+            "Token",
+            "Transaction",
+            "Error"
         ];
 
-        const coreFunctions = {};
+        const missingNamespaces =
+            requiredNamespaces.filter(name => !core[name]);
 
-        for (const name of requiredCoreFunctions) {
-            coreFunctions[name] =
-                typeof core[name] === "function";
+        if (missingNamespaces.length > 0) {
+            throw new Error(
+                "Missing Core namespaces: " +
+                missingNamespaces.join(", ")
+            );
         }
 
-        const missingCore = requiredCoreFunctions.filter(
-            name => !coreFunctions[name]
-        );
+        const requiredFunctions = {
+            RPC: [
+                "getProvider",
+                "getActiveRPC",
+                "getRPCList",
+                "getHealthyProvider",
+                "rpcRequest"
+            ],
+            Wallet: [
+                "getConnectionStatus",
+                "getSessionSnapshot",
+                "openConnectModal",
+                "openNetworkModal"
+            ],
+            Transaction: [
+                "getWalletProvider",
+                "getRawWalletProvider",
+                "getBrowserProvider",
+                "getWalletSigner",
+                "getSignerSession",
+                "diagnoseWalletSigner"
+            ]
+        };
 
-        if (missingCore.length) {
+        const missingFunctions = [];
+
+        for (const [namespace, names] of Object.entries(
+            requiredFunctions
+        )) {
+            for (const name of names) {
+                if (typeof core[namespace][name] !== "function") {
+                    missingFunctions.push(
+                        namespace + "." + name
+                    );
+                }
+            }
+        }
+
+        if (missingFunctions.length > 0) {
             throw new Error(
                 "Missing Core functions: " +
-                missingCore.join(", ")
+                missingFunctions.join(", ")
             );
         }
-
-        log("Core Transaction Manager loaded.", "OK");
 
         if (
-            typeof rpcManager.getHealthyProvider !== "function"
+            !core.AppKit.modal ||
+            typeof core.AppKit.modal.open !== "function"
         ) {
             throw new Error(
-                "RPC Manager provider function is unavailable."
+                "Shared AppKit modal is unavailable."
             );
         }
 
-        log("RPC Manager namespace loaded through Core index.", "OK");
+        log("Core namespaces and required functions verified.", "OK");
 
-        log("Loading Staking Actions...");
+        log("Loading staking configuration.");
 
-        stakingActions =
-            await import(STAKING_ACTIONS_URL);
-
-        if (
-            typeof stakingActions.getJJSWalletStatus !== "function" ||
-            typeof stakingActions.approveJJS !== "function"
-        ) {
-            throw new Error(
-                "Required Staking Actions functions not found."
-            );
-        }
-
-        log("Staking Actions loaded.", "OK");
-
-        log("Loading configured Ethers.js dependency...");
-
-        ethersTools = await import(
-            appConfig.dependencies.ethers.source
-        );
-
-        stakingConfig = await import(CONFIG_URL);
+        stakingConfig = await import(STAKING_CONFIG_URL);
 
         if (
             !stakingConfig.CONFIG ||
-            !stakingConfig.TOKEN_ABI
+            !stakingConfig.TOKEN_ABI ||
+            !stakingConfig.STAKING_ABI
         ) {
             throw new Error(
-                "Staking configuration or token ABI unavailable."
+                "Staking configuration or ABI is unavailable."
             );
         }
 
         if (
             Number(stakingConfig.CONFIG.chainId) !==
-            EXPECTED_CHAIN_ID
+            expectedChainId
         ) {
             throw new Error(
-                "Staking network configuration does not match the central network."
+                "Staking chain ID does not match central configuration."
+            );
+        }
+
+        if (
+            !sameAddress(
+                stakingConfig.CONFIG.tokenAddress,
+                appConfig.contracts.JJS_TOKEN
+            ) ||
+            !sameAddress(
+                stakingConfig.CONFIG.stakingAddress,
+                appConfig.contracts.JJS_STAKING
+            )
+        ) {
+            throw new Error(
+                "Staking contract addresses do not match central configuration."
+            );
+        }
+
+        log("Staking configuration verified.", "OK");
+
+        log("Loading staking actions.");
+
+        stakingActions = await import(STAKING_ACTIONS_URL);
+
+        if (
+            typeof stakingActions.getJJSWalletStatus !== "function"
+        ) {
+            throw new Error(
+                "getJJSWalletStatus is unavailable."
+            );
+        }
+
+        log("Staking Actions loaded.", "OK");
+
+        log("Loading configured Ethers.js dependency.");
+
+        ethersTools = await import(
+            appConfig.dependencies.ethers.source
+        );
+
+        if (
+            typeof ethersTools.Interface !== "function" ||
+            typeof ethersTools.parseUnits !== "function" ||
+            typeof ethersTools.formatUnits !== "function"
+        ) {
+            throw new Error(
+                "Required Ethers.js functions are unavailable."
             );
         }
 
@@ -659,116 +811,184 @@ async function initialize() {
         );
 
         print("coreInfo", {
-            network: {
-                chainId: EXPECTED_CHAIN_ID,
-                name: appConfig.network.name
+            configuration: {
+                version: appConfig.configVersion,
+                network: appConfig.network.name,
+                chainId: expectedChainId
             },
             ethers: {
                 version: appConfig.dependencies.ethers.version,
                 source: appConfig.dependencies.ethers.source
             },
-            requiredFunctions: coreFunctions,
-            stakingFunctions: {
-                getJJSWalletStatus: true,
-                approveJJS: true
+            contracts: {
+                token: stakingConfig.CONFIG.tokenAddress,
+                staking: stakingConfig.CONFIG.stakingAddress
             },
-            appKitAvailable: true,
-            rpcManagerAvailable: true
+            coreNamespaces: requiredNamespaces,
+            coreFunctions: requiredFunctions,
+            stakingActions: {
+                getJJSWalletStatus:
+                    typeof stakingActions.getJJSWalletStatus === "function"
+            }
         });
 
         initialized = true;
 
+        $("connectButton").disabled = false;
         $("runButton").disabled = false;
+        $("networkButton").disabled = false;
         $("gasTestButton").disabled = false;
 
         setStatus(
-            "Initialization successful. Ready.",
+            "Initialization successful. Ready for diagnostics.",
             "green"
         );
 
-        log("All required modules are available.", "OK");
-        log("Diagnostic initialization completed.", "OK");
+        log("Initialization completed.", "OK");
 
     } catch (error) {
         initialized = false;
 
-        $("runButton").disabled = true;
-        $("gasTestButton").disabled = true;
-
         setStatus(
-            "Initialization failed: " + errorText(error),
+            "Initialization failed: " + errorMessage(error),
             "red"
-        );
-
-        log(
-            "Initialization error: " + serializeError(error),
-            "ERROR"
         );
 
         print("coreInfo", {
             initialization: "FAILED",
             error: serializeError(error)
         });
+
+        log(
+            "Initialization failed: " +
+            JSON.stringify(serializeError(error)),
+            "ERROR"
+        );
     }
 }
 
 
 // ============================================================
-// APPKIT ACCOUNT DIAGNOSTIC
+// WALLET CONNECTION
 // ============================================================
 
-async function checkAppKit() {
-    log("Checking AppKit account...");
+async function openConnectModal() {
+    if (!initialized) {
+        return;
+    }
+
+    try {
+        log("Opening the shared wallet connection modal.");
+
+        await core.Wallet.openConnectModal();
+
+        log("Wallet modal opened.", "OK");
+
+    } catch (error) {
+        log(
+            "Unable to open wallet modal: " + errorMessage(error),
+            "ERROR"
+        );
+    }
+}
+
+async function openNetworkModal() {
+    if (!initialized) {
+        return;
+    }
+
+    try {
+        await core.Wallet.openNetworkModal();
+
+        log("Network settings opened.", "OK");
+
+    } catch (error) {
+        log(
+            "Unable to open network settings: " +
+            errorMessage(error),
+            "ERROR"
+        );
+    }
+}
+
+
+// ============================================================
+// WALLET DIAGNOSTIC
+// ============================================================
+
+async function checkWallet() {
+    log("Checking the shared Core wallet session.");
 
     const result = {
         connected: false,
         address: null,
         chainId: null,
-        polygon: false,
+        correctNetwork: false,
+        ready: false,
+        appKitAddress: null,
+        appKitChainId: null,
+        addressMatches: false,
         errors: []
     };
 
     try {
-        result.address = await modal.getAddress();
+        const status = core.Wallet.getConnectionStatus();
+
+        result.connected = status.connected === true;
+        result.address = status.address || null;
+        result.chainId = status.chainId ?? null;
+        result.correctNetwork = status.correctNetwork === true;
+        result.ready = status.ready === true;
+
     } catch (error) {
         result.errors.push(
-            "getAddress: " + errorText(error)
+            "Core Wallet: " + errorMessage(error)
         );
     }
 
     try {
-        result.chainId = await modal.getChainId();
+        const modal = core.AppKit.modal;
+
+        result.appKitAddress =
+            await modal.getAddress();
+
+        result.appKitChainId =
+            await modal.getChainId();
+
+        result.addressMatches = sameAddress(
+            result.address,
+            result.appKitAddress
+        );
+
     } catch (error) {
         result.errors.push(
-            "getChainId: " + errorText(error)
+            "AppKit: " + errorMessage(error)
         );
     }
 
-    result.connected = isAddress(result.address);
+    result.appKitChainId =
+        result.appKitChainId === null
+            ? null
+            : Number(result.appKitChainId);
 
-    result.polygon =
-        Number(result.chainId) === EXPECTED_CHAIN_ID;
+    result.appKitOnConfiguredNetwork =
+        result.appKitChainId === expectedChainId;
 
-    print("appkitInfo", result);
+    print("walletInfo", result);
 
     log(
-        "AppKit address: " +
-        (result.address || "Unavailable")
+        "Wallet connected: " + result.connected,
+        result.connected ? "OK" : "WARNING"
     );
 
     log(
-        "AppKit chain ID: " +
-        (result.chainId ?? "Unavailable")
+        "Wallet network valid: " + result.correctNetwork,
+        result.correctNetwork ? "OK" : "ERROR"
     );
 
     log(
-        "AppKit connected: " + result.connected,
-        result.connected ? "OK" : "ERROR"
-    );
-
-    log(
-        "AppKit configured network: " + result.polygon,
-        result.polygon ? "OK" : "ERROR"
+        "AppKit address matches Core: " + result.addressMatches,
+        result.addressMatches ? "OK" : "ERROR"
     );
 
     return result;
@@ -776,121 +996,154 @@ async function checkAppKit() {
 
 
 // ============================================================
-// CORE PROVIDER DIAGNOSTIC
+// RPC DIAGNOSTIC
 // ============================================================
 
-async function checkProvider(appkit) {
-    log("Resolving Core wallet provider...");
+async function checkRPC() {
+    log("Checking Core RPC Manager.");
 
     const result = {
-        providerAvailable: false,
-        providerType: null,
-        accounts: null,
-        chainId: null,
-        addressMatchesAppKit: false,
+        activeRPC: null,
+        endpoints: [],
+        network: null,
+        blockNumber: null,
+        healthyProviderAvailable: false,
         errors: []
     };
 
-    let provider = null;
-
     try {
-        const browserProvider =
-            await core.getBrowserProvider();
+        result.activeRPC = core.RPC.getActiveRPC();
+        result.endpoints = core.RPC.getRPCList();
 
-        if (!browserProvider) {
-            throw new Error(
-                "BrowserProvider returned empty value."
-            );
-        }
+        const provider = await core.RPC.getHealthyProvider();
 
-        provider = core.getWalletProvider();
+        result.healthyProviderAvailable = !!provider;
 
-        if (!provider) {
-            throw new Error(
-                "Core wallet provider is empty."
-            );
-        }
+        const network = await provider.getNetwork();
+
+        result.network = {
+            name: network.name,
+            chainId: Number(network.chainId)
+        };
+
+        result.blockNumber = await provider.getBlockNumber();
+
+        result.correctNetwork =
+            result.network.chainId === expectedChainId;
 
         log(
-            "Provider resolved through Core BrowserProvider.",
+            "RPC network: " + result.network.chainId,
+            result.correctNetwork ? "OK" : "ERROR"
+        );
+
+        log(
+            "RPC block number: " + result.blockNumber,
             "OK"
         );
 
     } catch (error) {
-        result.errors.push(
-            "Core resolution: " + errorText(error)
-        );
+        result.errors.push(serializeError(error));
 
         log(
-            "Core provider resolution failed: " +
-            errorText(error),
+            "RPC diagnostic failed: " + errorMessage(error),
             "ERROR"
         );
     }
 
-    result.providerAvailable = !!provider;
+    print("rpcInfo", result);
 
-    if (provider) {
+    return result;
+}
+
+
+// ============================================================
+// PROVIDER DIAGNOSTIC
+// ============================================================
+
+async function checkProvider(wallet) {
+    log("Checking Core wallet provider.");
+
+    const result = {
+        providerAvailable: false,
+        rawProviderAvailable: false,
+        providerType: null,
+        accounts: [],
+        chainId: null,
+        addressMatches: false,
+        errors: []
+    };
+
+    try {
+        const provider =
+            core.Transaction.getWalletProvider();
+
+        const rawProvider =
+            core.Transaction.getRawWalletProvider();
+
+        result.providerAvailable = !!provider;
+        result.rawProviderAvailable = !!rawProvider;
+
         result.providerType =
-            provider.constructor?.name ||
-            "EIP-1193 Adapter";
+            provider?.constructor?.name || null;
 
-        try {
-            result.accounts = await provider.request({
-                method: "eth_accounts"
-            });
-
-            log("Provider eth_accounts: SUCCESS", "OK");
-
-        } catch (error) {
-            result.errors.push(
-                "eth_accounts: " + errorText(error)
+        if (!rawProvider) {
+            throw new Error(
+                "Raw EIP-1193 wallet provider is unavailable."
             );
         }
 
-        try {
-            const chain = await provider.request({
-                method: "eth_chainId"
-            });
-
-            result.chainId = Number(chain);
-
-            log(
-                "Provider chain ID: " + result.chainId,
-                result.chainId === EXPECTED_CHAIN_ID
-                    ? "OK"
-                    : "ERROR"
-            );
-
-        } catch (error) {
-            result.errors.push(
-                "eth_chainId: " + errorText(error)
+        if (typeof rawProvider.request !== "function") {
+            throw new Error(
+                "Raw wallet provider does not implement request()."
             );
         }
 
-        if (
+        result.accounts = await rawProvider.request({
+            method: "eth_accounts"
+        });
+
+        const chainHex = await rawProvider.request({
+            method: "eth_chainId"
+        });
+
+        result.chainId = Number.parseInt(chainHex, 16);
+
+        result.addressMatches =
             Array.isArray(result.accounts) &&
-            appkit.address
-        ) {
-            result.addressMatchesAppKit =
-                result.accounts.some(account =>
-                    sameAddress(account, appkit.address)
-                );
-        }
+            result.accounts.some(account =>
+                sameAddress(account, wallet.address)
+            );
+
+        result.correctNetwork =
+            result.chainId === expectedChainId;
+
+        log(
+            "Raw wallet provider available.",
+            "OK"
+        );
+
+        log(
+            "Provider account matches Core: " +
+            result.addressMatches,
+            result.addressMatches ? "OK" : "ERROR"
+        );
+
+        log(
+            "Provider network: " + result.chainId,
+            result.correctNetwork ? "OK" : "ERROR"
+        );
+
+    } catch (error) {
+        result.errors.push(serializeError(error));
+
+        log(
+            "Provider diagnostic failed: " +
+            errorMessage(error),
+            "ERROR"
+        );
     }
 
     print("providerInfo", result);
-
-    log(
-        "Provider available: " + result.providerAvailable,
-        result.providerAvailable ? "OK" : "ERROR"
-    );
-
-    log(
-        "Provider matches AppKit: " +
-        result.addressMatchesAppKit,
-        result.addressMatchesAppKit ? "OK" : "ERROR"
-    );
 
     return result;
 }
@@ -901,23 +1154,23 @@ async function checkProvider(appkit) {
 // ============================================================
 
 async function checkBrowserProvider() {
-    log("Checking ethers BrowserProvider...");
+    log("Checking ethers BrowserProvider.");
 
     const result = {
         available: false,
         chainId: null,
         networkName: null,
-        polygon: false,
+        correctNetwork: false,
         errors: []
     };
 
     try {
         const provider =
-            await core.getBrowserProvider();
+            await core.Transaction.getBrowserProvider();
 
         if (!provider) {
             throw new Error(
-                "BrowserProvider unavailable."
+                "BrowserProvider is unavailable."
             );
         }
 
@@ -928,21 +1181,20 @@ async function checkBrowserProvider() {
         result.chainId = Number(network.chainId);
         result.networkName = network.name;
 
-        result.polygon =
-            result.chainId === EXPECTED_CHAIN_ID;
+        result.correctNetwork =
+            result.chainId === expectedChainId;
 
         log(
-            "BrowserProvider chain ID: " +
-            result.chainId,
-            result.polygon ? "OK" : "ERROR"
+            "BrowserProvider network: " + result.chainId,
+            result.correctNetwork ? "OK" : "ERROR"
         );
 
     } catch (error) {
-        result.errors.push(errorText(error));
+        result.errors.push(serializeError(error));
 
         log(
-            "BrowserProvider failed: " +
-            errorText(error),
+            "BrowserProvider diagnostic failed: " +
+            errorMessage(error),
             "ERROR"
         );
     }
@@ -954,55 +1206,74 @@ async function checkBrowserProvider() {
 
 
 // ============================================================
-// WALLET SIGNER DIAGNOSTIC
+// SIGNER DIAGNOSTIC
 // ============================================================
 
-async function checkSigner(appkit) {
-    log("Checking wallet signer...");
+async function checkSigner(wallet) {
+    log("Checking Core signer session.");
 
     const result = {
         signerAvailable: false,
+        sessionAvailable: false,
         signerAddress: null,
-        addressMatchesAppKit: false,
+        sessionAddress: null,
+        chainId: null,
+        addressMatches: false,
+        correctNetwork: false,
+        diagnostic: null,
         errors: []
     };
 
     try {
-        const signer = await core.getWalletSigner();
+        const signer =
+            await core.Transaction.getWalletSigner();
 
-        if (!signer) {
-            throw new Error(
-                "getWalletSigner returned empty value."
-            );
-        }
-
-        result.signerAvailable = true;
+        result.signerAvailable = !!signer;
 
         result.signerAddress =
             await signer.getAddress();
 
-        result.addressMatchesAppKit =
+        const session =
+            await core.Transaction.getSignerSession();
+
+        result.sessionAvailable = !!session;
+
+        result.sessionAddress = session.address;
+        result.chainId = Number(session.chainId);
+
+        result.addressMatches =
             sameAddress(
                 result.signerAddress,
-                appkit.address
+                wallet.address
+            ) &&
+            sameAddress(
+                result.sessionAddress,
+                wallet.address
             );
 
+        result.correctNetwork =
+            result.chainId === expectedChainId;
+
+        result.diagnostic =
+            await core.Transaction.diagnoseWalletSigner();
+
         log(
-            "Signer address: " + result.signerAddress,
-            "OK"
+            "Signer address matches wallet: " +
+            result.addressMatches,
+            result.addressMatches ? "OK" : "ERROR"
         );
 
         log(
-            "Signer matches AppKit: " +
-            result.addressMatchesAppKit,
-            result.addressMatchesAppKit ? "OK" : "ERROR"
+            "Signer network valid: " + result.correctNetwork,
+            result.correctNetwork ? "OK" : "ERROR"
         );
 
     } catch (error) {
-        result.errors.push(errorText(error));
+        result.errors.push(serializeError(error));
 
         log(
-            "Signer check failed: " + errorText(error),
+            "Signer diagnostic failed: " +
+            errorMessage(error),
             "ERROR"
         );
     }
@@ -1014,288 +1285,220 @@ async function checkSigner(appkit) {
 
 
 // ============================================================
-// SIGNER SESSION DIAGNOSTIC
-// ============================================================
-
-async function checkSignerSession() {
-    log("Checking Core signer session...");
-
-    const result = {
-        available: false,
-        address: null,
-        chainId: null,
-        errors: []
-    };
-
-    try {
-        const session = await core.getSignerSession();
-
-        result.available = !!session;
-        result.address = session?.address || null;
-        result.chainId = session?.chainId ?? null;
-
-        log("Core signer session retrieved.", "OK");
-
-    } catch (error) {
-        result.errors.push(errorText(error));
-
-        log(
-            "Signer session failed: " + errorText(error),
-            "ERROR"
-        );
-    }
-
-    return result;
-}
-
-
-// ============================================================
-// CORE SIGNER DIAGNOSTIC
-// ============================================================
-
-async function checkCoreDiagnostic() {
-    log("Running diagnoseWalletSigner...");
-
-    try {
-        const result =
-            await core.diagnoseWalletSigner();
-
-        log(
-            "Core signer diagnostic completed.",
-            "OK"
-        );
-
-        return {
-            completed: true,
-            ...result
-        };
-
-    } catch (error) {
-        log(
-            "Core diagnostic failed: " +
-            errorText(error),
-            "ERROR"
-        );
-
-        return {
-            completed: false,
-            error: serializeError(error)
-        };
-    }
-}
-
-
-// ============================================================
-// JJS WALLET STATUS DIAGNOSTIC
-// READ-ONLY OPERATIONS
+// JJS WALLET DIAGNOSTIC
 // ============================================================
 
 async function checkJJSWalletStatus() {
-    log("Reading JJS wallet balance and allowance...");
-
-    const result = {
-        success: false,
-        errors: []
-    };
+    log("Reading JJS balance and staking allowance.");
 
     try {
         const status =
             await stakingActions.getJJSWalletStatus();
 
-        Object.assign(result, {
+        const result = {
             success: true,
             address: status.address,
             tokenAddress: status.tokenAddress,
             stakingAddress: status.stakingAddress,
-            formattedBalance: status.formattedBalance,
-            formattedAllowance: status.formattedAllowance,
-            diagnosticStage: status.diagnosticStage,
+            balance: status.formattedBalance,
+            allowance: status.formattedAllowance,
             hasBalance: status.hasBalance,
             hasAllowance: status.hasAllowance,
             tokenCodeValid: status.tokenCodeValid,
             stakingCodeValid: status.stakingCodeValid,
-            network: status.network
-        });
+            network: status.network,
+            diagnosticStage: status.diagnosticStage
+        };
 
-        log("JJS balance read: SUCCESS", "OK");
+        print("jjsInfo", result);
 
+        log("JJS balance read successfully.", "OK");
         log(
-            "JJS balance: " +
-            status.formattedBalance + " JJS",
+            "JJS balance: " + status.formattedBalance,
+            "OK"
+        );
+        log(
+            "JJS allowance: " + status.formattedAllowance,
             "OK"
         );
 
-        log(
-            "JJS allowance: " +
-            status.formattedAllowance + " JJS",
-            "OK"
-        );
-
-        log("Token contract: " + status.tokenAddress);
-        log("Staking contract: " + status.stakingAddress);
+        return result;
 
     } catch (error) {
-        result.success = false;
+        const result = {
+            success: false,
+            error: serializeError(error)
+        };
 
-        result.diagnosticStage =
-            errorText(error).match(
-                /JJS diagnostic failed at ([A-Z_]+)/
-            )?.[1] || null;
-
-        result.errors.push(serializeError(error));
+        print("jjsInfo", result);
 
         log(
-            "JJS wallet status failed: " +
-            serializeError(error),
+            "JJS wallet diagnostic failed: " +
+            errorMessage(error),
             "ERROR"
         );
+
+        return result;
     }
-
-    print("jjsInfo", result);
-
-    return result;
 }
 
 
 // ============================================================
-// COMPLETE READ-ONLY DIAGNOSTIC
+// COMPLETE DIAGNOSTIC
 // ============================================================
 
 async function runDiagnostic() {
-    if (!initialized || running) {
+    if (!initialized || diagnosticRunning) {
         return;
     }
 
-    running = true;
+    diagnosticRunning = true;
     $("runButton").disabled = true;
 
     clearCopyStatuses();
 
-    for (const id of [
-        "appkitInfo",
+    const outputIds = [
+        "walletInfo",
+        "rpcInfo",
         "providerInfo",
         "browserInfo",
         "signerInfo",
         "jjsInfo",
         "summaryInfo"
-    ]) {
-        $(id).textContent = "Checking...";
-    }
+    ];
 
-    log("------------------------------------");
+    outputIds.forEach(id => {
+        $(id).textContent = "Checking...";
+    });
+
+    log("----------------------------------------");
     log("STARTING COMPLETE DIAGNOSTIC");
-    log("------------------------------------");
+    log("----------------------------------------");
 
     try {
-        const appkit = await checkAppKit();
-        const provider = await checkProvider(appkit);
-        const browser = await checkBrowserProvider();
-        const signer = await checkSigner(appkit);
-        const session = await checkSignerSession();
+        const wallet = await checkWallet();
+        const rpc = await checkRPC();
 
-        const coreDiagnostic =
-            await checkCoreDiagnostic();
+        let provider = null;
+        let browser = null;
+        let signer = null;
+        let jjs = null;
 
-        const walletConnectionReady =
-            appkit.connected &&
-            appkit.polygon &&
-            provider.providerAvailable &&
-            provider.chainId === EXPECTED_CHAIN_ID &&
-            provider.addressMatchesAppKit &&
-            browser.available &&
-            browser.polygon &&
-            signer.signerAvailable &&
-            signer.addressMatchesAppKit &&
-            session.available;
+        if (wallet.ready) {
+            provider = await checkProvider(wallet);
+            browser = await checkBrowserProvider();
+            signer = await checkSigner(wallet);
 
-        let jjsStatus = {
-            success: false,
-            errors: [
-                "Wallet connection checks did not pass."
-            ]
-        };
+            const signerReady =
+                signer.signerAvailable &&
+                signer.sessionAvailable &&
+                signer.addressMatches &&
+                signer.correctNetwork;
 
-        if (walletConnectionReady) {
-            jjsStatus = await checkJJSWalletStatus();
+            if (signerReady) {
+                jjs = await checkJJSWalletStatus();
+            } else {
+                jjs = {
+                    success: false,
+                    skipped: true,
+                    reason: "Signer validation did not pass."
+                };
+
+                print("jjsInfo", jjs);
+
+                log(
+                    "JJS diagnostic skipped because signer validation failed.",
+                    "WARNING"
+                );
+            }
         } else {
-            log(
-                "Skipping JJS read because wallet checks failed.",
-                "ERROR"
-            );
+            const skipped = {
+                skipped: true,
+                reason: "A connected wallet on the configured network is required."
+            };
 
-            print("jjsInfo", jjsStatus);
+            print("providerInfo", skipped);
+            print("browserInfo", skipped);
+            print("signerInfo", skipped);
+            print("jjsInfo", skipped);
+
+            log(
+                "Wallet-dependent checks skipped.",
+                "WARNING"
+            );
         }
 
-        const summary = {
-            appKitConnected: appkit.connected,
-            appKitOnConfiguredNetwork: appkit.polygon,
-            providerAvailable: provider.providerAvailable,
-            providerOnConfiguredNetwork:
-                provider.chainId === EXPECTED_CHAIN_ID,
-            providerMatchesAppKit:
-                provider.addressMatchesAppKit,
-            browserProviderAvailable: browser.available,
-            browserProviderOnConfiguredNetwork: browser.polygon,
-            signerAvailable: signer.signerAvailable,
-            signerMatchesAppKit:
-                signer.addressMatchesAppKit,
-            signerSessionAvailable: session.available,
-            coreDiagnosticCompleted:
-                coreDiagnostic.completed,
-            jjsWalletStatusRead: jjsStatus.success,
-            jjsBalanceRead:
-                jjsStatus.success &&
-                typeof jjsStatus.formattedBalance === "string",
-            jjsAllowanceRead:
-                jjsStatus.success &&
-                typeof jjsStatus.formattedAllowance === "string",
-            jjsDiagnosticStage:
-                jjsStatus.diagnosticStage || null,
-            jjsError:
-                jjsStatus.errors?.join(" | ") || null,
-            walletConnectionReady,
-            readOnlyIntegrationPassed:
-                walletConnectionReady &&
-                jjsStatus.success === true
-        };
+        const providerReady =
+            provider?.providerAvailable === true &&
+            provider?.rawProviderAvailable === true &&
+            provider?.addressMatches === true &&
+            provider?.correctNetwork === true;
 
-        print("coreInfo", {
-            coreDiagnostic
-        });
+        const browserReady =
+            browser?.available === true &&
+            browser?.correctNetwork === true;
+
+        const signerReady =
+            signer?.signerAvailable === true &&
+            signer?.sessionAvailable === true &&
+            signer?.addressMatches === true &&
+            signer?.correctNetwork === true;
+
+        const summary = {
+            initialization: "PASSED",
+            walletConnected: wallet.connected,
+            walletReady: wallet.ready,
+            walletAddressMatchesAppKit: wallet.addressMatches,
+            walletNetworkValid: wallet.correctNetwork,
+            rpcAvailable: rpc.healthyProviderAvailable,
+            rpcNetworkValid: rpc.correctNetwork === true,
+            providerReady,
+            browserProviderReady: browserReady,
+            signerReady,
+            jjsWalletRead: jjs?.success === true,
+            tokenContractCodeValid:
+                jjs?.tokenCodeValid === true,
+            stakingContractCodeValid:
+                jjs?.stakingCodeValid === true,
+            overallPassed:
+                wallet.ready &&
+                rpc.correctNetwork === true &&
+                providerReady &&
+                browserReady &&
+                signerReady &&
+                jjs?.success === true
+        };
 
         print("summaryInfo", summary);
 
-        log("------------------------------------");
+        log("----------------------------------------");
         log("FINAL DIAGNOSTIC SUMMARY");
-        log("------------------------------------");
+        log("----------------------------------------");
 
         for (const [key, value] of Object.entries(summary)) {
-            log(
-                `${key}: ${value}`,
+            const type =
                 typeof value === "boolean"
-                    ? (value ? "OK" : "ERROR")
-                    : "INFO"
-            );
+                    ? value ? "OK" : "ERROR"
+                    : "INFO";
+
+            log(key + ": " + value, type);
         }
 
-        if (summary.readOnlyIntegrationPassed) {
+        if (summary.overallPassed) {
             setStatus(
-                "Diagnostic PASSED. Wallet, signer and JJS reads are working.",
+                "Diagnostic passed. Core and staking reads are working.",
                 "green"
             );
 
-            log(
-                "READ-ONLY INTEGRATION CHECK: PASSED",
-                "OK"
-            );
+            log("COMPLETE DIAGNOSTIC PASSED.", "OK");
         } else {
             setStatus(
-                "Diagnostic not fully passed. Review the results.",
+                "Diagnostic incomplete or failed. Review the results.",
                 "red"
             );
 
             log(
-                "READ-ONLY INTEGRATION CHECK: NOT PASSED",
+                "COMPLETE DIAGNOSTIC DID NOT PASS.",
                 "ERROR"
             );
         }
@@ -1305,22 +1508,20 @@ async function runDiagnostic() {
             "OK"
         );
 
-        log("Diagnostic completed.", "OK");
-
     } catch (error) {
         setStatus(
-            "Diagnostic failed: " + errorText(error),
+            "Diagnostic failed: " + errorMessage(error),
             "red"
         );
 
         log(
             "Diagnostic error: " +
-            serializeError(error),
+            JSON.stringify(serializeError(error)),
             "ERROR"
         );
 
     } finally {
-        running = false;
+        diagnosticRunning = false;
         $("runButton").disabled = false;
     }
 }
@@ -1328,18 +1529,16 @@ async function runDiagnostic() {
 
 // ============================================================
 // APPROVE GAS ESTIMATION
-// READ-ONLY — NO TRANSACTION SENT
+// READ-ONLY: NO TRANSACTION IS BROADCAST
 // ============================================================
 
 async function runApproveGasTest() {
-    if (!initialized || gasTesting) {
+    if (!initialized || gasTestRunning) {
         return;
     }
 
-    gasTesting = true;
-
-    const button = $("gasTestButton");
-    button.disabled = true;
+    gasTestRunning = true;
+    $("gasTestButton").disabled = true;
 
     $("gasInfo").textContent = "Testing...";
     $("copyStatus-gasInfo").textContent = "";
@@ -1347,68 +1546,61 @@ async function runApproveGasTest() {
     let stage = "START";
 
     try {
-        log("------------------------------------");
-        log("STARTING APPROVE GAS TEST");
-        log("------------------------------------");
+        log("----------------------------------------");
+        log("STARTING APPROVE GAS ESTIMATION");
+        log("----------------------------------------");
 
-        stage = "VALIDATE_AMOUNT";
+        stage = "WALLET_VALIDATION";
+
+        const wallet = core.Wallet.getConnectionStatus();
+
+        if (!wallet.ready || !isAddress(wallet.address)) {
+            throw new Error(
+                "Connect a wallet on the configured network first."
+            );
+        }
+
+        stage = "AMOUNT_VALIDATION";
 
         const amount = String(
             $("approveAmount").value
         ).trim();
 
-        if (!/^\d+(\.\d{1,18})?$/.test(amount)) {
-            throw new Error(
-                "Enter a valid amount with up to 18 decimals."
-            );
+        if (!amount || !/^\d+(\.\d+)?$/.test(amount)) {
+            throw new Error("Enter a valid JJS amount.");
         }
 
-        const parsedAmount =
-            ethersTools.parseUnits(
-                amount,
-                stakingConfig.CONFIG.decimals
-            );
+        const decimals = Number(
+            stakingConfig.CONFIG.decimals
+        );
+
+        const parsedAmount = ethersTools.parseUnits(
+            amount,
+            decimals
+        );
 
         if (parsedAmount <= 0n) {
             throw new Error(
-                "Amount must be greater than zero."
+                "Approval amount must be greater than zero."
             );
         }
 
-        stage = "GET_SIGNER";
-
-        const signer = await core.getWalletSigner();
-        const address = await signer.getAddress();
-
-        stage = "CHECK_WALLET_NETWORK";
-
-        const walletNetwork =
-            await signer.provider.getNetwork();
-
-        if (
-            Number(walletNetwork.chainId) !==
-            EXPECTED_CHAIN_ID
-        ) {
-            throw new Error(
-                "Wallet is not connected to the configured network."
-            );
-        }
-
-        stage = "CONNECT_PUBLIC_RPC";
+        stage = "RPC_PROVIDER";
 
         const provider =
-            await rpcManager.getHealthyProvider();
+            await core.RPC.getHealthyProvider();
 
         const network = await provider.getNetwork();
 
         if (
-            Number(network.chainId) !==
-            EXPECTED_CHAIN_ID
+            Number(network.chainId) !== expectedChainId
         ) {
             throw new Error(
-                "Configured RPC is not connected to the expected network."
+                "Read RPC is connected to the wrong network."
             );
         }
+
+        stage = "TOKEN_CONTRACT";
 
         const tokenAddress =
             stakingConfig.CONFIG.tokenAddress;
@@ -1416,30 +1608,39 @@ async function runApproveGasTest() {
         const stakingAddress =
             stakingConfig.CONFIG.stakingAddress;
 
-        stage = "CHECK_TOKEN_CODE";
+        const tokenCode =
+            await provider.getCode(tokenAddress);
 
-        const code = await provider.getCode(tokenAddress);
-
-        if (!code || code === "0x") {
+        if (!tokenCode || tokenCode === "0x") {
             throw new Error(
-                "JJS token contract code not found."
+                "JJS token contract code was not found."
+            );
+        }
+
+        stage = "STAKING_CONTRACT";
+
+        const stakingCode =
+            await provider.getCode(stakingAddress);
+
+        if (!stakingCode || stakingCode === "0x") {
+            throw new Error(
+                "Staking contract code was not found."
             );
         }
 
         stage = "READ_ALLOWANCE";
 
-        const tokenInterface =
-            new ethersTools.Interface(
-                stakingConfig.TOKEN_ABI
-            );
+        const tokenInterface = new ethersTools.Interface(
+            stakingConfig.TOKEN_ABI
+        );
 
         const allowanceData =
             tokenInterface.encodeFunctionData(
                 "allowance",
-                [address, stakingAddress]
+                [wallet.address, stakingAddress]
             );
 
-        const allowanceRaw = await provider.call({
+        const allowanceResult = await provider.call({
             to: tokenAddress,
             data: allowanceData
         });
@@ -1447,28 +1648,37 @@ async function runApproveGasTest() {
         const [allowance] =
             tokenInterface.decodeFunctionResult(
                 "allowance",
-                allowanceRaw
+                allowanceResult
             );
 
         const formattedAllowance =
             ethersTools.formatUnits(
                 allowance,
-                stakingConfig.CONFIG.decimals
+                decimals
             );
-
-        log("Wallet: " + address);
-        log("Token: " + tokenAddress);
-        log("Spender: " + stakingAddress);
-        log("Amount: " + amount + " JJS");
-        log("Allowance: " + formattedAllowance + " JJS");
 
         if (allowance >= parsedAmount) {
-            throw new Error(
-                "Current allowance already covers this amount. No gas test needed."
+            const result = {
+                success: true,
+                estimationSkipped: true,
+                reason: "Existing allowance already covers the requested amount.",
+                transactionSent: false,
+                wallet: wallet.address,
+                amount,
+                allowance: formattedAllowance
+            };
+
+            print("gasInfo", result);
+
+            log(
+                "Existing allowance already covers the requested amount.",
+                "OK"
             );
+
+            return;
         }
 
-        stage = "PREPARE_APPROVE";
+        stage = "PREPARE_APPROVE_DATA";
 
         const approveData =
             tokenInterface.encodeFunctionData(
@@ -1477,90 +1687,92 @@ async function runApproveGasTest() {
             );
 
         const transactionRequest = {
-            from: address,
+            from: wallet.address,
             to: tokenAddress,
             data: approveData,
             value: 0n
         };
 
-        log("Approve transaction data prepared.", "OK");
-
         stage = "ESTIMATE_GAS";
 
-        log(
-            "Estimating gas through the configured RPC Manager..."
-        );
-
         const estimatedGas =
-            await provider.estimateGas(
-                transactionRequest
-            );
+            await provider.estimateGas(transactionRequest);
 
         if (estimatedGas <= 0n) {
             throw new Error(
-                "Gas estimation returned zero."
+                "Gas estimation returned an invalid result."
             );
         }
 
+        const feeData = await provider.getFeeData();
+
         const result = {
             success: true,
-            stage: "COMPLETE",
             transactionSent: false,
-            wallet: address,
+            wallet: wallet.address,
             chainId: Number(network.chainId),
-            rpc: rpcManager.getActiveRPC?.() || null,
+            rpc: core.RPC.getActiveRPC(),
             tokenAddress,
             stakingAddress,
             amount,
             allowance: formattedAllowance,
-            estimatedGas: estimatedGas.toString()
+            estimatedGas: estimatedGas.toString(),
+            gasPrice: feeData.gasPrice?.toString() || null,
+            maxFeePerGas: feeData.maxFeePerGas?.toString() || null,
+            maxPriorityFeePerGas:
+                feeData.maxPriorityFeePerGas?.toString() || null
         };
 
-        $("gasInfo").textContent =
-            JSON.stringify(result, null, 2);
+        print("gasInfo", result);
 
         log(
-            "Gas estimation successful: " +
+            "Approve gas estimation completed: " +
             estimatedGas.toString(),
             "OK"
         );
 
         log(
-            "NO TRANSACTION WAS SENT.",
+            "No transaction was broadcast.",
             "OK"
         );
 
     } catch (error) {
-        const details = {
+        const result = {
             success: false,
             stage,
             transactionSent: false,
             error: serializeError(error)
         };
 
-        $("gasInfo").textContent =
-            JSON.stringify(details, null, 2);
+        print("gasInfo", result);
 
         log(
-            "APPROVE GAS TEST FAILED AT " + stage,
+            "Approve gas estimation failed at " + stage,
             "ERROR"
         );
 
-        log(
-            serializeError(error),
-            "ERROR"
-        );
+        log(errorMessage(error), "ERROR");
 
     } finally {
-        gasTesting = false;
-        button.disabled = false;
+        gasTestRunning = false;
+        $("gasTestButton").disabled = false;
     }
 }
 
 
 // ============================================================
-// BUTTON EVENT LISTENERS
+// EVENT LISTENERS
 // ============================================================
+
+$("connectButton").addEventListener(
+    "click",
+    openConnectModal
+);
+
+$("networkButton").addEventListener(
+    "click",
+    openNetworkModal
+);
 
 $("runButton").addEventListener(
     "click",
@@ -1572,14 +1784,11 @@ $("gasTestButton").addEventListener(
     runApproveGasTest
 );
 
-$("clearButton").addEventListener(
-    "click",
-    () => {
-        $("log").textContent = "";
-        clearCopyStatuses();
-        log("Log cleared.");
-    }
-);
+$("clearButton").addEventListener("click", () => {
+    $("log").textContent = "";
+    clearCopyStatuses();
+    log("Diagnostic log cleared.");
+});
 
 document.querySelectorAll("[data-copy]").forEach(button => {
     button.addEventListener("click", () => {
@@ -1589,7 +1798,7 @@ document.querySelectorAll("[data-copy]").forEach(button => {
 
 
 // ============================================================
-// START APPLICATION
+// START
 // ============================================================
 
 initialize();

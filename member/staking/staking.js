@@ -1,6 +1,6 @@
 
 /**
- * Josjis staking application controller.
+ * josjis staking application controller.
  *
  * Wallet access and session synchronization are handled by Core Wallet.
  * Transaction signer management is handled by Core Transaction.
@@ -9,7 +9,8 @@
 
 import {
     Wallet,
-    Transaction
+    Transaction,
+    Registry
 } from "../../assets/js/core/index.js";
 
 import {
@@ -245,8 +246,20 @@ function setWalletUI(connected, address = null) {
 
     if (elements.explorerLink) {
         if (connected && address) {
+            const explorerAddressUrl =
+                Registry.NETWORK.EXPLORER_ADDRESS;
+
+            if (
+                typeof explorerAddressUrl !== "string" ||
+                !explorerAddressUrl.trim()
+            ) {
+                throw new Error(
+                    "Network explorer address URL is unavailable."
+                );
+            }
+
             elements.explorerLink.href =
-                `https://polygonscan.com/address/${address}`;
+                `${explorerAddressUrl}${address}`;
 
             elements.explorerLink.hidden = false;
         } else {

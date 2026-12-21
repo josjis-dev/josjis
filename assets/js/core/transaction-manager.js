@@ -1,20 +1,13 @@
 
 /**
- * ============================================================
- * PROJECT: josjis
- * MODULE: TRANSACTION MANAGER FACADE
- * FILE: assets/js/core/transaction-manager.js
- * ============================================================
+ * Central transaction manager facade.
  *
- * PURPOSE:
- * Provides backward-compatible transaction exports.
- *
- * IMPLEMENTATION:
- * Transaction logic is delegated to dedicated modules.
+ * Provides a stable public API while delegating transaction
+ * operations to dedicated internal modules.
  */
 
 // ============================================================
-// 1. PROVIDER MANAGER
+// PROVIDER MANAGER
 // ============================================================
 
 export {
@@ -25,7 +18,7 @@ export {
 } from "./transaction/provider-manager.js";
 
 // ============================================================
-// 2. SIGNER MANAGER
+// SIGNER MANAGER
 // ============================================================
 
 export {
@@ -35,7 +28,7 @@ export {
 } from "./transaction/signer-manager.js";
 
 // ============================================================
-// 3. TOKEN TRANSACTIONS
+// TOKEN TRANSACTIONS
 // ============================================================
 
 export {
@@ -43,7 +36,7 @@ export {
 } from "./transaction/token-transactions.js";
 
 // ============================================================
-// 4. NATIVE TRANSACTIONS
+// NATIVE TRANSACTIONS
 // ============================================================
 
 export {
@@ -51,7 +44,7 @@ export {
 } from "./transaction/native-transactions.js";
 
 // ============================================================
-// 5. APPROVAL MANAGER
+// APPROVAL MANAGER
 // ============================================================
 
 import {
@@ -66,7 +59,7 @@ export {
 };
 
 // ============================================================
-// 6. TRANSACTION MONITOR
+// TRANSACTION MONITOR
 // ============================================================
 
 import {
@@ -74,7 +67,7 @@ import {
 } from "./transaction/transaction-monitor.js";
 
 // ============================================================
-// 7. EXPLORER HELPER
+// EXPLORER HELPER
 // ============================================================
 
 export {
@@ -83,7 +76,7 @@ export {
 } from "./transaction/explorer-helper.js";
 
 // ============================================================
-// 8. DIAGNOSTICS
+// DIAGNOSTICS
 // ============================================================
 
 export {
@@ -91,7 +84,7 @@ export {
 } from "./transaction/diagnostics.js";
 
 // ============================================================
-// 9. CENTRAL CONFIGURATION
+// CENTRAL CONFIGURATION
 // ============================================================
 
 import {
@@ -103,9 +96,23 @@ await configReady;
 
 const APP_CONFIG = getConfig();
 
-if (!APP_CONFIG?.dependencies?.ethers?.source) {
+if (
+    !APP_CONFIG ||
+    !APP_CONFIG.dependencies?.ethers?.source
+) {
     throw new Error(
         "Ethers dependency is missing from central configuration."
+    );
+}
+
+const TOKEN_CONFIG = APP_CONFIG.tokens;
+
+if (
+    !TOKEN_CONFIG ||
+    typeof TOKEN_CONFIG !== "object"
+) {
+    throw new Error(
+        "Token configuration is unavailable."
     );
 }
 
@@ -115,22 +122,27 @@ const {
     APP_CONFIG.dependencies.ethers.source
 );
 
-// ============================================================
-// 10. BACKWARD-COMPATIBLE ALLOWANCE
-// ============================================================
-
-export async function checkAllowance(
-    tokenName,
-    owner,
-    spender
-) {
-    const allowance = await readAllowance(
-        tokenName,
-        owner,
-        spender
+if (typeof formatUnits !== "function") {
+    throw new Error(
+        "Ethers formatUnits function is unavailable."
     );
+}
 
-    const token = getConfig().tokens?.[tokenName];
+// ============================================================
+// INTERNAL VALIDATION
+// ============================================================
+
+function validateTokenName(tokenName) {
+    if (
+        typeof tokenName !== "string" ||
+        !tokenName.trim()
+    ) {
+        throw new TypeError(
+            "A valid token name is required."
+        );
+    }
+
+    const token = TOKEN_CONFIG[tokenName];
 
     if (
         !token ||
@@ -139,9 +151,42 @@ export async function checkAllowance(
         token.decimals > 255
     ) {
         throw new Error(
-            "Token decimals configuration is invalid."
+            `Invalid token configuration: ${tokenName}.`
         );
     }
+
+    return token;
+}
+
+function validateTransactionHash(txHash) {
+    if (
+        typeof txHash !== "string" ||
+        !/^0x[a-fA-F0-9]{64}$/.test(txHash)
+    ) {
+        throw new TypeError(
+            "Invalid transaction hash."
+        );
+    }
+
+    return txHash;
+}
+
+// ============================================================
+// BACKWARD-COMPATIBLE ALLOWANCE
+// ============================================================
+
+export async function checkAllowance(
+    tokenName,
+    owner,
+    spender
+) {
+    const token = validateTokenName(tokenName);
+
+    const allowance = await readAllowance(
+        tokenName,
+        owner,
+        spender
+    );
 
     return {
         raw: allowance,
@@ -153,18 +198,54 @@ export async function checkAllowance(
 }
 
 // ============================================================
-// 11. BACKWARD-COMPATIBLE TRANSACTION MONITOR
+// BACKWARD-COMPATIBLE TRANSACTION MONITOR
 // ============================================================
 
 export async function waitForTransaction(txHash) {
-    const receipt = await monitorTransaction(txHash);
+    const hash = validateTransactionHash(txHash);
+
+    const receipt = await monitorTransaction(hash);
+
+    if (
+        !receipt ||
+        typeof receipt !== "object"
+    ) {
+        throw new Error(
+            "Transaction receipt is unavailable."
+        );
+    }
+
+    if (
+        receipt.status !== 0 &&
+        receipt.status !== 1 &&
+        receipt.status !== 0n &&
+        receipt.status !== 1n
+    ) {
+        throw new Error(
+            "Transaction receipt contains an invalid status."
+        );
+    }
+
+    if (
+        receipt.blockNumber === null ||
+        receipt.blockNumber === undefined ||
+        receipt.gasUsed === null ||
+        receipt.gasUsed === undefined
+    ) {
+        throw new Error(
+            "Transaction receipt is incomplete."
+        );
+    }
 
     return {
-        hash: receipt.hash,
+        hash: receipt.hash || hash,
+
         status: Number(receipt.status) === 1
             ? "success"
             : "failed",
+
         blockNumber: receipt.blockNumber,
+
         gasUsed: receipt.gasUsed.toString()
     };
 }

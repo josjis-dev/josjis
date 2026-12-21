@@ -6,7 +6,7 @@
 
 import {
     modal
-} from "../../../web3/web3-config.js";
+} from "./appkit-manager.js";
 
 import {
     NETWORK

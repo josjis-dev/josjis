@@ -1,14 +1,14 @@
 
 /**
  * ============================================================
- * PROJECT: JOSJIS
+ * PROJECT: josjis
  * MODULE: MY ASSETS
  * FILE: assets/js/my-assets.js
  * ============================================================
  *
  * PURPOSE:
  * Manages wallet connections and token balance display
- * on the JosJis My Assets page.
+ * on the josjis My Assets page.
  *
  * RESPONSIBILITIES:
  * - Display wallet and network information.
@@ -38,18 +38,19 @@
 // 1. IMPORT DEPENDENCIES
 // ============================================================
 
-import { modal } from "../../web3/web3-config.js";
+import {
+    AppKit,
+    Token,
+    Transaction,
+    Registry
+} from "./core/index.js";
 
 import {
     configReady,
     getConfig
 } from "../../config/config-loader.js";
 
-import {
-    Token,
-    Transaction,
-    Registry
-} from "./core/index.js";
+const modal = AppKit.modal;
 
 
 // ============================================================
@@ -62,7 +63,7 @@ const APP_CONFIG = getConfig();
 
 if (!APP_CONFIG) {
     throw new Error(
-        "[JosJis] Application configuration is unavailable."
+        "[josjis] Application configuration is unavailable."
     );
 }
 
@@ -72,7 +73,7 @@ const STAKING_CONFIG = APP_CONFIG.staking;
 
 if (!NETWORK_CONFIG || !STAKING_CONFIG) {
     throw new Error(
-        "[JosJis] Required application configuration is missing."
+        "[josjis] Required application configuration is missing."
     );
 }
 
@@ -98,7 +99,7 @@ if (
     POLYGON_CHAIN_ID <= 0
 ) {
     throw new Error(
-        "[JosJis] Invalid network chain ID."
+        "[josjis] Invalid network chain ID."
     );
 }
 
@@ -106,7 +107,7 @@ if (
     POLYGON_CHAIN_ID !== Number(NETWORK_CONFIG.chainId)
 ) {
     throw new Error(
-        "[JosJis] Network configuration mismatch."
+        "[josjis] Network configuration mismatch."
     );
 }
 
@@ -124,7 +125,7 @@ if (
     AUTO_REFRESH_INTERVAL <= 0
 ) {
     throw new Error(
-        "[JosJis] Invalid automatic refresh interval."
+        "[josjis] Invalid automatic refresh interval."
     );
 }
 
@@ -189,7 +190,7 @@ const REQUIRED_ELEMENTS = {
 for (const [name, element] of Object.entries(REQUIRED_ELEMENTS)) {
     if (!element) {
         throw new Error(
-            `[JosJis] Required DOM element is missing: ${name}`
+            `[josjis] Required DOM element is missing: ${name}`
         );
     }
 }
@@ -383,11 +384,11 @@ function syncTransactionProvider(providers) {
         activeProvider = provider;
 
         console.info(
-            "[JosJis] Transaction provider synchronized."
+            "[josjis] Transaction provider synchronized."
         );
     } catch (error) {
         console.error(
-            "[JosJis] Provider synchronization failed:",
+            "[josjis] Provider synchronization failed:",
             error
         );
     }
@@ -412,11 +413,11 @@ function clearTransactionProvider() {
         Transaction.clearWalletSession();
 
         console.info(
-            "[JosJis] Transaction provider session cleared."
+            "[josjis] Transaction provider session cleared."
         );
     } catch (error) {
         console.error(
-            "[JosJis] Unable to clear transaction provider:",
+            "[josjis] Unable to clear transaction provider:",
             error
         );
     }
@@ -452,7 +453,7 @@ async function syncInitialTransactionProvider() {
 
     if (typeof modal.getWalletProvider !== "function") {
         console.warn(
-            "[JosJis] AppKit provider getter is unavailable."
+            "[josjis] AppKit provider getter is unavailable."
         );
 
         return;
@@ -484,12 +485,12 @@ async function syncInitialTransactionProvider() {
                 syncTransactionProvider(provider);
             } else {
                 console.warn(
-                    "[JosJis] AppKit has not returned an EVM provider yet."
+                    "[josjis] AppKit has not returned an EVM provider yet."
                 );
             }
         } catch (error) {
             console.warn(
-                "[JosJis] Initial provider synchronization unavailable:",
+                "[josjis] Initial provider synchronization unavailable:",
                 error
             );
         } finally {
@@ -775,7 +776,7 @@ function displayAssetBalance(
     failedAssets.push(symbol);
 
     console.error(
-        `[JosJis] ${symbol} balance unavailable:`,
+        `[josjis] ${symbol} balance unavailable:`,
         result?.error || "Balance data unavailable."
     );
 }
@@ -859,7 +860,7 @@ async function refreshAssets() {
         }
     } catch (error) {
         console.error(
-            "[JosJis] Asset balance retrieval failed:",
+            "[josjis] Asset balance retrieval failed:",
             error
         );
 
@@ -909,7 +910,7 @@ function syncWallet(accountAddress = null) {
         chainId = modal.getChainId();
     } catch (error) {
         console.error(
-            "[JosJis] Wallet state retrieval failed:",
+            "[josjis] Wallet state retrieval failed:",
             error
         );
 
@@ -926,7 +927,7 @@ function syncWallet(accountAddress = null) {
 
     if (!isValidAddress(address)) {
         console.warn(
-            "[JosJis] Invalid wallet address received."
+            "[josjis] Invalid wallet address received."
         );
 
         return;
@@ -986,7 +987,7 @@ connectBtn.addEventListener("click", async () => {
         });
     } catch (error) {
         console.error(
-            "[JosJis] Wallet connection interface failed:",
+            "[josjis] Wallet connection interface failed:",
             error
         );
 
@@ -1012,7 +1013,7 @@ copyBtn.addEventListener("click", async () => {
             "Wallet address copied.";
     } catch (error) {
         console.error(
-            "[JosJis] Clipboard operation failed:",
+            "[josjis] Clipboard operation failed:",
             error
         );
 
@@ -1123,7 +1124,7 @@ async function restoreWalletSession() {
             }
         } catch (error) {
             console.error(
-                "[JosJis] Wallet restoration failed:",
+                "[josjis] Wallet restoration failed:",
                 error
             );
         }

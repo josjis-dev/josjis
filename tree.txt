@@ -119,9 +119,6 @@
 ├── tokenomics.html
 ├── tree.txt
 ├── txcard.html
-├── utility.html
-└── web3
-    ├── README.md
-    └── web3-config.js
+└── utility.html
 
-17 directories, 108 files
+16 directories, 106 files

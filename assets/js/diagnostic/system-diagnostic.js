@@ -7,21 +7,22 @@
  * ============================================================
  *
  * PURPOSE:
- * Runs read-only health checks across the josjis Core modules.
+ * Runs read-only health checks across josjis Core.
  *
  * SECURITY:
- * - No wallet connection request.
- * - No signature request.
- * - No transaction or token approval.
- * - No cache clearing.
- * - No automatic signer initialization.
- * - No private keys or wallet secrets are collected.
- *
+ * - Does not connect a wallet.
+ * - Does not request signatures.
+ * - Does not send transactions.
+ * - Does not approve tokens.
+ * - Does not initialize a signer.
+ * - Does not modify Transaction Manager sessions.
+ * - Does not clear application caches.
+ * - Does not collect private wallet information.
  * ============================================================
  */
 
 // ============================================================
-// 1. LOAD CENTRAL CONFIGURATION
+// 1. CENTRAL CONFIGURATION
 // ============================================================
 
 import {
@@ -35,7 +36,7 @@ const APP_CONFIG = getConfig();
 
 if (!APP_CONFIG?.dependencies?.ethers?.source) {
     throw new Error(
-        "Ethers dependency source is missing from the central configuration."
+        "Ethers dependency source is missing from central configuration."
     );
 }
 
@@ -46,9 +47,8 @@ const {
     APP_CONFIG.dependencies.ethers.source
 );
 
-
 // ============================================================
-// 2. IMPORT CORE MODULES
+// 2. CORE
 // ============================================================
 
 import * as Core from "../core/index.js";
@@ -56,6 +56,7 @@ import * as Core from "../core/index.js";
 const {
     NETWORK,
     CONTRACTS,
+    SMART_CONTRACTS,
     LIQUIDITY,
     ABIS,
     NATIVE_TOKEN,
@@ -63,75 +64,8 @@ const {
     isRegisteredContract
 } = Core.Registry;
 
-
 // ============================================================
-// 3. GLOBAL RUNTIME ERROR MONITOR
-// ============================================================
-
-let globalErrorCaptureActive = false;
-
-try {
-    Core.Error.captureGlobalErrors({
-        preventDefault: false
-    });
-
-    globalErrorCaptureActive =
-        Core.Error.isGlobalErrorCaptureActive();
-
-} catch (error) {
-    console.error(
-        "[josjis] Unable to activate global error capture:",
-        error
-    );
-}
-
-/**
- * Imports errors captured by the HTML bootstrap.
- *
- * @returns {number}
- */
-function importEarlyRuntimeErrors() {
-    const buffer = window.__JOSJIS_EARLY_ERRORS__;
-
-    if (!Array.isArray(buffer) || buffer.length === 0) {
-        window.__JOSJIS_EARLY_CAPTURE_HANDED_OFF__ = true;
-        return 0;
-    }
-
-    let importedCount = 0;
-
-    for (const earlyError of buffer) {
-        try {
-            Core.Error.recordRuntimeError({
-                type: earlyError.type || "runtime",
-                name: earlyError.name || "Error",
-                message: earlyError.message || "Unknown early runtime error",
-                source: earlyError.source || {},
-                stack: earlyError.stack || "",
-                origin: earlyError.origin || "early-html-capture",
-                timestamp: earlyError.timestamp || Date.now()
-            });
-
-            importedCount += 1;
-
-        } catch (error) {
-            console.error(
-                "[josjis] Failed to import an early runtime error:",
-                error
-            );
-        }
-    }
-
-    buffer.length = 0;
-
-    window.__JOSJIS_EARLY_CAPTURE_HANDED_OFF__ = true;
-
-    return importedCount;
-}
-
-
-// ============================================================
-// 4. DOM REFERENCES AND STATE
+// 3. DOM REFERENCES
 // ============================================================
 
 const elements = {
@@ -145,30 +79,36 @@ const elements = {
     skipped: document.getElementById("skippedCount")
 };
 
+const requiredElements = Object.entries(elements)
+    .filter(([, element]) => !element)
+    .map(([name]) => name);
+
+if (requiredElements.length > 0) {
+    throw new Error(
+        `Diagnostic HTML elements are missing: ${requiredElements.join(", ")}.`
+    );
+}
+
+// ============================================================
+// 4. DIAGNOSTIC STATE
+// ============================================================
+
 const diagnosticResults = [];
 
-let providerSyncSequence = 0;
+let globalErrorCaptureActive = false;
 let earlyRuntimeErrorCount = 0;
-
+let diagnosticRunning = false;
 
 // ============================================================
 // 5. GENERAL HELPERS
 // ============================================================
 
-function addResult(section, name, status, detail) {
-    diagnosticResults.push({
-        section,
-        name,
-        status,
-        detail,
-        timestamp: new Date().toISOString()
-    });
-}
-
 function getErrorMessage(error) {
-    return error?.shortMessage ||
+    return (
+        error?.shortMessage ||
         error?.message ||
-        String(error || "Unknown error");
+        String(error || "Unknown error")
+    );
 }
 
 function formatInteger(value) {
@@ -179,7 +119,26 @@ function formatInteger(value) {
     }
 }
 
-function updateSummary() {
+function escapeHtml(value) {
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+function addResult(section, name, status, detail) {
+    diagnosticResults.push({
+        section,
+        name,
+        status,
+        detail: String(detail ?? ""),
+        timestamp: new Date().toISOString()
+    });
+}
+
+function getResultCounts() {
     const counts = {
         PASS: 0,
         WARNING: 0,
@@ -188,23 +147,25 @@ function updateSummary() {
     };
 
     for (const result of diagnosticResults) {
-        counts[result.status] =
-            (counts[result.status] || 0) + 1;
+        if (Object.hasOwn(counts, result.status)) {
+            counts[result.status]++;
+        }
     }
+
+    return counts;
+}
+
+// ============================================================
+// 6. RESULT RENDERING
+// ============================================================
+
+function updateSummary() {
+    const counts = getResultCounts();
 
     elements.passed.textContent = counts.PASS;
     elements.warnings.textContent = counts.WARNING;
     elements.failed.textContent = counts.FAIL;
     elements.skipped.textContent = counts.SKIPPED;
-}
-
-function escapeHtml(value) {
-    return String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
 }
 
 function renderResults() {
@@ -218,37 +179,59 @@ function renderResults() {
         grouped.get(result.section).push(result);
     }
 
-    elements.results.innerHTML = "";
+    elements.results.replaceChildren();
 
     for (const [section, results] of grouped) {
         const card = document.createElement("article");
+
         card.className = "card";
 
-        const rows = results.map(result => {
-            const statusClass = {
+        const heading = document.createElement("h2");
+        heading.textContent = section;
+
+        const description = document.createElement("p");
+        description.textContent =
+            `${results.length} check(s)`;
+
+        const list = document.createElement("div");
+        list.className = "result-list";
+
+        for (const result of results) {
+            const row = document.createElement("div");
+            row.className = "result";
+
+            const nameContainer = document.createElement("div");
+            nameContainer.className = "result-name";
+
+            const name = document.createElement("div");
+            name.textContent = result.name;
+
+            const detail = document.createElement("div");
+            detail.className = "detail";
+            detail.textContent = result.detail;
+
+            const status = document.createElement("span");
+            status.className = "status";
+
+            const statusClasses = {
                 PASS: "pass",
                 WARNING: "warning",
                 FAIL: "fail",
                 SKIPPED: "skip"
-            }[result.status] || "";
+            };
 
-            return `
-                <div class="result">
-                    <div class="result-name">
-                        <div>${escapeHtml(result.name)}</div>
-                        <div class="detail">${escapeHtml(result.detail)}</div>
-                    </div>
-                    <span class="status ${statusClass}">${escapeHtml(result.status)}</span>
-                </div>
-            `;
-        }).join("");
+            status.classList.add(
+                statusClasses[result.status] || ""
+            );
 
-        card.innerHTML = `
-            <h2>${escapeHtml(section)}</h2>
-            <p>${results.length} check(s)</p>
-            <div class="result-list">${rows}</div>
-        `;
+            status.textContent = result.status;
 
+            nameContainer.append(name, detail);
+            row.append(nameContainer, status);
+            list.appendChild(row);
+        }
+
+        card.append(heading, description, list);
         elements.results.appendChild(card);
     }
 
@@ -260,9 +243,17 @@ function report(section, name, status, detail) {
     renderResults();
 }
 
+function reportError(section, name, error) {
+    report(
+        section,
+        name,
+        "FAIL",
+        getErrorMessage(error)
+    );
+}
 
 // ============================================================
-// 6. RPC MANAGER DIAGNOSTIC
+// 7. RPC MANAGER DIAGNOSTIC
 // ============================================================
 
 async function runRpcDiagnostic() {
@@ -276,8 +267,19 @@ async function runRpcDiagnostic() {
                 section,
                 "RPC connectivity",
                 "FAIL",
-                "No configured Polygon RPC endpoint passed the health check."
+                "No configured RPC endpoint passed the network health check."
             );
+
+            const endpoints = Core.RPC.getRPCList();
+
+            for (const endpoint of endpoints) {
+                report(
+                    section,
+                    `${endpoint.name} endpoint`,
+                    "FAIL",
+                    `Health check failed. Failures: ${endpoint.failures}.`
+                );
+            }
 
             return;
         }
@@ -286,17 +288,34 @@ async function runRpcDiagnostic() {
             section,
             "RPC connectivity",
             "PASS",
-            "At least one configured Polygon RPC endpoint is responding."
+            "At least one configured RPC endpoint is responding."
         );
 
         const activeRpc = Core.RPC.getActiveRPC();
 
-        report(
-            section,
-            "Active RPC endpoint",
-            "PASS",
-            `${activeRpc.name} · ${activeRpc.url}`
-        );
+        if (activeRpc) {
+            report(
+                section,
+                "Active RPC endpoint",
+                "PASS",
+                `${activeRpc.name} · ${activeRpc.url}`
+            );
+        }
+
+        const endpoints = Core.RPC.getRPCList();
+
+        for (const endpoint of endpoints) {
+            report(
+                section,
+                `${endpoint.name} endpoint`,
+                endpoint.healthy === false
+                    ? "WARNING"
+                    : endpoint.healthy === true
+                        ? "PASS"
+                        : "SKIPPED",
+                `Priority: ${endpoint.priority}; failures: ${endpoint.failures}; active: ${endpoint.active}.`
+            );
+        }
 
         const blockNumber = await Core.RPC.rpcRequest(
             provider => provider.getBlockNumber()
@@ -306,7 +325,7 @@ async function runRpcDiagnostic() {
             section,
             "Latest block number",
             "PASS",
-            `Polygon block ${formatInteger(blockNumber)}.`
+            `Block ${formatInteger(blockNumber)}.`
         );
 
         const network = await Core.RPC.rpcRequest(
@@ -326,126 +345,160 @@ async function runRpcDiagnostic() {
         );
 
     } catch (error) {
-        report(
+        reportError(
             section,
             "RPC diagnostic",
-            "FAIL",
-            getErrorMessage(error)
+            error
         );
     }
 }
 
-
 // ============================================================
-// 7. CONTRACT REGISTRY DIAGNOSTIC
+// 8. CONTRACT REGISTRY DIAGNOSTIC
 // ============================================================
 
 function runRegistryDiagnostic() {
     const section = "Contract Registry";
 
-    const configuredChainId = Number(NETWORK.CHAIN_ID);
-    const liquidityChainId = Number(LIQUIDITY.NETWORK_CHAIN_ID);
+    try {
+        const configuredChainId = Number(
+            NETWORK.CHAIN_ID
+        );
 
-    const chainIdValid = Boolean(
-        Number.isSafeInteger(configuredChainId) &&
-        configuredChainId > 0 &&
-        Number.isSafeInteger(liquidityChainId) &&
-        liquidityChainId === configuredChainId
-    );
+        const liquidityChainId = Number(
+            LIQUIDITY.NETWORK_CHAIN_ID
+        );
 
-    report(
-        section,
-        "Polygon network configuration",
-        chainIdValid ? "PASS" : "FAIL",
-        `Network: ${NETWORK.NAME}; Chain ID: ${NETWORK.CHAIN_ID}; Liquidity Chain ID: ${LIQUIDITY.NETWORK_CHAIN_ID}.`
-    );
+        const chainValid =
+            Number.isSafeInteger(configuredChainId) &&
+            configuredChainId > 0 &&
+            liquidityChainId === configuredChainId;
 
-    const contracts = getAllContracts();
+        report(
+            section,
+            "Network configuration",
+            chainValid ? "PASS" : "FAIL",
+            `Network: ${NETWORK.NAME}; Chain ID: ${configuredChainId}; Liquidity Chain ID: ${liquidityChainId}.`
+        );
 
-    report(
-        section,
-        "Registered ERC-20 contracts",
-        contracts.length >= 2 ? "PASS" : "WARNING",
-        `${contracts.map(contract => contract.id).join(", ") || "No contracts registered"}.`
-    );
+        const contracts = getAllContracts();
 
-    for (const tokenName of ["JJS", "USDT0"]) {
-        const token = CONTRACTS[tokenName];
+        report(
+            section,
+            "ERC-20 contract registry",
+            contracts.length > 0 ? "PASS" : "FAIL",
+            `${contracts.length} registered token contract(s): ${contracts.map(item => item.id).join(", ") || "None"}.`
+        );
 
-        const valid = Boolean(
-            token &&
-            isAddress(token.address) &&
-            Number.isInteger(Number(token.decimals))
+        for (const tokenName of Object.keys(CONTRACTS)) {
+            const token = CONTRACTS[tokenName];
+
+            const valid = Boolean(
+                token &&
+                isAddress(token.address) &&
+                Number.isInteger(token.decimals) &&
+                token.decimals >= 0 &&
+                token.decimals <= 255
+            );
+
+            report(
+                section,
+                `${tokenName} registry entry`,
+                valid ? "PASS" : "FAIL",
+                valid
+                    ? `${token.address}; ${token.decimals} decimals.`
+                    : "Token address or decimal configuration is invalid."
+            );
+        }
+
+        const nativeValid = Boolean(
+            NATIVE_TOKEN?.symbol === NETWORK.SYMBOL &&
+            Number.isInteger(NATIVE_TOKEN?.decimals)
         );
 
         report(
             section,
-            `${tokenName} registry entry`,
-            valid ? "PASS" : "FAIL",
-            valid
-                ? `${token.address} · ${token.decimals} decimals.`
-                : "Token entry, address, or decimals are invalid."
+            "Native token configuration",
+            nativeValid ? "PASS" : "FAIL",
+            `${NATIVE_TOKEN?.name || "Unknown"} (${NATIVE_TOKEN?.symbol || "Unknown"}); ${NATIVE_TOKEN?.decimals ?? "Unknown"} decimals.`
+        );
+
+        const stakingContract =
+            SMART_CONTRACTS.JJS_STAKING;
+
+        const stakingAddressValid = Boolean(
+            stakingContract?.address &&
+            isAddress(stakingContract.address)
+        );
+
+        report(
+            section,
+            "Staking contract registry",
+            stakingAddressValid ? "PASS" : "FAIL",
+            stakingAddressValid
+                ? stakingContract.address
+                : "Staking contract address is missing or invalid."
+        );
+
+        const liquidityValid = Boolean(
+            isAddress(LIQUIDITY.POOL_MANAGER) &&
+            isAddress(LIQUIDITY.RESERVES_LENS) &&
+            /^0x[a-fA-F0-9]{64}$/.test(
+                LIQUIDITY.EXPECTED_POOL_ID || ""
+            ) &&
+            Array.isArray(
+                ABIS.UNISWAP_V4_RESERVES_LENS
+            ) &&
+            ABIS.UNISWAP_V4_RESERVES_LENS.length > 0
+        );
+
+        report(
+            section,
+            "Uniswap V4 registry",
+            liquidityValid ? "PASS" : "FAIL",
+            liquidityValid
+                ? "Pool Manager, Reserves Lens, Pool ID, and ABI are configured."
+                : "One or more Uniswap V4 registry values are invalid."
+        );
+
+        const registeredJjs = isRegisteredContract(
+            CONTRACTS.JJS?.address
+        );
+
+        report(
+            section,
+            "JJS address lookup",
+            registeredJjs ? "PASS" : "FAIL",
+            registeredJjs
+                ? "JJS address is recognized by Contract Registry."
+                : "JJS address lookup failed."
+        );
+
+    } catch (error) {
+        reportError(
+            section,
+            "Registry validation",
+            error
         );
     }
-
-    report(
-        section,
-        "Native token configuration",
-        NATIVE_TOKEN?.symbol === "POL" ? "PASS" : "WARNING",
-        `${NATIVE_TOKEN?.name || "Unknown"} (${NATIVE_TOKEN?.symbol || "?"}), ${NATIVE_TOKEN?.decimals ?? "?"} decimals.`
-    );
-
-    const liquidityValid = Boolean(
-        LIQUIDITY.POOL_MANAGER &&
-        isAddress(LIQUIDITY.POOL_MANAGER) &&
-        LIQUIDITY.RESERVES_LENS &&
-        isAddress(LIQUIDITY.RESERVES_LENS) &&
-        /^0x[a-fA-F0-9]{64}$/.test(
-            LIQUIDITY.EXPECTED_POOL_ID || ""
-        ) &&
-        ABIS.UNISWAP_V4_RESERVES_LENS?.length
-    );
-
-    report(
-        section,
-        "Uniswap V4 configuration",
-        liquidityValid ? "PASS" : "FAIL",
-        liquidityValid
-            ? `Pool ID ${LIQUIDITY.EXPECTED_POOL_ID}; Pool Manager and Reserves Lens addresses are configured.`
-            : "Pool ID, contract address, or Reserves Lens ABI is missing or invalid."
-    );
-
-    const registeredJjs = isRegisteredContract(
-        CONTRACTS.JJS?.address
-    );
-
-    report(
-        section,
-        "Registered address lookup",
-        registeredJjs ? "PASS" : "FAIL",
-        registeredJjs
-            ? "JJS address is recognized by the Contract Registry."
-            : "JJS address lookup failed."
-    );
 }
 
-
 // ============================================================
-// 8. WALLET MANAGER DIAGNOSTIC
+// 9. WALLET MANAGER DIAGNOSTIC
 // ============================================================
 
 function runWalletDiagnostic() {
     const section = "Wallet Manager";
 
     try {
-        const walletInfo = Core.Wallet.getWalletInfo();
         const status = Core.Wallet.getConnectionStatus();
+        const snapshot = Core.Wallet.getSessionSnapshot();
 
         report(
             section,
             "AppKit state access",
             "PASS",
-            "Wallet Manager successfully read the shared AppKit state."
+            "Wallet Manager successfully read the shared AppKit session."
         );
 
         report(
@@ -453,70 +506,96 @@ function runWalletDiagnostic() {
             "Wallet connection",
             status.connected ? "PASS" : "WARNING",
             status.connected
-                ? `Connected: ${walletInfo.shortAddress || status.address}.`
-                : "No wallet is currently connected. Wallet-dependent checks will be skipped."
+                ? "A wallet is currently connected."
+                : "No wallet is connected. Wallet-dependent checks will be skipped."
         );
 
-        if (status.connected) {
-            report(
-                section,
-                "Wallet address",
-                isAddress(status.address) ? "PASS" : "FAIL",
-                status.address || "Connected wallet address is invalid."
-            );
-
-            report(
-                section,
-                "Active wallet network",
-                status.isPolygon ? "PASS" : "WARNING",
-                `Active Chain ID: ${status.chainId ?? "Unavailable"}; expected ${NETWORK.CHAIN_ID}.`
-            );
-
-        } else {
+        if (!status.connected) {
             report(
                 section,
                 "Wallet address",
                 "SKIPPED",
-                "Connect a wallet manually if wallet-specific diagnostics are needed."
+                "No connected wallet address is available."
             );
 
             report(
                 section,
-                "Active wallet network",
+                "Wallet network",
                 "SKIPPED",
                 "No connected wallet network is available."
             );
+
+            return;
         }
 
-    } catch (error) {
+        const validAddress = isAddress(status.address);
+
         report(
             section,
+            "Wallet address",
+            validAddress ? "PASS" : "FAIL",
+            validAddress
+                ? `${status.address.slice(0, 8)}...${status.address.slice(-6)}`
+                : "Connected wallet address is invalid."
+        );
+
+        report(
+            section,
+            "Wallet network",
+            status.isPolygon ? "PASS" : "WARNING",
+            `Active Chain ID: ${status.chainId ?? "Unavailable"}; expected ${NETWORK.CHAIN_ID}.`
+        );
+
+        report(
+            section,
+            "Wallet readiness",
+            snapshot.ready ? "PASS" : "WARNING",
+            snapshot.ready
+                ? "Wallet is connected to the configured network."
+                : "Wallet is connected but not ready for network-dependent operations."
+        );
+
+    } catch (error) {
+        reportError(
+            section,
             "Wallet state access",
-            "FAIL",
-            getErrorMessage(error)
+            error
         );
     }
 }
 
-
 // ============================================================
-// 9. TOKEN MANAGER DIAGNOSTIC
+// 10. TOKEN MANAGER DIAGNOSTIC
 // ============================================================
 
 async function runTokenDiagnostic() {
     const section = "Token Manager";
 
-    for (const tokenName of ["JJS", "USDT0", "POL"]) {
+    const tokenNames = [
+        ...Object.keys(CONTRACTS),
+        NATIVE_TOKEN.registryName
+    ];
+
+    for (const tokenName of tokenNames) {
         try {
             const details = await Core.Data.loadTokenDetails(
                 tokenName
             );
 
+            const valid = Boolean(
+                details &&
+                typeof details.name === "string" &&
+                typeof details.symbol === "string" &&
+                Number.isInteger(details.decimals)
+            );
+
             report(
                 section,
                 `${tokenName} metadata`,
-                "PASS",
-                `${details.name} (${details.symbol}) · ${details.decimals} decimals.`
+                valid ? "PASS" : "FAIL",
+                valid
+                    ? `${details.name} (${details.symbol}); ${details.decimals} decimals.`
+                    : "Token metadata is incomplete."
             );
 
         } catch (error) {
@@ -529,17 +608,25 @@ async function runTokenDiagnostic() {
         }
     }
 
-    for (const tokenName of ["JJS", "USDT0"]) {
+    for (const tokenName of Object.keys(CONTRACTS)) {
         try {
             const supply = await Core.Data.loadTotalSupply(
                 tokenName
             );
 
+            const valid = Boolean(
+                supply &&
+                supply.raw !== undefined &&
+                typeof supply.formatted === "string"
+            );
+
             report(
                 section,
                 `${tokenName} total supply`,
-                "PASS",
-                `${supply.formatted} ${CONTRACTS[tokenName].symbol}.`
+                valid ? "PASS" : "FAIL",
+                valid
+                    ? `${supply.formatted} ${CONTRACTS[tokenName].symbol}.`
+                    : "Total supply result is incomplete."
             );
 
         } catch (error) {
@@ -552,14 +639,27 @@ async function runTokenDiagnostic() {
         }
     }
 
-    const walletStatus = Core.Wallet.getConnectionStatus();
+    let walletStatus;
+
+    try {
+        walletStatus = Core.Wallet.getConnectionStatus();
+    } catch (error) {
+        report(
+            section,
+            "Wallet balances",
+            "SKIPPED",
+            getErrorMessage(error)
+        );
+
+        return;
+    }
 
     if (!walletStatus.connected) {
         report(
             section,
-            "Wallet asset balances",
+            "Wallet balances",
             "SKIPPED",
-            "No connected wallet. Token metadata and total supply checks were still performed."
+            "No wallet is connected. No wallet connection was requested."
         );
 
         return;
@@ -570,33 +670,48 @@ async function runTokenDiagnostic() {
             walletStatus.address
         );
 
-        const balances = walletResult.balances;
+        const balances = walletResult?.balances;
 
-        for (const tokenName of ["JJS", "POL", "USDT0"]) {
+        if (!balances || typeof balances !== "object") {
+            throw new Error(
+                "Wallet balance data is unavailable."
+            );
+        }
+
+        for (const tokenName of tokenNames) {
             const balance = balances[tokenName];
+
+            if (!balance || balance.error) {
+                report(
+                    section,
+                    `${tokenName} wallet balance`,
+                    "WARNING",
+                    balance?.error || "Balance data is unavailable."
+                );
+
+                continue;
+            }
 
             report(
                 section,
                 `${tokenName} wallet balance`,
-                balance && !balance.error ? "PASS" : "WARNING",
-                balance?.error ||
-                    `${balance.formatted} ${balance.symbol}.`
+                "PASS",
+                `${balance.formatted} ${balance.symbol || tokenName}.`
             );
         }
 
     } catch (error) {
         report(
             section,
-            "Wallet asset balances",
+            "Wallet balance retrieval",
             "WARNING",
             getErrorMessage(error)
         );
     }
 }
 
-
 // ============================================================
-// 10. DATA MANAGER DIAGNOSTIC
+// 11. DATA MANAGER DIAGNOSTIC
 // ============================================================
 
 function runDataDiagnostic() {
@@ -607,7 +722,8 @@ function runDataDiagnostic() {
 
         const cacheAvailable = Boolean(
             cache &&
-            typeof cache === "object"
+            typeof cache === "object" &&
+            !Array.isArray(cache)
         );
 
         report(
@@ -615,50 +731,60 @@ function runDataDiagnostic() {
             "Data store access",
             cacheAvailable ? "PASS" : "FAIL",
             cacheAvailable
-                ? "Data Manager cache object is accessible."
+                ? "Data Manager returned a valid cache object."
                 : "Data Manager cache object is unavailable."
         );
+
+        if (!cacheAvailable) {
+            return;
+        }
 
         report(
             section,
             "Loading state",
             "PASS",
             Core.Data.isDataLoading()
-                ? "A wallet data request is currently loading."
-                : "No wallet data request is currently loading."
+                ? "A wallet data request is currently running."
+                : "No wallet data request is currently running."
         );
 
-        const hasBalances = Boolean(cache?.balances);
+        const balanceCount = Object.keys(
+            cache.balances || {}
+        ).length;
 
         report(
             section,
-            "Cached balances",
-            hasBalances ? "PASS" : "WARNING",
-            hasBalances
-                ? "Cached wallet balances are available."
-                : "No wallet balance cache is currently populated."
+            "Cached wallet balances",
+            balanceCount > 0 ? "PASS" : "SKIPPED",
+            balanceCount > 0
+                ? `${balanceCount} cached balance item(s).`
+                : "No wallet balances are cached. This is not a system failure."
         );
 
         const metadataCount = Object.keys(
-            cache?.tokenDetails || {}
+            cache.tokenDetails || {}
         ).length;
 
         report(
             section,
             "Cached token metadata",
-            metadataCount > 0 ? "PASS" : "WARNING",
-            `${metadataCount} token metadata item(s) cached.`
+            metadataCount > 0 ? "PASS" : "SKIPPED",
+            metadataCount > 0
+                ? `${metadataCount} cached metadata item(s).`
+                : "No token metadata has been cached yet."
         );
 
         const supplyCount = Object.keys(
-            cache?.totalSupply || {}
+            cache.totalSupply || {}
         ).length;
 
         report(
             section,
             "Cached total supply",
-            supplyCount > 0 ? "PASS" : "WARNING",
-            `${supplyCount} token total supply item(s) cached.`
+            supplyCount > 0 ? "PASS" : "SKIPPED",
+            supplyCount > 0
+                ? `${supplyCount} cached total supply item(s).`
+                : "No total supply data has been cached yet."
         );
 
         const lastUpdated = Core.Data.getLastUpdated();
@@ -666,25 +792,23 @@ function runDataDiagnostic() {
         report(
             section,
             "Last data update",
-            lastUpdated ? "PASS" : "WARNING",
+            lastUpdated ? "PASS" : "SKIPPED",
             lastUpdated
                 ? new Date(lastUpdated).toLocaleString()
-                : "No successful wallet data update timestamp."
+                : "No successful wallet data update has been recorded."
         );
 
     } catch (error) {
-        report(
+        reportError(
             section,
             "Data Manager access",
-            "FAIL",
-            getErrorMessage(error)
+            error
         );
     }
 }
 
-
 // ============================================================
-// 11. ERROR MANAGER DIAGNOSTIC
+// 12. ERROR MANAGER DIAGNOSTIC
 // ============================================================
 
 function runErrorDiagnostic() {
@@ -718,7 +842,10 @@ function runErrorDiagnostic() {
 
     for (const test of tests) {
         try {
-            const actual = Core.Error.classifyError(test.error);
+            const actual = Core.Error.classifyError(
+                test.error
+            );
+
             const passed = actual === test.expected;
 
             report(
@@ -760,19 +887,79 @@ function runErrorDiagnostic() {
         );
 
     } catch (error) {
-        report(
+        reportError(
             section,
             "Error normalization",
-            "FAIL",
-            getErrorMessage(error)
+            error
         );
     }
 }
 
+// ============================================================
+// 13. EARLY RUNTIME ERROR IMPORT
+// ============================================================
+
+function importEarlyRuntimeErrors() {
+    const buffer = window.__JOSJIS_EARLY_ERRORS__;
+
+    if (!Array.isArray(buffer)) {
+        window.__JOSJIS_EARLY_CAPTURE_HANDED_OFF__ = true;
+        return 0;
+    }
+
+    let importedCount = 0;
+
+    for (const earlyError of buffer) {
+        try {
+            Core.Error.recordRuntimeError({
+                type: earlyError.type || "runtime",
+                name: earlyError.name || "Error",
+                message: earlyError.message || "Unknown early runtime error",
+                source: earlyError.source || {},
+                stack: earlyError.stack || "",
+                origin: earlyError.origin || "early-html-capture",
+                timestamp: earlyError.timestamp || Date.now()
+            });
+
+            importedCount++;
+
+        } catch (error) {
+            console.error(
+                "[josjis] Failed to import an early runtime error:",
+                error
+            );
+        }
+    }
+
+    buffer.length = 0;
+
+    window.__JOSJIS_EARLY_CAPTURE_HANDED_OFF__ = true;
+
+    return importedCount;
+}
 
 // ============================================================
-// 12. RUNTIME ERROR DIAGNOSTIC
+// 14. RUNTIME ERROR MONITOR
 // ============================================================
+
+function initializeRuntimeErrorMonitor() {
+    try {
+        Core.Error.captureGlobalErrors({
+            preventDefault: false
+        });
+
+        globalErrorCaptureActive =
+            Core.Error.isGlobalErrorCaptureActive();
+
+    } catch (error) {
+        globalErrorCaptureActive = false;
+
+        console.error(
+            "[josjis] Global error capture initialization failed:",
+            error
+        );
+    }
+}
 
 function runRuntimeErrorDiagnostic() {
     const section = "Runtime Error Monitor";
@@ -784,7 +971,7 @@ function runRuntimeErrorDiagnostic() {
         report(
             section,
             "Global error capture",
-            globalErrorCaptureActive ? "PASS" : "FAIL",
+            globalErrorCaptureActive ? "PASS" : "WARNING",
             globalErrorCaptureActive
                 ? "Global error and unhandled rejection listeners are active."
                 : "Global error capture is not active."
@@ -792,10 +979,10 @@ function runRuntimeErrorDiagnostic() {
 
         report(
             section,
-            "Early error capture",
+            "Early HTML errors",
             earlyRuntimeErrorCount > 0 ? "WARNING" : "PASS",
             earlyRuntimeErrorCount > 0
-                ? `${earlyRuntimeErrorCount} early error record(s) imported from HTML.`
+                ? `${earlyRuntimeErrorCount} early error record(s) imported.`
                 : "No early HTML errors were recorded."
         );
 
@@ -832,10 +1019,6 @@ function runRuntimeErrorDiagnostic() {
                 details.push(`Code: ${error.code}`);
             }
 
-            if (error.stack) {
-                details.push(`Stack: ${error.stack}`);
-            }
-
             report(
                 section,
                 `${error.type || "runtime"} · ${error.name || "Error"}`,
@@ -845,160 +1028,16 @@ function runRuntimeErrorDiagnostic() {
         }
 
     } catch (error) {
-        report(
+        reportError(
             section,
             "Runtime error history access",
-            "FAIL",
-            getErrorMessage(error)
-        );
-    }
-}
-
-
-// ============================================================
-// 13. TRANSACTION PROVIDER SYNCHRONIZATION
-// ============================================================
-
-function getEvmProvider(providers) {
-    if (!providers) {
-        return null;
-    }
-
-    if (typeof providers.request === "function") {
-        return providers;
-    }
-
-    const evmProvider = providers.eip155;
-
-    if (!evmProvider) {
-        return null;
-    }
-
-    if (typeof evmProvider.request === "function") {
-        return evmProvider;
-    }
-
-    if (
-        evmProvider.provider &&
-        typeof evmProvider.provider.request === "function"
-    ) {
-        return evmProvider.provider;
-    }
-
-    if (
-        evmProvider.walletProvider &&
-        typeof evmProvider.walletProvider.request === "function"
-    ) {
-        return evmProvider.walletProvider;
-    }
-
-    return null;
-}
-
-function syncTransactionProvider(providers) {
-    const provider = getEvmProvider(providers);
-
-    if (provider) {
-        try {
-            Core.Transaction.setWalletProvider(provider);
-
-            console.info(
-                "[josjis] Diagnostic transaction provider synchronized."
-            );
-
-        } catch (error) {
-            console.error(
-                "[josjis] Diagnostic provider synchronization failed:",
-                error
-            );
-        }
-
-        return;
-    }
-
-    if (!Core.Wallet.getAddress()) {
-        Core.Transaction.clearWalletSession();
-
-        console.info(
-            "[josjis] Diagnostic transaction provider session cleared."
-        );
-
-    } else {
-        console.warn(
-            "[josjis] AppKit provider update did not contain an EVM provider."
-        );
-    }
-}
-
-async function syncInitialTransactionProvider() {
-    const requestSequence = ++providerSyncSequence;
-    const connectedAddress = Core.Wallet.getAddress();
-
-    if (!connectedAddress) {
-        Core.Transaction.clearWalletSession();
-        return;
-    }
-
-    const appKit = Core.Wallet.modal;
-
-    if (typeof appKit?.getWalletProvider !== "function") {
-        console.warn(
-            "[josjis] AppKit getWalletProvider method is unavailable. Waiting for provider subscription."
-        );
-
-        return;
-    }
-
-    try {
-        const provider = await appKit.getWalletProvider();
-
-        if (requestSequence !== providerSyncSequence) {
-            return;
-        }
-
-        if (!Core.Wallet.getAddress()) {
-            Core.Transaction.clearWalletSession();
-            return;
-        }
-
-        if (provider) {
-            syncTransactionProvider(provider);
-
-        } else {
-            console.warn(
-                "[josjis] AppKit has not returned a wallet provider yet."
-            );
-        }
-
-    } catch (error) {
-        console.warn(
-            "[josjis] Initial diagnostic provider synchronization unavailable:",
             error
         );
     }
 }
 
-function initializeTransactionProviderListener() {
-    try {
-        Core.Wallet.subscribeProviders(providers => {
-            syncTransactionProvider(providers);
-        });
-
-        console.info(
-            "[josjis] Diagnostic provider listener registered."
-        );
-
-    } catch (error) {
-        console.error(
-            "[josjis] Unable to register diagnostic provider listener:",
-            error
-        );
-    }
-}
-
-
 // ============================================================
-// 14. TRANSACTION MANAGER DIAGNOSTIC
+// 15. TRANSACTION MANAGER DIAGNOSTIC
 // ============================================================
 
 function runTransactionDiagnostic() {
@@ -1009,11 +1048,11 @@ function runTransactionDiagnostic() {
 
         report(
             section,
-            "Configured wallet provider",
-            provider ? "PASS" : "WARNING",
+            "Wallet provider state",
+            provider ? "PASS" : "SKIPPED",
             provider
-                ? "A wallet provider is already configured in Transaction Manager."
-                : "No transaction provider is currently configured."
+                ? "Transaction Manager already has a wallet provider."
+                : "No wallet provider is currently configured."
         );
 
         const walletStatus = Core.Wallet.getConnectionStatus();
@@ -1031,7 +1070,7 @@ function runTransactionDiagnostic() {
                 section,
                 "Signer readiness",
                 "WARNING",
-                "Wallet is connected in AppKit, but Transaction Manager has no configured provider."
+                "AppKit reports a connected wallet, but Transaction Manager has no configured provider."
             );
 
         } else {
@@ -1039,7 +1078,7 @@ function runTransactionDiagnostic() {
                 section,
                 "Signer readiness",
                 "SKIPPED",
-                "Signer verification is not automatic because provider initialization may request account access."
+                "Signer verification was not attempted because it may request wallet account access."
             );
         }
 
@@ -1047,22 +1086,27 @@ function runTransactionDiagnostic() {
             section,
             "Transaction safety",
             "PASS",
-            "No transfer, approval, signature, or transaction method was called."
+            "No transfer, approval, signature, signer initialization, or transaction method was called."
+        );
+
+        report(
+            section,
+            "Session integrity",
+            "PASS",
+            "Diagnostic did not set or clear Transaction Manager wallet sessions."
         );
 
     } catch (error) {
-        report(
+        reportError(
             section,
             "Transaction Manager access",
-            "FAIL",
-            getErrorMessage(error)
+            error
         );
     }
 }
 
-
 // ============================================================
-// 15. LIQUIDITY DIAGNOSTIC
+// 16. LIQUIDITY DIAGNOSTIC
 // ============================================================
 
 async function runLiquidityDiagnostic() {
@@ -1077,14 +1121,16 @@ async function runLiquidityDiagnostic() {
             hooks: LIQUIDITY.POOL_KEY.hooks
         };
 
-        const expectedPoolId = LIQUIDITY.EXPECTED_POOL_ID;
+        const expectedPoolId =
+            LIQUIDITY.EXPECTED_POOL_ID;
 
-        const validPoolId =
-            /^0x[a-fA-F0-9]{64}$/.test(expectedPoolId || "");
-
-        if (!validPoolId) {
+        if (
+            !/^0x[a-fA-F0-9]{64}$/.test(
+                expectedPoolId || ""
+            )
+        ) {
             throw new Error(
-                "The configured Uniswap V4 Pool ID is not a valid bytes32 value."
+                "Configured Pool ID is not a valid bytes32 value."
             );
         }
 
@@ -1093,50 +1139,52 @@ async function runLiquidityDiagnostic() {
             !isAddress(LIQUIDITY.POOL_MANAGER)
         ) {
             throw new Error(
-                "The configured Reserve Lens or Pool Manager address is invalid."
+                "Reserves Lens or Pool Manager address is invalid."
             );
         }
 
         if (
             !isAddress(poolKey.currency0) ||
             !isAddress(poolKey.currency1) ||
-            !isAddress(poolKey.hooks)
+            !isAddress(poolKey.hooks, true)
         ) {
             throw new Error(
-                "The configured Uniswap V4 Pool Key contains an invalid address."
+                "Uniswap V4 Pool Key contains an invalid address."
             );
         }
 
-        const audit = await Core.RPC.rpcRequest(async provider => {
-            const network = await provider.getNetwork();
+        const audit = await Core.RPC.rpcRequest(
+            async provider => {
+                const network = await provider.getNetwork();
 
-            if (
-                Number(network.chainId) !==
-                Number(NETWORK.CHAIN_ID)
-            ) {
-                throw new Error(
-                    `Wrong network. Expected ${NETWORK.CHAIN_ID}, received ${network.chainId}.`
+                if (
+                    Number(network.chainId) !==
+                    Number(NETWORK.CHAIN_ID)
+                ) {
+                    throw new Error(
+                        `Wrong network. Expected ${NETWORK.CHAIN_ID}; received ${network.chainId}.`
+                    );
+                }
+
+                const lens = new Contract(
+                    LIQUIDITY.RESERVES_LENS,
+                    ABIS.UNISWAP_V4_RESERVES_LENS,
+                    provider
+                );
+
+                const functionSignature =
+                    "getPoolTVL(address,(address,address,uint24,int24,address))";
+
+                return lens[functionSignature](
+                    LIQUIDITY.POOL_MANAGER,
+                    poolKey
                 );
             }
-
-            const readOnlyLens = new Contract(
-                LIQUIDITY.RESERVES_LENS,
-                ABIS.UNISWAP_V4_RESERVES_LENS,
-                provider
-            );
-
-            const functionSignature =
-                "getPoolTVL(address,(address,address,uint24,int24,address))";
-
-            return await readOnlyLens[functionSignature](
-                LIQUIDITY.POOL_MANAGER,
-                poolKey
-            );
-        });
+        );
 
         if (!audit) {
             throw new Error(
-                "Reserve Lens returned an empty result."
+                "Reserves Lens returned an empty result."
             );
         }
 
@@ -1165,8 +1213,7 @@ async function runLiquidityDiagnostic() {
 
         if (missingFields.length > 0) {
             throw new Error(
-                "Reserve Lens returned incomplete data: " +
-                missingFields.join(", ")
+                `Reserves Lens returned incomplete data: ${missingFields.join(", ")}.`
             );
         }
 
@@ -1174,14 +1221,14 @@ async function runLiquidityDiagnostic() {
             section,
             "Reserves Lens read",
             "PASS",
-            `Read-only getPoolTVL call completed at block ${audit.blockNumber.toString()}.`
+            `Read-only contract call completed at block ${formatInteger(audit.blockNumber)}.`
         );
 
         report(
             section,
             "Pool ID configuration",
             "PASS",
-            `Configured Pool ID format: valid bytes32. ${expectedPoolId}`
+            `Valid bytes32 Pool ID: ${expectedPoolId}.`
         );
 
         const hasActivePrice =
@@ -1189,9 +1236,9 @@ async function runLiquidityDiagnostic() {
 
         report(
             section,
-            "Pool state",
+            "Pool price state",
             hasActivePrice ? "PASS" : "WARNING",
-            `Tick ${audit.tick.toString()} · Active liquidity ${audit.activeLiquidity.toString()}.`
+            `Tick: ${audit.tick.toString()}; active liquidity: ${formatInteger(audit.activeLiquidity)}.`
         );
 
         report(
@@ -1203,53 +1250,76 @@ async function runLiquidityDiagnostic() {
                 : "Pool reports no custom accounting."
         );
 
+        report(
+            section,
+            "Stats provider",
+            isAddress(audit.statsProvider, true) ? "PASS" : "WARNING",
+            String(audit.statsProvider)
+        );
+
     } catch (error) {
-        console.error(
-            "[josjis] Liquidity diagnostic failed:",
+        reportError(
+            section,
+            "Uniswap V4 read-only pool check",
             error
+        );
+    }
+}
+
+// ============================================================
+// 17. STAKING DIAGNOSTIC
+// ============================================================
+
+function runStakingDiagnostic() {
+    const section = "Staking";
+
+    try {
+        const staking = SMART_CONTRACTS.JJS_STAKING;
+
+        const validAddress = Boolean(
+            staking?.address &&
+            isAddress(staking.address)
         );
 
         report(
             section,
-            "Uniswap V4 pool read",
-            "FAIL",
-            getErrorMessage(error)
+            "Staking contract configuration",
+            validAddress ? "PASS" : "FAIL",
+            validAddress
+                ? staking.address
+                : "Staking contract address is missing or invalid."
+        );
+
+        report(
+            section,
+            "Staking contract read",
+            "SKIPPED",
+            "Contract Registry does not currently export a staking read ABI. No duplicate ABI or address is hardcoded in this diagnostic."
+        );
+
+    } catch (error) {
+        reportError(
+            section,
+            "Staking configuration",
+            error
         );
     }
 }
 
-
 // ============================================================
-// 16. STAKING DIAGNOSTIC
-// ============================================================
-
-function runStakingDiagnostic() {
-    report(
-        "Staking",
-        "Staking contract read",
-        "SKIPPED",
-        "No staking contract entry or staking read ABI is currently exported by Contract Registry. No duplicate address is hardcoded here."
-    );
-}
-
-
-// ============================================================
-// 17. REPORT EXPORT
+// 18. REPORT EXPORT
 // ============================================================
 
 function buildReport() {
-    const counts = {
-        PASS: 0,
-        WARNING: 0,
-        FAIL: 0,
-        SKIPPED: 0
-    };
+    const counts = getResultCounts();
 
-    for (const result of diagnosticResults) {
-        counts[result.status] += 1;
+    let runtimeHistory = [];
+
+    try {
+        runtimeHistory = Core.Error.getErrorHistory();
+    } catch {
+        runtimeHistory = [];
     }
-
-    const runtimeHistory = Core.Error.getErrorHistory();
 
     const lines = [
         "JOSJIS SYSTEM DIAGNOSTIC",
@@ -1262,11 +1332,7 @@ function buildReport() {
         `SKIPPED: ${counts.SKIPPED}`,
         "",
         "RUNTIME MONITOR",
-        `Global Error Capture: ${
-            Core.Error.isGlobalErrorCaptureActive()
-                ? "ACTIVE"
-                : "INACTIVE"
-        }`,
+        `Global Error Capture: ${globalErrorCaptureActive ? "ACTIVE" : "INACTIVE"}`,
         `Early Errors Imported: ${earlyRuntimeErrorCount}`,
         `Runtime Error History: ${runtimeHistory.length}`,
         "",
@@ -1275,7 +1341,7 @@ function buildReport() {
 
     for (const result of diagnosticResults) {
         lines.push(
-            `[${result.status}] ${result.section} — ${result.name}`,
+            `[${result.status}] ${result.section} - ${result.name}`,
             `  ${result.detail}`
         );
     }
@@ -1283,17 +1349,19 @@ function buildReport() {
     return lines.join("\n");
 }
 
-
 // ============================================================
-// 18. RUN ALL DIAGNOSTICS
+// 19. RUN ALL DIAGNOSTICS
 // ============================================================
 
 async function runAllDiagnostics() {
-    if (elements.runButton.disabled) {
+    if (diagnosticRunning) {
         return;
     }
 
+    diagnosticRunning = true;
+
     diagnosticResults.length = 0;
+
     renderResults();
 
     elements.runButton.disabled = true;
@@ -1320,8 +1388,6 @@ async function runAllDiagnostics() {
 
         runRuntimeErrorDiagnostic();
 
-        await syncInitialTransactionProvider();
-
         runTransactionDiagnostic();
 
         await runLiquidityDiagnostic();
@@ -1330,13 +1396,12 @@ async function runAllDiagnostics() {
 
         runRuntimeErrorDiagnostic();
 
-        const failed = diagnosticResults.filter(
-            result => result.status === "FAIL"
-        ).length;
+        const counts = getResultCounts();
 
-        elements.runState.textContent = failed === 0
-            ? "Diagnostic completed. Review warnings and skipped checks."
-            : `Diagnostic completed with ${failed} failed check(s).`;
+        elements.runState.textContent =
+            counts.FAIL === 0
+                ? "Diagnostic completed. Review warnings and skipped checks."
+                : `Diagnostic completed with ${counts.FAIL} failed check(s).`;
 
     } catch (error) {
         report(
@@ -1350,8 +1415,9 @@ async function runAllDiagnostics() {
             "Diagnostic completed with an unexpected error.";
 
     } finally {
-        elements.runButton.disabled = false;
+        diagnosticRunning = false;
 
+        elements.runButton.disabled = false;
         elements.copyButton.disabled =
             diagnosticResults.length === 0;
 
@@ -1359,16 +1425,14 @@ async function runAllDiagnostics() {
     }
 }
 
+// ============================================================
+// 20. INITIALIZATION
+// ============================================================
+
+initializeRuntimeErrorMonitor();
 
 // ============================================================
-// 19. INITIALIZE PROVIDER LISTENER
-// ============================================================
-
-initializeTransactionProviderListener();
-
-
-// ============================================================
-// 20. EVENT LISTENERS
+// 21. EVENT LISTENERS
 // ============================================================
 
 elements.runButton.addEventListener(
@@ -1379,17 +1443,26 @@ elements.runButton.addEventListener(
 elements.copyButton.addEventListener(
     "click",
     async () => {
-        const reportText = buildReport();
+        if (diagnosticResults.length === 0) {
+            return;
+        }
 
         try {
-            await navigator.clipboard.writeText(reportText);
+            await navigator.clipboard.writeText(
+                buildReport()
+            );
 
             elements.runState.textContent =
                 "Diagnostic report copied.";
 
-        } catch {
+        } catch (error) {
             elements.runState.textContent =
-                "Clipboard unavailable. Please use a secure HTTPS page and try again.";
+                "Clipboard unavailable. Open this page through HTTPS and try again.";
+
+            console.warn(
+                "[josjis] Clipboard operation failed:",
+                error
+            );
         }
     }
 );

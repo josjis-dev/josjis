@@ -1,39 +1,16 @@
 
 /**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: STAKING CONTRACTS
- * FILE: member/staking/modules/contracts.js
- * NETWORK: Polygon Mainnet
- * ============================================================
+ * Provides read-only access to the configured JJS token
+ * and josjis staking smart contracts.
  *
- * PURPOSE:
- * Provides read-only access to the deployed JJS token
- * and JosJis staking smart contracts.
- *
- * RESPONSIBILITIES:
- * 1. Use JosJis Core RPC Manager for blockchain reads.
- * 2. Use JosJis Core Token Manager for ERC-20 operations.
- * 3. Create read-only staking contract instances.
- * 4. Validate the configured network and contract deployments.
- * 5. Verify the staking contract uses the expected JJS token.
- * 6. Read global staking status and duration configurations.
- * 7. Retrieve individual staking positions.
- * 8. Read wallet JJS balances and staking allowances.
- *
- * ARCHITECTURE:
- * - Core RPC Manager: Shared Polygon RPC and failover.
- * - Core Token Manager: ERC-20 balance and allowance reads.
- * - config.js: Staking addresses and ABI definitions.
- * - config-loader.js: Central application configuration.
- *
- * This module does not create its own RPC provider.
- * ============================================================
+ * Core RPC Manager handles provider health checks and failover.
+ * Core Token Manager handles ERC-20 operations.
+ * Central configuration provides dependencies and network settings.
  */
 
-// ============================================================
-// 1. LOAD CENTRAL CONFIGURATION
-// ============================================================
+ // ============================================================
+ // 1. LOAD CENTRAL CONFIGURATION
+ // ============================================================
 
 import {
     configReady,
@@ -115,7 +92,8 @@ async function readWithLabel(label, callback) {
         );
 
         throw new Error(
-            `${label}: ${getRpcErrorMessage(error)}`
+            `${label}: ${getRpcErrorMessage(error)}`,
+            { cause: error }
         );
     }
 }
@@ -125,27 +103,23 @@ async function readWithLabel(label, callback) {
 // ============================================================
 
 /**
- * Returns the active provider managed by JosJis Core.
+ * Returns a healthy provider managed by JosJis Core.
  *
- * This function does not create a new RPC provider.
+ * Core checks the endpoint health and configured chain ID
+ * before returning the provider.
  *
- * @returns {object} Active Core RPC provider.
- * @throws {Error} If the Core provider is unavailable.
+ * @returns {Promise<object>} Healthy Core RPC provider.
+ * @throws {Error} If no healthy RPC provider is available.
  */
-export function getRpcProvider() {
-    const provider = RPC.getProvider();
-
-    if (!provider) {
-        throw new Error(
-            "JosJis Core RPC provider is unavailable."
-        );
-    }
+export async function getRpcProvider() {
+    const provider = await RPC.getHealthyProvider();
 
     if (
+        !provider ||
         typeof provider.getNetwork !== "function"
     ) {
         throw new Error(
-            "Invalid Core RPC provider: getNetwork() unavailable."
+            "JosJis Core healthy RPC provider is unavailable."
         );
     }
 
@@ -159,14 +133,16 @@ export function getRpcProvider() {
 /**
  * Creates read-only token and staking contract instances.
  *
- * The token contract is obtained through the Core Token Manager.
- * The staking contract uses the configured staking ABI.
+ * The provider is selected through Core RPC health checks.
+ * The returned contract instances remain attached to that
+ * provider. Use readStaking-based functions below for reads
+ * that need automatic RPC endpoint failover.
  *
- * @returns {object} Read-only provider and contract instances.
+ * @returns {Promise<object>} Read-only provider and contracts.
  * @throws {Error} If contract initialization fails.
  */
-export function getReadContracts() {
-    const provider = getRpcProvider();
+export async function getReadContracts() {
+    const provider = await getRpcProvider();
 
     const tokenContract = Token.getTokenContract(
         "JJS",
@@ -193,8 +169,8 @@ export function getReadContracts() {
 /**
  * Executes a staking contract read through Core RPC Manager.
  *
- * The provider is supplied by RPC Manager for each request,
- * allowing the manager to handle endpoint failover.
+ * RPC Manager selects a healthy endpoint and can retry
+ * the operation through configured backup endpoints.
  *
  * @param {Function} callback - Contract read operation.
  * @returns {Promise<*>} Contract read result.
@@ -271,14 +247,15 @@ export async function validateStakingContract() {
                     provider
                 );
 
-                const stakingTokenAddress =
-                    await stakingContract.stakingToken();
-
-                const paused =
-                    await stakingContract.stakingPaused();
-
-                const availableRewards =
-                    await stakingContract.availableRewards();
+                const [
+                    stakingTokenAddress,
+                    paused,
+                    availableRewards
+                ] = await Promise.all([
+                    stakingContract.stakingToken(),
+                    stakingContract.stakingPaused(),
+                    stakingContract.availableRewards()
+                ]);
 
                 if (
                     stakingTokenAddress.toLowerCase() !==
@@ -347,20 +324,19 @@ export async function getStakingStatus() {
                 provider
             );
 
-            const paused =
-                await stakingContract.stakingPaused();
-
-            const availableRewards =
-                await stakingContract.availableRewards();
-
-            const totalStaked =
-                await stakingContract.totalStaked();
-
-            const totalReservedRewards =
-                await stakingContract.totalReservedRewards();
-
-            const nextPositionId =
-                await stakingContract.nextPositionId();
+            const [
+                paused,
+                availableRewards,
+                totalStaked,
+                totalReservedRewards,
+                nextPositionId
+            ] = await Promise.all([
+                stakingContract.stakingPaused(),
+                stakingContract.availableRewards(),
+                stakingContract.totalStaked(),
+                stakingContract.totalReservedRewards(),
+                stakingContract.nextPositionId()
+            ]);
 
             return {
                 paused,
@@ -436,6 +412,8 @@ export async function getPosition(positionId) {
 /**
  * Retrieves the JJS token balance of a wallet.
  *
+ * Core Token Manager handles RPC failover internally.
+ *
  * @param {string} walletAddress - Wallet address to query.
  * @returns {Promise<bigint>} JJS balance in base units.
  */
@@ -467,6 +445,7 @@ export async function getJJSBalance(walletAddress) {
  * Retrieves the JJS allowance granted to the staking contract.
  *
  * This function does not request or modify token approval.
+ * Core Token Manager handles RPC failover internally.
  *
  * @param {string} walletAddress - Token owner's wallet address.
  * @returns {Promise<bigint>} Approved amount in base units.

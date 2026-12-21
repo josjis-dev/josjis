@@ -42,16 +42,20 @@ function normalizeChainId(value) {
 
     let chainId;
 
-    if (
-        typeof value === "string" &&
-        /^0x[0-9a-f]+$/i.test(value)
-    ) {
-        chainId = Number.parseInt(value, 16);
-    } else if (
-        typeof value === "number" ||
-        typeof value === "string"
-    ) {
-        chainId = Number(value);
+    if (typeof value === "string") {
+        const normalized = value.trim();
+
+        if (!normalized) {
+            return null;
+        }
+
+        if (/^0x[0-9a-f]+$/i.test(normalized)) {
+            chainId = Number.parseInt(normalized, 16);
+        } else {
+            chainId = Number(normalized);
+        }
+    } else if (typeof value === "number") {
+        chainId = value;
     } else {
         return null;
     }
@@ -450,6 +454,7 @@ export function subscribeSession(
 
     let active = true;
     let lastSignature = null;
+    let registeredCount = 0;
 
     function deliver(snapshot, eventType) {
         if (!active) {
@@ -513,6 +518,8 @@ export function subscribeSession(
         cleanups.push(
             createUnsubscribe(subscription)
         );
+
+        registeredCount += 1;
     }
 
     try {
@@ -541,6 +548,12 @@ export function subscribeSession(
             "subscribeProviders",
             "provider"
         );
+
+        if (registeredCount === 0) {
+            throw new Error(
+                "No AppKit session subscription methods are available."
+            );
+        }
 
         if (emitCurrent) {
             deliver(

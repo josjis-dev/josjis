@@ -27,6 +27,7 @@
 │       │   ├── error-manager.js
 │       │   ├── index.js
 │       │   ├── public
+│       │   │   ├── data.js
 │       │   │   ├── registry.js
 │       │   │   ├── rpc.js
 │       │   │   └── token.js
@@ -119,4 +120,4 @@
     ├── README.md
     └── web3-config.js
 
-17 directories, 103 files
+17 directories, 104 files

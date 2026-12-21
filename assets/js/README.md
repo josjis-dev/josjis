@@ -1,62 +1,83 @@
 
-# JosJis JavaScript Assets
+# josjis JavaScript Assets
 
-This directory contains shared JavaScript modules used by the JosJis website and Web3 applications.
+This directory contains shared JavaScript modules used by the josjis website and Web3 applications.
 
-The modules provide reusable interface components, Web3 infrastructure, wallet integration, blockchain data access, and system diagnostics.
+It includes shared interface components, the Core infrastructure, diagnostics, and page-specific scripts.
 
-## 1. Directory Structure
+## Directory Structure
 
 ```text
 assets/js/
 ├── README.md
 ├── components.js
-├── core/
-│   ├── README.md
-│   ├── contract-registry.js
-│   ├── data-manager.js
-│   ├── error-manager.js
-│   ├── index.js
-│   ├── rpc-manager.js
-│   ├── token-manager.js
-│   ├── transaction-manager.js
-│   └── wallet-manager.js
+├── header.js
+├── footer.js
+├── my-assets.js
 ├── diagnostic/
 │   └── system-diagnostic.js
-├── footer.js
-├── header.js
-└── my-assets.js
+└── core/
+    ├── README.md
+    ├── appkit-manager.js
+    ├── rpc-manager.js
+    ├── contract-registry.js
+    ├── wallet-manager.js
+    ├── token-manager.js
+    ├── data-manager.js
+    ├── transaction-manager.js
+    ├── error-manager.js
+    ├── index.js
+    ├── public/
+    │   ├── appkit.js
+    │   ├── registry.js
+    │   ├── rpc.js
+    │   ├── token.js
+    │   ├── data.js
+    │   ├── wallet.js
+    │   ├── transaction.js
+    │   └── error.js
+    └── transaction/
+        ├── approval-manager.js
+        ├── diagnostics.js
+        ├── explorer-helper.js
+        ├── native-transactions.js
+        ├── provider-manager.js
+        ├── signer-manager.js
+        ├── token-transactions.js
+        ├── transaction-monitor.js
+        └── validator.js
 ```
 
-## 2. Shared Interface Modules
+## Shared Interface Modules
 
 | File | Responsibility |
 |---|---|
-| `components.js` | Shared page component integration. |
-| `header.js` | Shared website header functionality. |
-| `footer.js` | Shared website footer functionality. |
-| `my-assets.js` | My Assets interface functionality. |
+| `components.js` | Shared interface component integration. |
+| `header.js` | Shared website header. |
+| `footer.js` | Shared website footer. |
+| `my-assets.js` | My Assets page functionality. |
 
-Shared interface modules should avoid duplicating functionality provided by individual application pages.
+These files should reuse shared infrastructure instead of implementing duplicate Web3 services.
 
-## 3. JosJis Core
+## JosJis Core
 
-The `core/` directory contains reusable Web3 infrastructure.
+The `core/` directory provides the shared Web3 infrastructure.
 
 | Module | Responsibility |
 |---|---|
-| `rpc-manager.js` | RPC provider management, health checks, and failover. |
+| `appkit-manager.js` | Shared Reown AppKit initialization. |
+| `rpc-manager.js` | Read-only RPC providers, health checks, and failover. |
 | `contract-registry.js` | Network, token, contract, and ABI registry. |
-| `wallet-manager.js` | Wallet connection state and AppKit integration. |
-| `token-manager.js` | Token metadata, balances, supply, and allowance reads. |
-| `data-manager.js` | Shared application data and cache management. |
-| `transaction-manager.js` | Wallet provider, signer, and transaction operations. |
+| `wallet-manager.js` | Wallet connection state and session management. |
+| `token-manager.js` | Token information, balances, supply, and allowance reads. |
+| `data-manager.js` | Shared data retrieval and cache management. |
+| `transaction-manager.js` | Public transaction API and transaction module coordination. |
 | `error-manager.js` | Error classification, normalization, and runtime monitoring. |
-| `index.js` | Central namespace-based Core entry point. |
+| `index.js` | Aggregate Core namespace entry point. |
+| `public/` | Selective namespace entry points. |
+| `transaction/` | Dedicated transaction and signer modules. |
 
-### Core Entry Point
-
-Applications can import Core modules through:
+### Core Import
 
 ```javascript
 import * as Core from "./core/index.js";
@@ -65,6 +86,7 @@ import * as Core from "./core/index.js";
 Available namespaces:
 
 ```javascript
+Core.AppKit
 Core.RPC
 Core.Registry
 Core.Wallet
@@ -74,57 +96,52 @@ Core.Transaction
 Core.Error
 ```
 
-Use the relevant namespace instead of creating duplicate shared infrastructure.
+Adjust the relative import path according to the importing file.
 
-The import path must be adjusted according to the location of the importing file.
+For selective imports, use the corresponding files in `core/public/`.
 
-## 4. Diagnostic Module
+See [Core README](core/README.md) for details.
 
-The `diagnostic/` directory contains system diagnostic functionality.
+## Diagnostic Module
 
-Main file:
+The diagnostic module is:
 
 ```text
 diagnostic/system-diagnostic.js
 ```
 
-The diagnostic module checks:
+It checks the configured application infrastructure, including:
 
 - RPC connectivity and network information.
-- Active RPC endpoint.
 - Contract Registry configuration.
-- Wallet connection state.
-- Token metadata and balances.
-- Shared Data Manager behavior.
+- Wallet session state.
+- Token information and balances.
+- Data Manager operations.
 - Error Manager functionality.
-- Runtime errors and unhandled promise rejections.
+- Runtime error monitoring.
 - Transaction provider readiness.
-- Configured liquidity infrastructure.
-- Available staking configuration checks.
+- Liquidity configuration and pool information.
+- Staking contract configuration.
 
-Diagnostic operations should remain read-oriented.
+Diagnostic operations should not automatically submit blockchain transactions or request wallet signatures.
 
-They must not automatically:
+## Central Configuration
 
-- Connect a wallet.
-- Request a signature.
-- Approve tokens.
-- Submit blockchain transactions.
-- Request private keys or seed phrases.
-
-## 5. Central Configuration
-
-Shared public settings are maintained outside this directory.
+Shared public settings are maintained outside this directory:
 
 ```text
 config/
-├── README.md
 ├── app-config.json
+├── version.json
 ├── config-loader.js
-└── version.json
+├── config-schema.js
+├── config-validator.js
+└── validators/
 ```
 
-Configuration loading should use:
+Application modules should load configuration through `config-loader.js`.
+
+Example:
 
 ```javascript
 import {
@@ -137,23 +154,21 @@ await configReady;
 const APP_CONFIG = getConfig();
 ```
 
-Use the correct relative import path for each module.
+The relative path must match the location of the importing module.
 
-Shared configuration should remain centralized, including:
+Shared configuration includes:
 
 - Network settings.
 - RPC endpoints.
 - Token metadata.
 - Contract addresses.
-- Liquidity settings.
 - Staking settings.
+- Liquidity settings.
 - External dependency sources and versions.
 
 Contract ABIs remain in JavaScript modules.
 
-## 6. Architecture
-
-JosJis JavaScript assets follow a shared infrastructure architecture:
+## Architecture
 
 ```text
 Central Configuration
@@ -164,70 +179,52 @@ Configuration Loader
         v
 JosJis Core
         |
-        +------------------+
-        |                  |
-        v                  v
-Shared Components     Application Modules
-        |                  |
-        +--------+---------+
-                 |
-                 v
-          Polygon Mainnet
+        +-----------------------+
+        |                       |
+        v                       v
+Shared Interface          Application Modules
+Components                and Pages
+        |                       |
+        +-----------+-----------+
+                    |
+                    v
+              Polygon Mainnet
 ```
 
-Responsibilities should remain separated:
+Core provides shared infrastructure. Interface components and application modules consume that infrastructure.
 
-- Configuration Loader manages shared application settings.
-- Core manages reusable Web3 infrastructure.
-- Shared components manage common interface functionality.
-- Application modules manage page-specific behavior.
-
-## 7. Architecture Guidelines
+## Development Guidelines
 
 1. Use JavaScript ES modules.
-2. Keep each module focused on its responsibility.
-3. Reuse existing Core functionality.
-4. Avoid duplicate wallet initialization.
-5. Avoid duplicate RPC initialization.
-6. Keep shared public configuration centralized.
-7. Keep contract ABIs in JavaScript modules.
-8. Preserve existing exports when updating modules.
+2. Reuse existing Core functionality.
+3. Avoid duplicate wallet initialization.
+4. Avoid duplicate RPC provider management.
+5. Load shared settings through the central configuration.
+6. Keep contract ABIs in JavaScript modules.
+7. Preserve existing exports and public namespaces.
+8. Validate wallet and network state before transactions.
 9. Do not silently replace missing contract addresses.
-10. Validate network and contract information before transactions.
-11. Require explicit user interaction for wallet transactions.
-12. Keep imports consistent with the actual repository structure.
-13. Avoid unnecessary external dependencies.
+10. Keep page-specific functionality outside Core.
+11. Avoid circular dependencies.
+12. Avoid unnecessary external dependencies.
 
-## 8. Security Guidelines
+## Security Guidelines
 
-- Never store private keys or seed phrases in frontend code.
+- Never store private keys or seed phrases in source files.
 - Never expose confidential credentials.
 - Do not automatically execute transactions.
 - Validate the connected wallet and network.
-- Require wallet confirmation for every transaction.
+- Require explicit user confirmation for transactions.
+- Validate contract addresses before interaction.
 - Treat RPC and external data as untrusted until validated.
-- Validate contract addresses before interacting with contracts.
-- Review token approval amounts and transaction parameters.
 
-## 9. Dependencies
-
-External library sources and versions are managed through:
-
-```text
-config/app-config.json
-```
-
-Always check the central configuration before changing or documenting dependency versions.
-
-Do not maintain independent hardcoded dependency versions in individual application modules.
-
-## 10. Related Documentation
+## Related Documentation
 
 - [Assets Overview](../README.md)
 - [JosJis Core](core/README.md)
 - [Central Configuration](../../config/README.md)
-- [Web3 Configuration](../../web3/README.md)
+- [Web3 Integration](../../web3/README.md)
 
 ---
 
-JosJis — One token. One community. Many possibilities.
+josjis — One token. One community. Many possibilities.

@@ -12,10 +12,16 @@ import {
 } from "../config/config-loader.js";
 
 import {
-    AppKit,
-    Registry,
+    AppKit
+} from "../assets/js/core/public/appkit.js";
+
+import {
+    Registry
+} from "../assets/js/core/public/registry.js";
+
+import {
     RPC
-} from "../assets/js/core/index.js";
+} from "../assets/js/core/public/rpc.js";
 
 await configReady;
 

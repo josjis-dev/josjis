@@ -9,16 +9,8 @@
  * PURPOSE:
  * Provides the single public entry point for josjis Core.
  *
- * RESPONSIBILITIES:
- * - Expose RPC management.
- * - Expose contract and network registry.
- * - Expose wallet management.
- * - Expose token management.
- * - Expose application data management.
- * - Expose blockchain transaction management.
- * - Expose error management.
- *
  * PUBLIC API:
+ * AppKit
  * RPC
  * Registry
  * Wallet
@@ -27,9 +19,6 @@
  * Transaction
  * Error
  *
- * APPLICATION IMPORT:
- * import { Wallet, Token } from "./assets/js/core/index.js";
- *
  * ARCHITECTURE:
  *
  * Application Modules
@@ -37,18 +26,13 @@
  *         v
  * assets/js/core/index.js
  *         |
+ *         +---- appkit-manager.js
  *         +---- rpc-manager.js
- *         |
  *         +---- contract-registry.js
- *         |
  *         +---- wallet-manager.js
- *         |
  *         +---- token-manager.js
- *         |
  *         +---- data-manager.js
- *         |
  *         +---- transaction-manager.js
- *         |
  *         +---- error-manager.js
  *
  * CONFIGURATION FLOW:
@@ -81,17 +65,30 @@
  * their dependencies.
  *
  * This entry point does not implement lazy loading.
- * Changing to lazy loading requires a separate API migration.
- *
- * COMPATIBILITY:
- * Existing namespace names are preserved.
- * Existing application imports remain compatible.
  *
  * ============================================================
  */
 
 // ============================================================
-// 1. RPC MANAGER
+// 1. APPKIT MANAGER
+// ============================================================
+
+/**
+ * AppKit namespace.
+ *
+ * Responsibilities:
+ * - Own the shared Reown AppKit instance.
+ * - Initialize the wallet connection interface.
+ * - Expose the shared modal instance.
+ * - Provide the configured AppKit project ID.
+ *
+ * Public namespace:
+ * AppKit
+ */
+export * as AppKit from "./appkit-manager.js";
+
+// ============================================================
+// 2. RPC MANAGER
 // ============================================================
 
 /**
@@ -110,7 +107,7 @@
 export * as RPC from "./rpc-manager.js";
 
 // ============================================================
-// 2. CONTRACT REGISTRY
+// 3. CONTRACT REGISTRY
 // ============================================================
 
 /**
@@ -129,7 +126,7 @@ export * as RPC from "./rpc-manager.js";
 export * as Registry from "./contract-registry.js";
 
 // ============================================================
-// 3. WALLET MANAGER
+// 4. WALLET MANAGER
 // ============================================================
 
 /**
@@ -149,7 +146,7 @@ export * as Registry from "./contract-registry.js";
 export * as Wallet from "./wallet-manager.js";
 
 // ============================================================
-// 4. TOKEN MANAGER
+// 5. TOKEN MANAGER
 // ============================================================
 
 /**
@@ -168,7 +165,7 @@ export * as Wallet from "./wallet-manager.js";
 export * as Token from "./token-manager.js";
 
 // ============================================================
-// 5. DATA MANAGER
+// 6. DATA MANAGER
 // ============================================================
 
 /**
@@ -186,7 +183,7 @@ export * as Token from "./token-manager.js";
 export * as Data from "./data-manager.js";
 
 // ============================================================
-// 6. TRANSACTION MANAGER
+// 7. TRANSACTION MANAGER
 // ============================================================
 
 /**
@@ -209,7 +206,7 @@ export * as Data from "./data-manager.js";
 export * as Transaction from "./transaction-manager.js";
 
 // ============================================================
-// 7. ERROR MANAGER
+// 8. ERROR MANAGER
 // ============================================================
 
 /**

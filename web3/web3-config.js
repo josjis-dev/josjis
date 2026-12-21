@@ -1,75 +1,10 @@
 
 /**
- * ============================================================
- * PROJECT: josjis
- * MODULE: WEB3 CONFIGURATION
- * FILE: web3/web3-config.js
- * ============================================================
+ * Shared Web3 integration facade.
  *
- * PURPOSE:
- * Provides shared Web3 instances and initializes Reown AppKit.
- *
- * RESPONSIBILITIES:
- * - Load centralized application configuration.
- * - Load configured Web3 dependencies.
- * - Resolve and validate the configured network.
- * - Use Core RPC Manager for read-only blockchain access.
- * - Use Core Contract Registry for contract ABIs.
- * - Initialize one shared Reown AppKit instance.
- * - Export shared Web3 utilities and instances.
- *
- * ARCHITECTURE:
- *
- * config/config-loader.js
- *          |
- *          v
- * Central Application Configuration
- *          |
- *          v
- * assets/js/core/index.js
- *          |
- *          +-----------------------------+
- *          |                             |
- *          v                             v
- * Core Contract Registry           Core RPC Manager
- *          |                             |
- *          v                             v
- *       Contract ABI                 RPC Provider
- *          |                             |
- *          +--------------+--------------+
- *                         |
- *                         v
- *                  web3-config.js
- *                         |
- *             +-----------+-----------+
- *             |                       |
- *             v                       v
- *       Read-only Web3            Reown AppKit
- *             |                       |
- *             v                       v
- *       Application Reads        Wallet Sessions
- *
- * IMPORTANT:
- * - Application configuration must come from config-loader.js.
- * - Core modules must be accessed through Core index.js.
- * - Transaction signing must use the wallet provider.
- * - Public RPC must never be used as a transaction signer.
- * - This module must not contain application business logic.
- *
- * PUBLIC EXPORTS:
- * PROJECT_ID
- * JJS_CONTRACT
- * rpcProvider
- * token
- * modal
- * formatUnits
- *
- * ============================================================
+ * Core owns AppKit, RPC, wallet, and contract registry.
+ * This module exposes shared application-level Web3 utilities.
  */
-
-// ============================================================
-// 1. MODULE IMPORTS
-// ============================================================
 
 import {
     configReady,
@@ -77,13 +12,10 @@ import {
 } from "../config/config-loader.js";
 
 import {
+    AppKit,
     Registry,
     RPC
 } from "../assets/js/core/index.js";
-
-// ============================================================
-// 2. LOAD CENTRAL CONFIGURATION
-// ============================================================
 
 await configReady;
 
@@ -100,7 +32,7 @@ if (
 }
 
 // ============================================================
-// 3. VALIDATION HELPERS
+// CONFIGURATION
 // ============================================================
 
 function isValidAddress(address) {
@@ -111,262 +43,30 @@ function isValidAddress(address) {
     );
 }
 
-function isValidHttpsUrl(value) {
-    if (
-        typeof value !== "string" ||
-        !value.trim()
-    ) {
-        return false;
-    }
+const JJS_CONTRACT =
+    APP_CONFIG.contracts?.JJS_TOKEN;
 
-    try {
-        const url = new URL(value);
-
-        return (
-            url.protocol === "https:" &&
-            Boolean(url.hostname) &&
-            !url.username &&
-            !url.password
-        );
-    } catch {
-        return false;
-    }
-}
-
-function requireFunction(value, name) {
-    if (typeof value !== "function") {
-        throw new Error(
-            `Required Web3 function is unavailable: ${name}.`
-        );
-    }
-}
-
-// ============================================================
-// 4. VALIDATE CENTRAL CONFIGURATION
-// ============================================================
-
-function validateConfiguration() {
-    const dependencies = APP_CONFIG.dependencies;
-    const appKitConfig = APP_CONFIG.appKit;
-    const networkConfig = APP_CONFIG.network;
-    const contracts = APP_CONFIG.contracts;
-
-    if (
-        !dependencies ||
-        !appKitConfig ||
-        !networkConfig ||
-        !contracts
-    ) {
-        throw new Error(
-            "Required central Web3 configuration sections are missing."
-        );
-    }
-
-    const dependencySources = [
-        dependencies.ethers?.source,
-        dependencies.reownAppKit?.source,
-        dependencies.reownEthersAdapter?.source
-    ];
-
-    for (const source of dependencySources) {
-        if (!isValidHttpsUrl(source)) {
-            throw new Error(
-                "Invalid external Web3 dependency source."
-            );
-        }
-    }
-
-    if (
-        typeof appKitConfig.projectId !== "string" ||
-        !/^[a-fA-F0-9]{32}$/.test(
-            appKitConfig.projectId
-        )
-    ) {
-        throw new Error(
-            "Invalid Reown project ID."
-        );
-    }
-
-    if (
-        typeof appKitConfig.enableReconnect !== "boolean" ||
-        typeof appKitConfig.enableAnalytics !== "boolean"
-    ) {
-        throw new Error(
-            "Invalid Reown AppKit feature configuration."
-        );
-    }
-
-    const metadata = appKitConfig.metadata;
-
-    if (
-        !metadata ||
-        typeof metadata !== "object" ||
-        typeof metadata.name !== "string" ||
-        !metadata.name.trim() ||
-        typeof metadata.description !== "string" ||
-        !metadata.description.trim() ||
-        !isValidHttpsUrl(metadata.url) ||
-        !Array.isArray(metadata.icons) ||
-        metadata.icons.length === 0 ||
-        metadata.icons.some(
-            icon => !isValidHttpsUrl(icon)
-        )
-    ) {
-        throw new Error(
-            "Invalid Reown application metadata."
-        );
-    }
-
-    if (
-        typeof networkConfig.rpcNetwork !== "string" ||
-        !networkConfig.rpcNetwork.trim() ||
-        !Number.isSafeInteger(networkConfig.chainId) ||
-        networkConfig.chainId <= 0
-    ) {
-        throw new Error(
-            "Invalid network configuration."
-        );
-    }
-
-    if (
-        appKitConfig.network !== networkConfig.rpcNetwork
-    ) {
-        throw new Error(
-            "Reown network does not match central network configuration."
-        );
-    }
-
-    if (!isValidAddress(contracts.JJS_TOKEN)) {
-        throw new Error(
-            "Invalid JJS token contract address."
-        );
-    }
-}
-
-validateConfiguration();
-
-// ============================================================
-// 5. LOAD EXTERNAL WEB3 DEPENDENCIES
-// ============================================================
-
-const ETHERS_SOURCE =
-    APP_CONFIG.dependencies.ethers.source;
-
-const APPKIT_SOURCE =
-    APP_CONFIG.dependencies.reownAppKit.source;
-
-const ADAPTER_SOURCE =
-    APP_CONFIG.dependencies.reownEthersAdapter.source;
-
-const NETWORK_SOURCE =
-    `${APPKIT_SOURCE.replace(/\/+$/, "")}/networks`;
-
-const [
-    ethersLibrary,
-    appKitLibrary,
-    adapterLibrary,
-    networkLibrary
-] = await Promise.all([
-    import(ETHERS_SOURCE),
-    import(APPKIT_SOURCE),
-    import(ADAPTER_SOURCE),
-    import(NETWORK_SOURCE)
-]);
-
-// ============================================================
-// 6. VALIDATE EXTERNAL DEPENDENCIES
-// ============================================================
-
-const {
-    Contract,
-    formatUnits
-} = ethersLibrary;
-
-const {
-    createAppKit
-} = appKitLibrary;
-
-const {
-    EthersAdapter
-} = adapterLibrary;
-
-requireFunction(
-    Contract,
-    "ethers.Contract"
-);
-
-requireFunction(
-    formatUnits,
-    "ethers.formatUnits"
-);
-
-requireFunction(
-    createAppKit,
-    "Reown createAppKit"
-);
-
-requireFunction(
-    EthersAdapter,
-    "Reown EthersAdapter"
-);
-
-// ============================================================
-// 7. RESOLVE CONFIGURED NETWORK
-// ============================================================
-
-const NETWORK_NAME =
-    APP_CONFIG.network.rpcNetwork;
-
-const CONFIGURED_CHAIN_ID =
-    APP_CONFIG.network.chainId;
-
-const APP_NETWORK =
-    networkLibrary[NETWORK_NAME];
-
-if (
-    !APP_NETWORK ||
-    !Number.isSafeInteger(Number(APP_NETWORK.id))
-) {
+if (!isValidAddress(JJS_CONTRACT)) {
     throw new Error(
-        `Configured network is unavailable in Reown AppKit: ${NETWORK_NAME}.`
+        "Invalid JJS token contract address."
     );
 }
 
-if (
-    Number(APP_NETWORK.id) !== CONFIGURED_CHAIN_ID
-) {
-    throw new Error(
-        "Reown network chain ID does not match central configuration."
-    );
-}
+export {
+    JJS_CONTRACT
+};
 
 // ============================================================
-// 8. PROJECT CONFIGURATION
+// CORE APPKIT
 // ============================================================
+
+export const modal = AppKit.modal;
 
 export const PROJECT_ID =
-    APP_CONFIG.appKit.projectId;
-
-export const JJS_CONTRACT =
-    APP_CONFIG.contracts.JJS_TOKEN;
+    AppKit.PROJECT_ID;
 
 // ============================================================
-// 9. LOAD CONTRACT ABI FROM CORE REGISTRY
-// ============================================================
-
-const JJS_ABI = Registry.ABIS?.ERC20;
-
-if (
-    !Array.isArray(JJS_ABI) ||
-    JJS_ABI.length === 0
-) {
-    throw new Error(
-        "ERC20 ABI is unavailable from Core Contract Registry."
-    );
-}
-
-// ============================================================
-// 10. SHARED CORE RPC PROVIDER
+// CORE RPC PROVIDER
 // ============================================================
 
 export const rpcProvider = RPC.getProvider();
@@ -381,17 +81,27 @@ if (
 }
 
 // ============================================================
-// 11. VALIDATE RPC NETWORK
+// NETWORK VALIDATION
 // ============================================================
 
-const rpcNetwork = await rpcProvider.getNetwork();
-
-const RPC_CHAIN_ID =
-    Number(rpcNetwork.chainId);
+const CONFIGURED_CHAIN_ID =
+    Number(APP_CONFIG.network?.chainId);
 
 if (
-    !Number.isSafeInteger(RPC_CHAIN_ID) ||
-    RPC_CHAIN_ID !== CONFIGURED_CHAIN_ID
+    !Number.isSafeInteger(CONFIGURED_CHAIN_ID) ||
+    CONFIGURED_CHAIN_ID <= 0
+) {
+    throw new Error(
+        "Invalid configured network chain ID."
+    );
+}
+
+const rpcNetwork =
+    await rpcProvider.getNetwork();
+
+if (
+    Number(rpcNetwork.chainId) !==
+    CONFIGURED_CHAIN_ID
 ) {
     throw new Error(
         "Core RPC provider is connected to an unexpected blockchain network."
@@ -399,7 +109,56 @@ if (
 }
 
 // ============================================================
-// 12. SHARED READ-ONLY JJS TOKEN CONTRACT
+// CONTRACT ABI
+// ============================================================
+
+const JJS_ABI =
+    Registry.ABIS?.ERC20;
+
+if (
+    !Array.isArray(JJS_ABI) ||
+    JJS_ABI.length === 0
+) {
+    throw new Error(
+        "ERC20 ABI is unavailable from Core Contract Registry."
+    );
+}
+
+// ============================================================
+// ETHERS DEPENDENCY
+// ============================================================
+
+const ETHERS_SOURCE =
+    APP_CONFIG.dependencies?.ethers?.source;
+
+if (
+    typeof ETHERS_SOURCE !== "string" ||
+    !ETHERS_SOURCE.startsWith("https://")
+) {
+    throw new Error(
+        "Invalid Ethers.js dependency source."
+    );
+}
+
+const ethersLibrary =
+    await import(ETHERS_SOURCE);
+
+const {
+    Contract,
+    formatUnits
+} = ethersLibrary;
+
+if (
+    typeof Contract !== "function" ||
+    typeof formatUnits !== "function"
+) {
+    throw new Error(
+        "Required Ethers.js functions are unavailable."
+    );
+}
+
+// ============================================================
+// SHARED READ-ONLY JJS CONTRACT
 // ============================================================
 
 export const token = new Contract(
@@ -420,75 +179,7 @@ if (
 }
 
 // ============================================================
-// 13. REOWN APPLICATION METADATA
-// ============================================================
-
-const metadata = Object.freeze({
-    name: APP_CONFIG.appKit.metadata.name,
-
-    description:
-        APP_CONFIG.appKit.metadata.description,
-
-    url:
-        APP_CONFIG.appKit.metadata.url,
-
-    icons: [
-        ...APP_CONFIG.appKit.metadata.icons
-    ]
-});
-
-// ============================================================
-// 14. REOWN APPKIT OPTIONS
-// ============================================================
-
-const appKitOptions = {
-    adapters: [
-        new EthersAdapter()
-    ],
-
-    networks: [
-        APP_NETWORK
-    ],
-
-    defaultNetwork:
-        APP_NETWORK,
-
-    projectId:
-        PROJECT_ID,
-
-    metadata,
-
-    enableReconnect:
-        APP_CONFIG.appKit.enableReconnect,
-
-    features: {
-        analytics:
-            APP_CONFIG.appKit.enableAnalytics
-    }
-};
-
-// ============================================================
-// 15. INITIALIZE SHARED REOWN APPKIT
-// ============================================================
-
-export const modal = createAppKit(
-    appKitOptions
-);
-
-if (
-    !modal ||
-    typeof modal.open !== "function" ||
-    typeof modal.getState !== "function" ||
-    typeof modal.getAddress !== "function" ||
-    typeof modal.getChainId !== "function"
-) {
-    throw new Error(
-        "Reown AppKit initialization failed."
-    );
-}
-
-// ============================================================
-// 16. EXPORT SHARED ETHERS UTILITIES
+// ETHERS UTILITIES
 // ============================================================
 
 export {

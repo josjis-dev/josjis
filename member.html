@@ -6,24 +6,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0c0914">
 
-    <title>Member Area | JosJis</title>
+    <title>Member Area | josjis</title>
 
     <meta
         name="description"
-        content="Access the official JosJis Web3 Member Area. Connect your wallet to view your JJS balance and explore ecosystem services."
+        content="Access the official josjis Web3 Member Area. Connect your wallet to view your JJS balance and explore ecosystem services."
     >
 
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://josjis.dev/member.html">
 
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Member Area | JosJis">
+    <meta property="og:title" content="Member Area | josjis">
     <meta
         property="og:description"
-        content="Connect your wallet and explore the JosJis Web3 ecosystem."
+        content="Connect your wallet and explore the josjis Web3 ecosystem."
     >
     <meta property="og:url" content="https://josjis.dev/member.html">
-    <meta property="og:site_name" content="JosJis">
+    <meta property="og:site_name" content="josjis">
 
     <link rel="stylesheet" href="assets/css/style.css">
 
@@ -289,9 +289,9 @@
             <h1>Member Area</h1>
 
             <p>
-                Welcome to your JosJis Web3 space.
+                Welcome to your josjis Web3 space.
                 Connect your wallet to access your member information
-                and explore the JosJis ecosystem.
+                and explore the josjis ecosystem.
             </p>
         </section>
 
@@ -367,7 +367,7 @@
                 <h2>Member Services</h2>
 
                 <p class="member-message">
-                    Explore services being developed for the JosJis community.
+                    Explore services being developed for the josjis community.
                 </p>
 
                 <div class="member-services">
@@ -381,7 +381,7 @@
                         <h3>My Assets</h3>
 
                         <p>
-                            Explore your JosJis token information
+                            Explore your josjis token information
                             and wallet assets.
                         </p>
 
@@ -430,7 +430,7 @@
 
                         <p>
                             Discover useful services
-                            within the JosJis ecosystem.
+                            within the josjis ecosystem.
                         </p>
 
                         <span class="coming-soon">
@@ -444,7 +444,7 @@
                         <h3>Community</h3>
 
                         <p>
-                            Connect with other JosJis
+                            Connect with other josjis
                             community members.
                         </p>
 
@@ -460,7 +460,7 @@
 
                         <p>
                             Explore potential benefits
-                            for JosJis community members.
+                            for josjis community members.
                         </p>
 
                         <span class="coming-soon">
@@ -474,7 +474,7 @@
         </div>
 
         <div class="member-footer-note">
-            JosJis Web3 Ecosystem
+            josjis Web3 Ecosystem
         </div>
 
     </main>
@@ -487,8 +487,12 @@
             getConfig
         } from "./config/config-loader.js";
 
-        import { modal } from "./web3/web3-config.js";
-        import { Token } from "./assets/js/core/index.js";
+        import {
+            AppKit,
+            Token
+        } from "./assets/js/core/index.js";
+
+        const modal = AppKit.modal;
 
         const connectBtn =
             document.getElementById("memberConnectBtn");
@@ -923,6 +927,12 @@
 
         async function initializeMemberArea() {
             try {
+                if (!modal) {
+                    throw new Error(
+                        "Core AppKit modal is unavailable."
+                    );
+                }
+
                 await configReady;
 
                 appConfig = getConfig();

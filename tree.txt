@@ -29,6 +29,7 @@
 │       │   ├── public
 │       │   │   ├── appkit.js
 │       │   │   ├── data.js
+│       │   │   ├── error.js
 │       │   │   ├── registry.js
 │       │   │   ├── rpc.js
 │       │   │   ├── token.js
@@ -123,4 +124,4 @@
     ├── README.md
     └── web3-config.js
 
-17 directories, 107 files
+17 directories, 108 files

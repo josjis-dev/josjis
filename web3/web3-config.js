@@ -1,3 +1,4 @@
+
 /**
  * ============================================================
  * PROJECT: josjis
@@ -24,6 +25,9 @@
  *          v
  * Central Application Configuration
  *          |
+ *          v
+ * assets/js/core/index.js
+ *          |
  *          +-----------------------------+
  *          |                             |
  *          v                             v
@@ -47,8 +51,7 @@
  *
  * IMPORTANT:
  * - Application configuration must come from config-loader.js.
- * - Read-only RPC access must use Core RPC Manager.
- * - Contract ABIs must come from Core Contract Registry.
+ * - Core modules must be accessed through Core index.js.
  * - Transaction signing must use the wallet provider.
  * - Public RPC must never be used as a transaction signer.
  * - This module must not contain application business logic.
@@ -74,12 +77,9 @@ import {
 } from "../config/config-loader.js";
 
 import {
-    ABIS
-} from "../assets/js/core/contract-registry.js";
-
-import {
-    getProvider
-} from "../assets/js/core/rpc-manager.js";
+    Registry,
+    RPC
+} from "../assets/js/core/index.js";
 
 // ============================================================
 // 2. LOAD CENTRAL CONFIGURATION
@@ -354,7 +354,7 @@ export const JJS_CONTRACT =
 // 9. LOAD CONTRACT ABI FROM CORE REGISTRY
 // ============================================================
 
-const JJS_ABI = ABIS?.ERC20;
+const JJS_ABI = Registry.ABIS?.ERC20;
 
 if (
     !Array.isArray(JJS_ABI) ||
@@ -369,7 +369,7 @@ if (
 // 10. SHARED CORE RPC PROVIDER
 // ============================================================
 
-export const rpcProvider = getProvider();
+export const rpcProvider = RPC.getProvider();
 
 if (
     !rpcProvider ||

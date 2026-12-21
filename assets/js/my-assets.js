@@ -39,11 +39,20 @@
 // ============================================================
 
 import {
-    AppKit,
-    Token,
-    Transaction,
+    AppKit
+} from "./core/public/appkit.js";
+
+import {
+    Token
+} from "./core/public/token.js";
+
+import {
+    Transaction
+} from "./core/public/transaction.js";
+
+import {
     Registry
-} from "./core/index.js";
+} from "./core/public/registry.js";
 
 import {
     configReady,

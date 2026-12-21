@@ -13,7 +13,7 @@ The smart contract is authoritative for staking permissions, duration settings, 
 |---|---|
 | Network | Polygon Mainnet |
 | Chain ID | 137 |
-| Token | JosJis (JJS) |
+| Token | josjis (JJS) |
 | Token Decimals | 18 |
 | JJS Contract | `0x52C8Ff13ada1431376b3E77E8219b644805122dF` |
 | Staking Contract | `0x9b196084F6650bf5A1f38d2Abc0f93358Dc31382` |
@@ -109,7 +109,7 @@ member/staking/
 | File | Responsibility |
 |---|---|
 | `index.html` | Main staking interface. |
-| `index.js` | Re-exports selected shared Core namespaces for staking consumers. |
+| `index.js` | Staking entry point and shared Core namespace exports. |
 | `staking.css` | Staking page styles. |
 | `staking.js` | Main application controller and event handling. |
 | `staking-test.html` | Separate staking diagnostic interface. |
@@ -127,7 +127,7 @@ The staking application uses the following layers:
 | Component | Responsibility |
 |---|---|
 | Central Configuration Loader | Loads shared public application settings. |
-| JosJis Core | Shared RPC, wallet, token, data, transaction, and error services. |
+| josjis Core | Shared RPC, wallet, token, data, transaction, and error services. |
 | Staking Modules | Staking-specific configuration and application operations. |
 | Main Controller | Coordinates application state, modules, and interface updates. |
 | Reown AppKit | Shared wallet connection interface. |
@@ -142,22 +142,34 @@ Central Configuration
 Configuration Loader
         |
         v
-JosJis Core
+    josjis Core
         |
         v
-Staking Modules
+  Staking Modules
         |
         v
-staking.js
+    staking.js
         |
         v
-index.html
+    index.html
         |
         v
-Polygon Mainnet
+  Polygon Mainnet
 ```
 
-The staking modules use the shared Core infrastructure. They should not create duplicate RPC managers or independent AppKit instances.
+The staking modules use shared Core infrastructure. They should not create duplicate RPC managers or independent AppKit instances.
+
+### Read Operations
+
+Blockchain read operations should use Core RPC and Token services.
+
+Use health-aware RPC operations when failover is required.
+
+### Transaction Operations
+
+Wallet-signed operations must use Core Transaction and the connected wallet signer.
+
+A public read-only RPC provider must never be used as a substitute for the wallet signer.
 
 ## 8. Transaction Flow
 
@@ -210,7 +222,7 @@ It is intended for checking:
 - Wallet provider readiness.
 - BrowserProvider and signer readiness.
 - JJS balance and allowance reads.
-- Approve gas estimation.
+- Approval gas estimation.
 
 Diagnostic checks must not be treated as proof that a transaction will succeed.
 
@@ -244,8 +256,8 @@ https://polygonscan.com/address/0x9b196084F6650bf5A1f38d2Abc0f93358Dc31382
 - [Member Area](../README.md)
 - [Staking Modules](modules/README.md)
 - [JosJis Core](../../assets/js/core/README.md)
+- [JavaScript Assets](../../assets/js/README.md)
 - [Central Configuration](../../config/README.md)
-- [Web3 Integration](../../web3/README.md)
 
 ## Disclaimer
 

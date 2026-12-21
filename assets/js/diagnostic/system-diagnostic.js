@@ -42,10 +42,22 @@ if (!APP_CONFIG?.dependencies?.ethers?.source) {
 
 const {
     Contract,
-    isAddress
+    isAddress,
+    AbiCoder,
+    keccak256
 } = await import(
     APP_CONFIG.dependencies.ethers.source
 );
+
+if (
+    typeof Contract !== "function" ||
+    typeof isAddress !== "function" ||
+    typeof keccak256 !== "function"
+) {
+    throw new Error(
+        "Required Ethers.js functions are unavailable."
+    );
+}
 
 // ============================================================
 // 2. CORE
@@ -119,15 +131,6 @@ function formatInteger(value) {
     }
 }
 
-function escapeHtml(value) {
-    return String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
-}
-
 function addResult(section, name, status, detail) {
     diagnosticResults.push({
         section,
@@ -153,6 +156,13 @@ function getResultCounts() {
     }
 
     return counts;
+}
+
+function isValidBytes32(value) {
+    return (
+        typeof value === "string" &&
+        /^0x[a-fA-F0-9]{64}$/.test(value)
+    );
 }
 
 // ============================================================
@@ -183,7 +193,6 @@ function renderResults() {
 
     for (const [section, results] of grouped) {
         const card = document.createElement("article");
-
         card.className = "card";
 
         const heading = document.createElement("h2");
@@ -221,7 +230,7 @@ function renderResults() {
             };
 
             status.classList.add(
-                statusClasses[result.status] || ""
+                statusClasses[result.status] || "skip"
             );
 
             status.textContent = result.status;
@@ -443,9 +452,7 @@ function runRegistryDiagnostic() {
         const liquidityValid = Boolean(
             isAddress(LIQUIDITY.POOL_MANAGER) &&
             isAddress(LIQUIDITY.RESERVES_LENS) &&
-            /^0x[a-fA-F0-9]{64}$/.test(
-                LIQUIDITY.EXPECTED_POOL_ID || ""
-            ) &&
+            isValidBytes32(LIQUIDITY.EXPECTED_POOL_ID) &&
             Array.isArray(
                 ABIS.UNISWAP_V4_RESERVES_LENS
             ) &&
@@ -911,14 +918,17 @@ function importEarlyRuntimeErrors() {
 
     for (const earlyError of buffer) {
         try {
+            const source = earlyError.source || {};
+
             Core.Error.recordRuntimeError({
                 type: earlyError.type || "runtime",
                 name: earlyError.name || "Error",
                 message: earlyError.message || "Unknown early runtime error",
-                source: earlyError.source || {},
+                file: source.file || "",
+                line: Number(source.line || 0),
+                column: Number(source.column || 0),
                 stack: earlyError.stack || "",
-                origin: earlyError.origin || "early-html-capture",
-                timestamp: earlyError.timestamp || Date.now()
+                origin: earlyError.origin || "early-html-capture"
             });
 
             importedCount++;
@@ -1124,11 +1134,7 @@ async function runLiquidityDiagnostic() {
         const expectedPoolId =
             LIQUIDITY.EXPECTED_POOL_ID;
 
-        if (
-            !/^0x[a-fA-F0-9]{64}$/.test(
-                expectedPoolId || ""
-            )
-        ) {
+        if (!isValidBytes32(expectedPoolId)) {
             throw new Error(
                 "Configured Pool ID is not a valid bytes32 value."
             );
@@ -1146,10 +1152,73 @@ async function runLiquidityDiagnostic() {
         if (
             !isAddress(poolKey.currency0) ||
             !isAddress(poolKey.currency1) ||
-            !isAddress(poolKey.hooks, true)
+            !isAddress(poolKey.hooks)
         ) {
             throw new Error(
                 "Uniswap V4 Pool Key contains an invalid address."
+            );
+        }
+
+        if (
+            !Number.isInteger(poolKey.fee) ||
+            poolKey.fee < 0 ||
+            poolKey.fee > 0xFFFFFF
+        ) {
+            throw new Error(
+                "Uniswap V4 Pool Key fee is invalid."
+            );
+        }
+
+        if (
+            !Number.isInteger(poolKey.tickSpacing) ||
+            poolKey.tickSpacing < -32768 ||
+            poolKey.tickSpacing > 32767
+        ) {
+            throw new Error(
+                "Uniswap V4 Pool Key tick spacing is invalid."
+            );
+        }
+
+        if (
+            poolKey.currency0.toLowerCase() >=
+            poolKey.currency1.toLowerCase()
+        ) {
+            throw new Error(
+                "Pool Key currencies are not in ascending address order."
+            );
+        }
+
+        const abiCoder = AbiCoder.defaultAbiCoder();
+
+        const encodedPoolKey = abiCoder.encode(
+            ["(address,address,uint24,int24,address)"],
+            [[
+                poolKey.currency0,
+                poolKey.currency1,
+                poolKey.fee,
+                poolKey.tickSpacing,
+                poolKey.hooks
+            ]]
+        );
+
+        const calculatedPoolId = keccak256(
+            encodedPoolKey
+        );
+
+        const poolIdMatches =
+            calculatedPoolId.toLowerCase() ===
+            expectedPoolId.toLowerCase();
+
+        report(
+            section,
+            "Pool ID verification",
+            poolIdMatches ? "PASS" : "FAIL",
+            `Configured: ${expectedPoolId}; calculated: ${calculatedPoolId}.`
+        );
+
+        if (!poolIdMatches) {
+            throw new Error(
+                "Configured Pool ID does not match the Pool Key."
             );
         }
 
@@ -1224,13 +1293,6 @@ async function runLiquidityDiagnostic() {
             `Read-only contract call completed at block ${formatInteger(audit.blockNumber)}.`
         );
 
-        report(
-            section,
-            "Pool ID configuration",
-            "PASS",
-            `Valid bytes32 Pool ID: ${expectedPoolId}.`
-        );
-
         const hasActivePrice =
             BigInt(audit.sqrtPriceX96) > 0n;
 
@@ -1253,7 +1315,7 @@ async function runLiquidityDiagnostic() {
         report(
             section,
             "Stats provider",
-            isAddress(audit.statsProvider, true) ? "PASS" : "WARNING",
+            isAddress(audit.statsProvider) ? "PASS" : "WARNING",
             String(audit.statsProvider)
         );
 
@@ -1270,7 +1332,7 @@ async function runLiquidityDiagnostic() {
 // 17. STAKING DIAGNOSTIC
 // ============================================================
 
-function runStakingDiagnostic() {
+async function runStakingDiagnostic() {
     const section = "Staking";
 
     try {
@@ -1290,17 +1352,54 @@ function runStakingDiagnostic() {
                 : "Staking contract address is missing or invalid."
         );
 
+        if (!validAddress) {
+            report(
+                section,
+                "Staking contract bytecode",
+                "SKIPPED",
+                "Bytecode check skipped because the contract address is invalid."
+            );
+
+            report(
+                section,
+                "Staking contract read",
+                "SKIPPED",
+                "Contract read skipped because the contract address is invalid."
+            );
+
+            return;
+        }
+
+        const bytecode = await Core.RPC.rpcRequest(
+            provider => provider.getCode(staking.address)
+        );
+
+        const deployed = Boolean(
+            bytecode &&
+            bytecode !== "0x" &&
+            /^0x[0-9a-fA-F]+$/.test(bytecode)
+        );
+
+        report(
+            section,
+            "Staking contract bytecode",
+            deployed ? "PASS" : "FAIL",
+            deployed
+                ? `Contract bytecode found (${(bytecode.length - 2) / 2} bytes).`
+                : "No deployed contract bytecode was found at the configured address."
+        );
+
         report(
             section,
             "Staking contract read",
             "SKIPPED",
-            "Contract Registry does not currently export a staking read ABI. No duplicate ABI or address is hardcoded in this diagnostic."
+            "Contract Registry does not currently export a staking read ABI."
         );
 
     } catch (error) {
         reportError(
             section,
-            "Staking configuration",
+            "Staking contract diagnostic",
             error
         );
     }
@@ -1386,13 +1485,11 @@ async function runAllDiagnostics() {
         earlyRuntimeErrorCount =
             importEarlyRuntimeErrors();
 
-        runRuntimeErrorDiagnostic();
-
         runTransactionDiagnostic();
 
         await runLiquidityDiagnostic();
 
-        runStakingDiagnostic();
+        await runStakingDiagnostic();
 
         runRuntimeErrorDiagnostic();
 

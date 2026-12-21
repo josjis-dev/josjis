@@ -1,9 +1,9 @@
 
-# JosJis Liquidity Center
+# josjis Liquidity Center
 
-The JosJis Liquidity Center provides an interface for inspecting the configured JJS/USDT0 liquidity pool on Polygon Mainnet.
+The josjis Liquidity Center provides an interface for inspecting the configured JJS/USDT0 liquidity pool on Polygon Mainnet.
 
-The application uses centralized configuration and shared JosJis Web3 infrastructure to retrieve relevant pool information.
+The application uses centralized configuration and shared josjis Web3 infrastructure to retrieve relevant pool information.
 
 ## 1. Network Information
 
@@ -26,7 +26,7 @@ The values displayed by the application should reflect the configured pool and v
 
 | Property | Value |
 |---|---|
-| Name | JosJis |
+| Name | josjis |
 | Symbol | JJS |
 | Network | Polygon Mainnet |
 | Decimals | 18 |
@@ -66,7 +66,7 @@ Do not assume that adding liquidity, removing liquidity, or managing liquidity p
 
 ## 4. Project Structure
 
-```text id="liqtree"
+```text
 liquidity/
 ├── README.md
 ├── index.html
@@ -84,17 +84,21 @@ liquidity/
 
 The application uses centralized configuration.
 
-```text id="liqconfig"
+```text
 config/
 ├── app-config.json
+├── version.json
 ├── config-loader.js
-└── version.json
+├── config-schema.js
+├── config-validator.js
+└── validators/
 ```
 
 Shared Core infrastructure:
 
-```text id="liqcore"
+```text
 assets/js/core/
+├── appkit-manager.js
 ├── rpc-manager.js
 ├── contract-registry.js
 ├── wallet-manager.js
@@ -131,6 +135,10 @@ The general application flow is:
 8. Display errors when data cannot be retrieved.
 
 Blockchain information may change between refreshes.
+
+Use shared Core RPC infrastructure for blockchain read operations.
+
+If future liquidity transactions are implemented, use Core Transaction and the connected wallet signer for signing and submission.
 
 ## 7. Uniswap V4 Considerations
 
@@ -180,8 +188,9 @@ Users should understand the protocol and independently evaluate the risks before
 ## 10. Related Documentation
 
 - [Member Area](../member/README.md)
+- [JosJis Core](../assets/js/core/README.md)
+- [JavaScript Assets](../assets/js/README.md)
 - [Central Configuration](../config/README.md)
-- [Web3 Configuration](../web3/README.md)
 
 ## 11. Official Links
 
@@ -196,10 +205,10 @@ The Liquidity Center provides information about the configured liquidity pool.
 
 Pool data is obtained from blockchain infrastructure and relevant protocol contracts.
 
-Liquidity provision takes place through the applicable decentralized protocol. It is not a deposit into a JosJis-controlled wallet.
+Liquidity provision takes place through the applicable decentralized protocol. It is not a deposit into a josjis-controlled wallet.
 
-JosJis does not guarantee trading fees, profits, returns, or future token value.
+josjis does not guarantee trading fees, profits, returns, or future token value.
 
 ---
 
-JosJis — One token. One community. Many possibilities.
+josjis — One token. One community. Many possibilities.

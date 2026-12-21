@@ -4,43 +4,44 @@ import {
     getConfig
 } from "../../config/config-loader.js";
 
-// ============================================================
-// 1. CENTRAL SETTINGS
-// ============================================================
+const FOOTER_ID = "josjis-shared-footer";
+const SHARED_STYLE_ATTRIBUTE = "data-josjis-shared-layout";
 
-const SHARED_STYLE_URL =
-    "https://josjis.dev/assets/css/shared-layout.css";
-
-const FOOTER_ID =
-    "josjis-shared-footer";
-
-const STYLE_ID =
-    "josjis-shared-layout-style";
-
-
-// ============================================================
-// 2. CONFIGURATION LOADER
-// ============================================================
+let footerRenderPromise = null;
 
 async function loadCentralConfig() {
-
     await configReady;
 
     const config = getConfig();
 
     validateConfiguration(config);
 
-    return config;
+    const websiteURL = normalizeHttpURL(config.app.websiteUrl);
+    const explorerURL = normalizeHttpURL(
+        config.network.explorer.baseUrl
+    );
 
+    return {
+        ...config,
+        app: {
+            ...config.app,
+            websiteUrl: websiteURL.href
+        },
+        network: {
+            ...config.network,
+            explorer: {
+                ...config.network.explorer,
+                baseUrl: explorerURL.href
+            }
+        },
+        sharedStyleURL: new URL(
+            "assets/css/shared-layout.css",
+            websiteURL
+        ).href
+    };
 }
 
-
-// ============================================================
-// 3. CONFIGURATION VALIDATION
-// ============================================================
-
 function validateConfiguration(config) {
-
     const requiredValues = [
         config?.app?.name,
         config?.app?.tagline,
@@ -65,63 +66,44 @@ function validateConfiguration(config) {
         );
     }
 
-    validateHttpURL(config.app.websiteUrl);
-    validateHttpURL(config.network.explorer.baseUrl);
-    validateHttpURL(config.social.x);
-    validateHttpURL(config.social.telegram);
-    validateHttpURL(config.social.tiktok);
-
     if (
         !/^0x[a-fA-F0-9]{40}$/.test(
             config.contracts.JJS_TOKEN
         )
     ) {
-        throw new Error(
-            "Invalid JJS token contract address."
-        );
+        throw new Error("Invalid JJS token contract address.");
     }
 
-    return true;
+    normalizeHttpURL(config.app.websiteUrl);
+    normalizeHttpURL(config.network.explorer.baseUrl);
+    normalizeHttpURL(config.social.x);
+    normalizeHttpURL(config.social.telegram);
+    normalizeHttpURL(config.social.tiktok);
 
+    return true;
 }
 
-
-// ============================================================
-// 4. URL VALIDATION
-// ============================================================
-
-function validateHttpURL(value) {
-
+function normalizeHttpURL(value) {
     let url;
 
     try {
         url = new URL(value);
     } catch {
-        throw new Error(
-            "Invalid URL in central configuration."
-        );
+        throw new Error("Invalid URL in central configuration.");
     }
 
-    if (
-        url.protocol !== "https:" &&
-        url.protocol !== "http:"
-    ) {
-        throw new Error(
-            "Only HTTP and HTTPS URLs are supported."
-        );
+    if (!["https:", "http:"].includes(url.protocol)) {
+        throw new Error("Only HTTP and HTTPS URLs are supported.");
+    }
+
+    if (url.username || url.password) {
+        throw new Error("URL must not contain credentials.");
     }
 
     return url;
-
 }
 
-
-// ============================================================
-// 5. HTML ESCAPE HELPER
-// ============================================================
-
 function escapeHTML(value) {
-
     return String(value ?? "").replace(
         /[&<>"']/g,
         character => ({
@@ -132,51 +114,33 @@ function escapeHTML(value) {
             "'": "&#39;"
         })[character]
     );
-
 }
-
-
-// ============================================================
-// 6. WEBSITE URL HELPER
-// ============================================================
 
 function createPageURL(baseURL, path = "") {
-
-    const normalizedBaseURL =
-        baseURL.endsWith("/")
-            ? baseURL
-            : `${baseURL}/`;
+    const normalizedBaseURL = baseURL.endsWith("/")
+        ? baseURL
+        : `${baseURL}/`;
 
     return new URL(
-        path,
+        String(path).replace(/^\/+/, ""),
         normalizedBaseURL
     ).href;
-
 }
 
-
-// ============================================================
-// 7. SHARED STYLE LOADER
-// ============================================================
-
-async function loadSharedStyles() {
-
-    const existingStyle =
-        document.getElementById(STYLE_ID);
+async function loadSharedStyles(styleURL) {
+    const existingStyle = document.querySelector(
+        `link[${SHARED_STYLE_ATTRIBUTE}]`
+    );
 
     if (existingStyle) {
-
         if (existingStyle.sheet) {
             return;
         }
 
         await new Promise((resolve, reject) => {
-
-            existingStyle.addEventListener(
-                "load",
-                resolve,
-                { once: true }
-            );
+            existingStyle.addEventListener("load", resolve, {
+                once: true
+            });
 
             existingStyle.addEventListener(
                 "error",
@@ -187,105 +151,70 @@ async function loadSharedStyles() {
                 ),
                 { once: true }
             );
-
         });
 
         return;
-
     }
 
-    const stylesheet =
-        document.createElement("link");
+    const stylesheet = document.createElement("link");
 
-    stylesheet.id = STYLE_ID;
     stylesheet.rel = "stylesheet";
-    stylesheet.href = SHARED_STYLE_URL;
+    stylesheet.href = styleURL;
+    stylesheet.setAttribute(SHARED_STYLE_ATTRIBUTE, "true");
 
-    const loadingPromise =
-        new Promise((resolve, reject) => {
+    const loadingPromise = new Promise((resolve, reject) => {
+        stylesheet.onload = resolve;
 
-            stylesheet.onload = resolve;
+        stylesheet.onerror = () => {
+            stylesheet.remove();
 
-            stylesheet.onerror = () => {
-
-                stylesheet.remove();
-
-                reject(
-                    new Error(
-                        "Unable to load shared layout stylesheet."
-                    )
-                );
-
-            };
-
-        });
+            reject(
+                new Error(
+                    "Unable to load shared layout stylesheet."
+                )
+            );
+        };
+    });
 
     document.head.appendChild(stylesheet);
 
     await loadingPromise;
-
 }
 
-
-// ============================================================
-// 8. FOOTER HTML GENERATOR
-// ============================================================
-
 function generateFooterHTML(config) {
-
     const app = config.app;
     const network = config.network;
     const social = config.social;
 
-    const contractAddress =
-        config.contracts.JJS_TOKEN;
+    const contractAddress = config.contracts.JJS_TOKEN;
+    const websiteURL = app.websiteUrl;
+    const explorerURL = network.explorer.baseUrl;
 
-    const websiteURL =
-        app.websiteUrl;
-
-    const explorerURL =
-        network.explorer.baseUrl;
-
-    const pageURL = path =>
-        createPageURL(websiteURL, path);
+    const pageURL = path => createPageURL(websiteURL, path);
 
     const contractURL = createPageURL(
         explorerURL,
         `token/${encodeURIComponent(contractAddress)}`
     );
 
-    const currentYear =
-        new Date().getFullYear();
+    const currentYear = new Date().getFullYear();
 
     return `
-
         <footer class="site-footer">
-
             <div class="footer-content">
-
                 <div class="footer-brand">
+                    <h3>${escapeHTML(app.name)}</h3>
 
-                    <h3>
-                        ${escapeHTML(app.name)}
-                    </h3>
-
-                    <p>
-                        ${escapeHTML(app.tagline)}
-                    </p>
+                    <p>${escapeHTML(app.tagline)}</p>
 
                     <p class="footer-description">
-
                         A community-driven token built on Polygon,
                         focused on learning, transparency,
                         and ecosystem development.
-
                     </p>
-
                 </div>
 
-
                 <div class="footer-links">
-
                     <h4>Quick Links</h4>
 
                     <a href="${escapeHTML(pageURL(""))}">
@@ -311,12 +240,9 @@ function generateFooterHTML(config) {
                     <a href="${escapeHTML(pageURL("roadmap.html"))}">
                         Roadmap
                     </a>
-
                 </div>
 
-
                 <div class="footer-links">
-
                     <h4>Ecosystem</h4>
 
                     <a href="${escapeHTML(pageURL("ecosystem.html"))}">
@@ -338,52 +264,42 @@ function generateFooterHTML(config) {
                     <a href="${escapeHTML(pageURL("crypto-donations.html"))}">
                         Crypto Donations
                     </a>
-
                 </div>
 
-
                 <div class="footer-social">
-
                     <h4>Community</h4>
 
                     <a
                         href="${escapeHTML(social.x)}"
                         target="_blank"
-                        rel="noopener noreferrer">
-
+                        rel="noopener noreferrer"
+                    >
                         X (Twitter)
-
                     </a>
 
                     <a
                         href="${escapeHTML(social.telegram)}"
                         target="_blank"
-                        rel="noopener noreferrer">
-
+                        rel="noopener noreferrer"
+                    >
                         Telegram
-
                     </a>
 
                     <a
                         href="${escapeHTML(social.tiktok)}"
                         target="_blank"
-                        rel="noopener noreferrer">
-
+                        rel="noopener noreferrer"
+                    >
                         TikTok
-
                     </a>
 
                     <a href="${escapeHTML(pageURL("contact.html"))}">
                         Contact
                     </a>
-
                 </div>
-
             </div>
 
-
             <div class="footer-contract">
-
                 <h4>Official JJS Contract</h4>
 
                 <p>
@@ -391,150 +307,116 @@ function generateFooterHTML(config) {
                 </p>
 
                 <div class="contract-address">
-
                     <a
                         href="${escapeHTML(contractURL)}"
                         target="_blank"
-                        rel="noopener noreferrer">
-
+                        rel="noopener noreferrer"
+                    >
                         ${escapeHTML(contractAddress)}
-
                     </a>
-
                 </div>
 
                 <p class="footer-contract-note">
-
                     Always verify the official contract address
                     before interacting with JJS.
-
                 </p>
-
             </div>
 
-
             <div class="footer-bottom">
-
                 <p>
-
                     &copy; ${currentYear}
-
                     ${escapeHTML(app.name)}.
-
                     All rights reserved.
-
                 </p>
 
                 <p>
                     Built for the community.
                 </p>
-
             </div>
-
         </footer>
-
     `;
-
 }
 
-
-// ============================================================
-// 9. FOOTER RENDERER
-// ============================================================
-
 export async function renderFooter(target = "body") {
+    const existingFooter = document.getElementById(FOOTER_ID);
 
-    try {
+    if (existingFooter) {
+        return existingFooter;
+    }
 
-        const existingFooter =
-            document.getElementById(FOOTER_ID);
+    if (footerRenderPromise) {
+        return footerRenderPromise;
+    }
 
-        if (existingFooter) {
-            return existingFooter;
+    footerRenderPromise = (async () => {
+        const container = typeof target === "string"
+            ? document.querySelector(target)
+            : target;
+
+        if (!container || !container.appendChild) {
+            throw new Error("Footer target container was not found.");
         }
 
-        const container =
-            typeof target === "string"
-                ? document.querySelector(target)
-                : target;
+        const config = await loadCentralConfig();
 
-        if (
-            !container ||
-            !container.appendChild
-        ) {
-            throw new Error(
-                "Footer target container was not found."
-            );
+        await loadSharedStyles(config.sharedStyleURL);
+
+        const existingAfterLoad = document.getElementById(FOOTER_ID);
+
+        if (existingAfterLoad) {
+            return existingAfterLoad;
         }
 
-        const config =
-            await loadCentralConfig();
-
-        await loadSharedStyles();
-
-        const wrapper =
-            document.createElement("div");
+        const wrapper = document.createElement("div");
 
         wrapper.id = FOOTER_ID;
-
-        wrapper.innerHTML =
-            generateFooterHTML(config);
+        wrapper.innerHTML = generateFooterHTML(config);
 
         container.appendChild(wrapper);
 
         return wrapper;
+    })();
 
+    try {
+        return await footerRenderPromise;
     } catch (error) {
-
         console.error(
             "[josjis Shared Footer] Initialization failed:",
             error
         );
 
         throw error;
-
+    } finally {
+        footerRenderPromise = null;
     }
-
 }
 
-
-// ============================================================
-// 10. AUTOMATIC INITIALIZATION
-// ============================================================
-
 async function initializeAutomaticFooter() {
-
-    const target =
-        document.querySelector(
-            "[data-josjis-footer]"
-        );
+    const target = document.querySelector("[data-josjis-footer]");
 
     if (!target) {
         return;
     }
 
-    await renderFooter(target);
-
+    try {
+        await renderFooter(target);
+    } catch (error) {
+        console.error(
+            "JosJis automatic footer initialization failed:",
+            error
+        );
+    }
 }
 
 if (document.readyState === "loading") {
-
     document.addEventListener(
         "DOMContentLoaded",
         initializeAutomaticFooter,
         { once: true }
     );
-
 } else {
-
     initializeAutomaticFooter();
-
 }
-
-
-// ============================================================
-// 11. DEFAULT EXPORT
-// ============================================================
 
 export default {
     renderFooter

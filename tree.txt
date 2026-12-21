@@ -26,6 +26,8 @@
 │       │   ├── data-manager.js
 │       │   ├── error-manager.js
 │       │   ├── index.js
+│       │   ├── public
+│       │   │   └── registry.js
 │       │   ├── rpc-manager.js
 │       │   ├── token-manager.js
 │       │   ├── transaction
@@ -115,4 +117,4 @@
     ├── README.md
     └── web3-config.js
 
-16 directories, 100 files
+17 directories, 101 files

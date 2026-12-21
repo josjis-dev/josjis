@@ -29,37 +29,37 @@ Central Configuration
 Configuration Loader
         |
         v
-JosJis Core
+    josjis Core
         |
-        +-------------------------------+
-        |                               |
-        v                               v
-Core Public API                  Core Internal Modules
-        |                               |
-        +---------------+---------------+
-                        |
-          +-------------+-------------+
-          |             |             |
-          v             v             v
-        AppKit         RPC         Registry
-          |             |             |
-          +-------------+-------------+
-                        |
-          +-------------+-------------+
-          |             |             |
-          v             v             v
-        Wallet         Token         Data
-          |             |             |
-          +-------------+-------------+
-                        |
-                        v
-                   Transaction
-                        |
-                        v
-                      Error
-                        |
-                        v
-                Application Pages
+        +-----------------------------+
+        |                             |
+        v                             v
+   Core Public API              Internal Modules
+        |                             |
+        +-------------+---------------+
+                      |
+        +-------------+-------------+
+        |             |             |
+        v             v             v
+      AppKit         RPC         Registry
+        |             |             |
+        +-------------+-------------+
+                      |
+        +-------------+-------------+
+        |             |             |
+        v             v             v
+      Wallet         Token         Data
+        |             |             |
+        +-------------+-------------+
+                      |
+                      v
+                 Transaction
+                      |
+                      v
+                    Error
+                      |
+                      v
+              Application Pages
 ```
 
 The diagram represents logical responsibilities. It does not mean every module imports every other module.
@@ -135,7 +135,7 @@ const provider = Core.RPC.getProvider();
 
 The aggregate entry point:
 
-- Exposes the shared Core namespaces.
+- Exposes shared Core namespaces.
 - Uses static namespace exports.
 - Does not implement lazy loading.
 - Must not contain application-specific business logic.
@@ -185,7 +185,7 @@ config/
 └── validators/
 ```
 
-The configuration flow is:
+Configuration flow:
 
 ```text
 app-config.json + version.json
@@ -194,7 +194,7 @@ app-config.json + version.json
         config-loader.js
                 |
                 v
-        Configuration Validation
+       Configuration Validation
                 |
                 v
              Core
@@ -224,7 +224,7 @@ Use the relative path appropriate to the importing file.
 2. Do not fetch configuration JSON directly from individual Core modules.
 3. Do not hardcode shared network settings or contract addresses.
 4. Do not silently replace invalid addresses with fallback values.
-5. Keep shared public settings in the central configuration.
+5. Keep shared public settings in central configuration.
 6. Keep contract ABIs in JavaScript modules.
 7. Validate critical configuration before using it.
 
@@ -247,7 +247,7 @@ Architecture rules:
 
 - Owns the shared AppKit instance.
 - Must not import `wallet-manager.js`.
-- Must not import `web3-config.js`.
+- Must not import application page scripts.
 - Must not import `index.js`.
 
 ### 2. RPC Manager
@@ -266,7 +266,11 @@ Responsibilities:
 
 RPC Manager is intended for blockchain read operations.
 
-Wallet signing must use the wallet provider and signer infrastructure, not a read-only RPC provider.
+Use `rpcRequest()` or other appropriate health-aware methods when a read operation requires provider failover.
+
+A provider returned by `getProvider()` should not automatically be assumed to perform health checks or failover for every subsequent operation.
+
+Wallet signing must use the connected wallet provider and signer infrastructure, not a read-only RPC provider.
 
 ### 3. Contract Registry
 
@@ -280,6 +284,7 @@ Responsibilities:
 - Provide token registry information.
 - Provide contract lookup utilities.
 - Expose shared blockchain configuration.
+- Provide explorer URL utilities.
 
 Shared contract addresses and network settings must remain centralized.
 
@@ -298,7 +303,7 @@ Responsibilities:
 
 Wallet Manager uses the shared AppKit instance.
 
-It must not import `web3-config.js` or `index.js`.
+It must not create an independent wallet connection system or import application page scripts.
 
 ### 5. Token Manager
 
@@ -381,38 +386,32 @@ Core follows these rules:
 9. Core modules must not depend on application page scripts.
 10. Circular dependencies must be avoided.
 
-## Web3 Integration Compatibility Module
+## Application Integration
 
-File: `web3/web3-config.js`
+Application modules should consume the Core public API.
 
-This file is outside the Core directory.
+Example:
 
-It acts as an application-level integration facade that imports and exposes selected Core functionality for application consumers.
+```javascript
+import * as Core from "../assets/js/core/index.js";
 
-The dependency direction is:
-
-```text
-Central Configuration
-        |
-        v
-JosJis Core
-        |
-        v
-Web3 Integration Facade
-        |
-        v
-Application Pages
+const wallet = Core.Wallet;
+const token = Core.Token;
+const rpc = Core.RPC;
+const transaction = Core.Transaction;
 ```
 
-Important:
+Use the appropriate relative path for each application directory.
 
-- Core must not import `web3-config.js`.
-- The facade must not initialize a second independent AppKit instance.
-- New application code should prefer the Core public API.
-- Existing consumers of `web3-config.js` must be checked before changing or removing the facade.
-- Do not remove the facade until all remaining application imports have been migrated and tested.
+Applications should not create duplicate:
 
-The facade is not a Core dependency.
+- AppKit instances.
+- RPC managers.
+- Wallet session managers.
+- Token registries.
+- Transaction providers.
+
+Shared infrastructure belongs in Core. Application-specific behavior belongs in the relevant application directory.
 
 ## Public API Compatibility
 
@@ -463,6 +462,6 @@ josjis Core is the shared Web3 infrastructure layer.
 - `contract-registry.js` centralizes network and contract information.
 - `wallet-manager.js` manages wallet connection state.
 - `transaction-manager.js` coordinates transaction operations.
-- `web3-config.js` is an application-level facade, not a Core dependency.
+- `error-manager.js` handles shared error management.
 
 Keep Core centralized, reusable, modular, and free from circular dependencies.

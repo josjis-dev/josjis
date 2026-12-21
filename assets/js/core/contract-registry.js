@@ -201,6 +201,25 @@ if (
     );
 }
 
+const APP_INFO_CONFIG = APP_CONFIG.app;
+
+if (
+    !isPlainObject(APP_INFO_CONFIG) ||
+    !isPositiveInteger(APP_INFO_CONFIG.defaultChainId)
+) {
+    throw new Error(
+        "Invalid application network configuration."
+    );
+}
+
+if (
+    APP_INFO_CONFIG.defaultChainId !== NETWORK_CONFIG.chainId
+) {
+    throw new Error(
+        "Application default chain ID does not match the network configuration."
+    );
+}
+
 if (
     typeof NATIVE_CURRENCY.symbol !== "string" ||
     !NATIVE_CURRENCY.symbol.trim() ||

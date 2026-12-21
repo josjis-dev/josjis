@@ -1,11 +1,11 @@
 
-# JosJis Static Assets
+# josjis Assets
 
-This directory contains shared frontend assets used throughout the JosJis website and Web3 ecosystem.
+This directory contains shared frontend assets used by the josjis website and Web3 applications.
 
-## 1. Directory Structure
+## Directory Structure
 
-```text id="assetstree"
+```text
 assets/
 ├── README.md
 ├── css/
@@ -29,126 +29,123 @@ assets/
     └── my-assets.js
 ```
 
-## 2. Directory Overview
+## Directory Responsibilities
 
-| Directory | Description |
+| Directory | Responsibility |
 |---|---|
-| `css/` | Shared stylesheets and page-specific styling. |
+| `css/` | Shared and page-specific stylesheets. |
 | `images/` | Project logos, token images, and static graphics. |
-| `js/` | Shared frontend components, Web3 infrastructure, and application logic. |
+| `js/` | Shared interface components, Web3 Core, and application scripts. |
 
-Each directory maintains its own README documentation.
+## Architecture
 
-## 3. Asset Guidelines
+The assets directory is part of the frontend layer.
 
-- Keep files in their appropriate directories.
-- Use descriptive, lowercase filenames for new assets.
-- Reuse shared stylesheets and JavaScript components where possible.
-- Avoid duplicating common functionality across pages.
-- Keep page-specific logic in its relevant module.
-- Do not include private keys, seed phrases, or confidential credentials in frontend assets.
-- Load shared public settings from the central configuration system.
-- Avoid unnecessary external dependencies.
-- Preserve existing file paths unless an intentional migration is required.
-
-## 4. Project Information
-
-| Property | Value |
-|---|---|
-| Project | JosJis |
-| Token | JJS |
-| Network | Polygon Mainnet |
-| Chain ID | 137 |
-| Website | https://josjis.dev/ |
-| Repository | https://github.com/josjis-dev/josjis |
-
-## 5. Architecture
-
-JosJis uses a shared frontend architecture.
-
-| Component | Responsibility |
-|---|---|
-| Shared CSS | Provides consistent page styling. |
-| Shared JavaScript | Provides common interface functionality. |
-| JosJis Core | Provides reusable Web3 services. |
-| Central Configuration | Manages shared public application settings. |
-| Application Modules | Maintain page-specific functionality. |
-
-### Configuration Architecture
-
-Shared public settings are maintained outside the assets directory.
-
-```text id="assetconfig"
-config/
-├── app-config.json
-├── config-loader.js
-└── version.json
+```text
+Central Configuration
+        |
+        v
+Configuration Loader
+        |
+        v
+JosJis Core
+        |
+        v
+Frontend Components and Application Pages
+        |
+        v
+Polygon Mainnet
 ```
 
-The configuration system manages shared settings such as:
+The diagram describes the logical application flow. Individual pages should import only the modules they need.
 
-- Network information.
-- RPC endpoints.
-- Token metadata.
-- Contract addresses.
-- Liquidity configuration.
-- Staking configuration.
-- External dependency sources and versions.
+### Shared Configuration
+
+Public application settings are maintained in:
+
+```text
+config/
+├── app-config.json
+├── version.json
+├── config-loader.js
+├── config-schema.js
+├── config-validator.js
+├── config-utils.js
+└── validators/
+```
+
+Shared settings include network information, RPC endpoints, token metadata, contract addresses, staking configuration, liquidity configuration, and external dependency sources.
 
 Contract ABIs remain in JavaScript modules.
 
-## 6. Production Asset Paths
+### JosJis Core
 
-The primary production domain is:
+The shared Web3 infrastructure is maintained in:
 
-```text id="assetdomain"
-https://josjis.dev/
+```text
+assets/js/core/
+├── appkit-manager.js
+├── rpc-manager.js
+├── contract-registry.js
+├── wallet-manager.js
+├── token-manager.js
+├── data-manager.js
+├── transaction-manager.js
+├── error-manager.js
+├── index.js
+├── public/
+└── transaction/
 ```
 
-Use paths appropriate to the deployed page location.
+See [JosJis Core Documentation](js/core/README.md) for the complete structure and public API.
 
-For shared resources, use the configured production URLs or correct relative paths.
+## Production Domain
 
-Do not retain outdated `/josjis/` deployment prefixes when they are not part of the production URL structure.
+The primary website is:
 
-## 7. Development Guidelines
+https://josjis.dev/
 
-1. Preserve existing directory and module responsibilities.
-2. Avoid hardcoding shared contract addresses.
-3. Avoid hardcoding shared network settings.
-4. Use centralized configuration for shared public values.
-5. Keep JavaScript code compatible with the existing ES module architecture.
-6. Ensure asset paths work with the production domain.
-7. Reuse existing shared components.
-8. Do not introduce unnecessary external dependencies.
-9. Keep documentation synchronized with the actual repository structure.
-10. Use English for code comments, identifiers, error messages, and UI strings.
+Use valid relative paths or the correct production URLs when loading shared assets.
 
-## 8. Security Guidelines
+Do not retain outdated `/josjis/` deployment prefixes unless a specific deployment path requires them.
+
+## Development Guidelines
+
+1. Keep files in their appropriate directories.
+2. Use descriptive lowercase filenames for new assets.
+3. Reuse shared stylesheets and JavaScript modules.
+4. Avoid duplicating functionality already provided by Core.
+5. Keep page-specific logic in its relevant application directory.
+6. Load shared public settings through the central configuration loader.
+7. Keep JavaScript compatible with the existing ES module architecture.
+8. Preserve existing public APIs and file paths unless an intentional migration is required.
+9. Do not introduce unnecessary external dependencies.
+10. Keep documentation synchronized with the actual repository.
+
+## Security Guidelines
 
 - Never store private keys or seed phrases in frontend assets.
 - Never expose confidential credentials.
 - Validate external data before using it.
-- Use trusted external dependencies.
-- Verify network and contract information before blockchain interactions.
+- Validate network and contract information before blockchain interactions.
 - Require explicit wallet confirmation for transactions.
 
-## 9. Related Documentation
+## Related Documentation
 
-- [CSS Documentation](css/README.md)
-- [Images Documentation](images/README.md)
-- [JavaScript Documentation](js/README.md)
-- [JosJis Core Documentation](js/core/README.md)
+- [CSS Assets](css/README.md)
+- [Image Assets](images/README.md)
+- [JavaScript Assets](js/README.md)
+- [JosJis Core](js/core/README.md)
 - [Central Configuration](../config/README.md)
-- [Web3 Configuration](../web3/README.md)
+- [Web3 Integration](../web3/README.md)
 
-## 10. Official Links
+## Official Links
 
 - Website: https://josjis.dev/
-- GitHub: https://github.com/josjis-dev/josjis
+- Repository: https://github.com/josjis-dev/josjis
 - X: https://x.com/JosJisToken
 - Telegram: https://t.me/josjis_token
 
 ---
 
-JosJis — One token. One community. Many possibilities.
+josjis — One token. One community. Many possibilities.

@@ -86,6 +86,7 @@ const NAVIGATION = Object.freeze({
     app: [
         { label: "Home", destination: "app", path: "/" },
         { label: "Dashboard", destination: "app", path: "/dashboard.html" },
+        { label: "My Assets", destination: "app", path: "/my-assets.html" },
         {
             label: "Services",
             children: [

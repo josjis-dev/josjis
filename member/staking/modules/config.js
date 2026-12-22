@@ -1,27 +1,7 @@
 
 /**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: STAKING CONFIGURATION
- * FILE: member/staking/modules/config.js
- * NETWORK: Polygon Mainnet
- * ============================================================
- *
- * PURPOSE:
- * Provides centralized staking settings and contract ABIs.
- *
- * RESPONSIBILITIES:
- * 1. Load shared network and token configuration.
- * 2. Define staking-specific runtime settings.
- * 3. Provide token and staking contract ABIs.
- * 4. Define supported staking duration labels.
- * 5. Provide the token unit multiplier.
- * ============================================================
+ * Staking configuration and contract ABIs.
  */
-
-// ============================================================
-// 1. LOAD CENTRAL CONFIGURATION
-// ============================================================
 
 import {
     configReady,
@@ -32,40 +12,20 @@ await configReady;
 
 const APP_CONFIG = getConfig();
 
-// ============================================================
-// 2. STAKING CONFIGURATION
-// ============================================================
-
 const STAKING_CONFIG = APP_CONFIG.staking;
 const JJS_CONFIG = APP_CONFIG.tokens.JJS;
 
-/**
- * Shared and staking-specific runtime configuration.
- */
 export const CONFIG = Object.freeze({
-
     chainId: APP_CONFIG.network.chainId,
 
-    deploymentBlock:
-        STAKING_CONFIG.deploymentBlock,
+    deploymentBlock: STAKING_CONFIG.deploymentBlock,
+    autoRefresh: STAKING_CONFIG.autoRefresh,
+    logChunkSize: STAKING_CONFIG.logChunkSize,
 
-    autoRefresh:
-        STAKING_CONFIG.autoRefresh,
-
-    logChunkSize:
-        STAKING_CONFIG.logChunkSize,
-
-    eventScanOverlap:
-        STAKING_CONFIG.eventScanOverlap,
-
-    eventScanConcurrency:
-        STAKING_CONFIG.eventScanConcurrency,
-
-    positionBatchSize:
-        STAKING_CONFIG.positionBatchSize,
-
-    cacheDuration:
-        STAKING_CONFIG.cacheDuration,
+    eventScanOverlap: STAKING_CONFIG.eventScanOverlap,
+    eventScanConcurrency: STAKING_CONFIG.eventScanConcurrency,
+    positionBatchSize: STAKING_CONFIG.positionBatchSize,
+    cacheDuration: STAKING_CONFIG.cacheDuration,
 
     transactionConfirmations:
         STAKING_CONFIG.transaction?.confirmations ?? 1,
@@ -75,21 +35,14 @@ export const CONFIG = Object.freeze({
 
     decimals: JJS_CONFIG.decimals,
 
-    tokenAddress:
-        APP_CONFIG.contracts.JJS_TOKEN,
-
-    stakingAddress:
-        APP_CONFIG.contracts.JJS_STAKING
-
+    tokenAddress: APP_CONFIG.contracts.JJS_TOKEN,
+    stakingAddress: APP_CONFIG.contracts.JJS_STAKING
 });
 
 // ============================================================
-// 3. ERC-20 TOKEN ABI
+// ERC-20 TOKEN ABI
 // ============================================================
 
-/**
- * Minimal ERC20 ABI required by staking transactions.
- */
 export const TOKEN_ABI = [
     "function balanceOf(address) view returns (uint256)",
     "function allowance(address,address) view returns (uint256)",
@@ -97,15 +50,10 @@ export const TOKEN_ABI = [
 ];
 
 // ============================================================
-// 4. STAKING CONTRACT ABI
+// STAKING CONTRACT ABI
 // ============================================================
 
-/**
- * ABI for the deployed JosJis staking contract.
- */
 export const STAKING_ABI = [
-
-    // Read-only functions.
     "function BPS() view returns (uint256)",
     "function MAX_DURATION() view returns (uint256)",
     "function MAX_REWARD_BPS() view returns (uint256)",
@@ -120,25 +68,20 @@ export const STAKING_ABI = [
     "function totalReservedRewards() view returns (uint256)",
     "function totalStaked() view returns (uint256)",
 
-    // User staking functions.
     "function stake(uint256 amount, uint256 duration) returns (uint256 id)",
     "function withdrawPrincipal(uint256 id)",
     "function claimReward(uint256 id)",
 
-    // Reward funding functions.
     "function fundRewards(uint256 amount)",
     "function withdrawUnusedRewards(address recipient, uint256 amount)",
 
-    // Owner management functions.
     "function setDuration(uint256 duration, uint16 rewardBps, bool enabled)",
     "function setPaused(bool paused)",
 
-    // Ownership management functions.
     "function acceptOwnership()",
     "function transferOwnership(address newOwner)",
     "function renounceOwnership()",
 
-    // Contract events.
     "event DurationUpdated(uint256 duration, uint16 rewardBps, bool enabled)",
     "event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner)",
     "event OwnershipTransferred(address indexed previousOwner, address indexed newOwner)",
@@ -149,21 +92,16 @@ export const STAKING_ABI = [
     "event Staked(uint256 indexed id, address indexed user, uint256 amount, uint256 reward)",
     "event UnusedRewardsWithdrawn(address indexed recipient, uint256 amount)",
 
-    // Custom errors.
     "error OwnableInvalidOwner(address owner)",
     "error OwnableUnauthorizedAccount(address account)",
     "error ReentrancyGuardReentrantCall()",
     "error SafeERC20FailedOperation(address token)"
-
 ];
 
 // ============================================================
-// 5. STAKING DURATION LABELS
+// CENTRALIZED DURATION OPTIONS
 // ============================================================
 
-/**
- * Human-readable labels for supported staking durations.
- */
 export const DURATION_LABELS = Object.freeze({
     "60": "1 Minute",
     "300": "5 Minutes",
@@ -175,12 +113,19 @@ export const DURATION_LABELS = Object.freeze({
     "31536000": "365 Days"
 });
 
+export const DURATION_OPTIONS = Object.freeze(
+    Object.entries(DURATION_LABELS).map(
+        ([value, label]) => Object.freeze({
+            value,
+            label
+        })
+    )
+);
+
+export const DEFAULT_DURATION = "604800";
+
 // ============================================================
-// 6. TOKEN UNIT MULTIPLIER
+// TOKEN UNIT
 // ============================================================
 
-/**
- * Token unit multiplier derived from central token decimals.
- */
-export const UNIT =
-    10n ** BigInt(CONFIG.decimals);
+export const UNIT = 10n ** BigInt(CONFIG.decimals);

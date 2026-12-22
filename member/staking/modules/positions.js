@@ -1,26 +1,10 @@
 
 /**
- * ============================================================
- * PROJECT: JOSJIS
- * MODULE: STAKING POSITIONS
- * FILE: member/staking/modules/positions.js
- * NETWORK: Polygon Mainnet
- * ============================================================
+ * Staking position retrieval, processing, caching, and summaries.
  *
- * PURPOSE:
- * Retrieves, processes, caches, and summarizes staking positions.
- *
- * ARCHITECTURE:
- * - Ethers.js source comes from central configuration.
- * - JosJis Core RPC Manager handles blockchain reads.
- * - Staking configuration provides contract settings and ABI.
- * - Helpers provide formatting and address validation.
- * ============================================================
+ * Blockchain reads use josjis Core RPC Manager.
+ * Contract settings and ABIs come from central configuration.
  */
-
-// ============================================================
-// 1. LOAD CENTRAL CONFIGURATION
-// ============================================================
 
 import {
     configReady,
@@ -31,32 +15,18 @@ await configReady;
 
 const APP_CONFIG = getConfig();
 
-const {
-    Contract
-} = await import(
+const { Contract } = await import(
     APP_CONFIG.dependencies.ethers.source
 );
-
-// ============================================================
-// 2. STAKING CONFIGURATION
-// ============================================================
 
 import {
     CONFIG,
     STAKING_ABI
 } from "./config.js";
 
-// ============================================================
-// 3. JOSJIS CORE
-// ============================================================
-
 import {
     RPC
 } from "../../../assets/js/core/index.js";
-
-// ============================================================
-// 4. STAKING HELPERS
-// ============================================================
 
 import {
     formatJJS,
@@ -66,7 +36,7 @@ import {
 } from "./helpers.js";
 
 // ============================================================
-// 5. SCAN CONFIGURATION
+// SCAN CONFIGURATION
 // ============================================================
 
 const EVENT_SCAN_CHUNK_SIZE = Math.max(
@@ -105,32 +75,66 @@ const positionIdsCache = new Map();
 const positionScanPromises = new Map();
 
 // ============================================================
-// 6. CACHE STORAGE
+// ADDRESS VALIDATION
 // ============================================================
 
-/**
- * Creates a unique cache key for a wallet and contract.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number} startBlock - Starting block.
- * @returns {string} Cache key.
- */
+function normalizeAddress(address) {
+    if (
+        typeof address !== "string" ||
+        !isValidAddress(address)
+    ) {
+        throw new Error("Invalid wallet address.");
+    }
+
+    return address.toLowerCase();
+}
+
+// ============================================================
+// CACHE HELPERS
+// ============================================================
+
 function createCacheKey(walletAddress, startBlock) {
     return [
         CONFIG.stakingAddress.toLowerCase(),
-        walletAddress.toLowerCase(),
+        normalizeAddress(walletAddress),
         startBlock
     ].join(":");
 }
 
-/**
- * Reads persistent cache from browser storage.
- *
- * @param {string} cacheKey - Cache identifier.
- * @returns {object|null} Cached data.
- */
+function isValidCacheEntry(cached) {
+    if (
+        !cached ||
+        typeof cached !== "object" ||
+        !Array.isArray(cached.ids) ||
+        !Number.isSafeInteger(cached.latestBlock) ||
+        cached.latestBlock < DEFAULT_FROM_BLOCK ||
+        !Number.isFinite(cached.timestamp)
+    ) {
+        return false;
+    }
+
+    return cached.ids.every(id => {
+        if (
+            typeof id !== "string" ||
+            !/^\d+$/.test(id)
+        ) {
+            return false;
+        }
+
+        try {
+            return BigInt(id) >= 0n;
+        } catch {
+            return false;
+        }
+    });
+}
+
 function readPersistentCache(cacheKey) {
     try {
+        if (typeof localStorage === "undefined") {
+            return null;
+        }
+
         const raw = localStorage.getItem(
             CACHE_STORAGE_KEY
         );
@@ -138,14 +142,18 @@ function readPersistentCache(cacheKey) {
         if (!raw) return null;
 
         const storage = JSON.parse(raw);
-        const cached = storage[cacheKey];
 
         if (
-            !cached ||
-            !Array.isArray(cached.ids) ||
-            !Number.isSafeInteger(cached.latestBlock) ||
-            cached.latestBlock < DEFAULT_FROM_BLOCK
+            !storage ||
+            typeof storage !== "object" ||
+            Array.isArray(storage)
         ) {
+            return null;
+        }
+
+        const cached = storage[cacheKey];
+
+        if (!isValidCacheEntry(cached)) {
             return null;
         }
 
@@ -161,21 +169,33 @@ function readPersistentCache(cacheKey) {
     }
 }
 
-/**
- * Saves discovered position IDs to browser storage.
- *
- * @param {string} cacheKey - Cache identifier.
- * @param {object} data - Cache data.
- */
 function writePersistentCache(cacheKey, data) {
     try {
+        if (typeof localStorage === "undefined") {
+            return;
+        }
+
         const raw = localStorage.getItem(
             CACHE_STORAGE_KEY
         );
 
-        const storage = raw
-            ? JSON.parse(raw)
-            : {};
+        let storage = {};
+
+        if (raw) {
+            try {
+                const parsed = JSON.parse(raw);
+
+                if (
+                    parsed &&
+                    typeof parsed === "object" &&
+                    !Array.isArray(parsed)
+                ) {
+                    storage = parsed;
+                }
+            } catch {
+                storage = {};
+            }
+        }
 
         storage[cacheKey] = data;
 
@@ -193,30 +213,9 @@ function writePersistentCache(cacheKey, data) {
 }
 
 // ============================================================
-// 7. ADDRESS VALIDATION
+// BLOCK VALIDATION
 // ============================================================
 
-/**
- * Validates an EVM wallet address.
- *
- * @param {string} address - Wallet address.
- */
-function validateAddress(address) {
-    if (!isValidAddress(address)) {
-        throw new Error("Invalid wallet address.");
-    }
-}
-
-// ============================================================
-// 8. STARTING BLOCK VALIDATION
-// ============================================================
-
-/**
- * Validates the starting block.
- *
- * @param {number|string} fromBlock - Starting block.
- * @returns {number} Validated block.
- */
 function validateStartingBlock(fromBlock) {
     const startBlock = Number(fromBlock);
 
@@ -230,16 +229,23 @@ function validateStartingBlock(fromBlock) {
     return startBlock;
 }
 
+function validateBlockNumber(blockNumber) {
+    const block = Number(blockNumber);
+
+    if (
+        !Number.isSafeInteger(block) ||
+        block < 0
+    ) {
+        throw new Error("Invalid block number.");
+    }
+
+    return block;
+}
+
 // ============================================================
-// 9. POSITION ID VALIDATION
+// POSITION ID VALIDATION
 // ============================================================
 
-/**
- * Converts a position ID into a validated BigInt.
- *
- * @param {string|number|bigint} positionId - Position ID.
- * @returns {bigint} Validated position ID.
- */
 function validatePositionId(positionId) {
     let id;
 
@@ -257,22 +263,26 @@ function validatePositionId(positionId) {
 }
 
 // ============================================================
-// 10. READ POSITION DETAILS
+// CONTRACT INSTANCE
 // ============================================================
 
-/**
- * Retrieves the details of a staking position.
- *
- * @param {string|number|bigint} positionId - Position ID.
- * @returns {Promise<object>} Position details.
- */
+function createReadContract(provider) {
+    return new Contract(
+        CONFIG.stakingAddress,
+        STAKING_ABI,
+        provider
+    );
+}
+
+// ============================================================
+// READ POSITION DETAILS
+// ============================================================
+
 export async function getPositionDetails(positionId) {
     const id = validatePositionId(positionId);
 
-    const position = await RPC.rpcRequest(async provider => {
-        const stakingContract = new Contract(
-            CONFIG.stakingAddress,
-            STAKING_ABI,
+    const position = await RPC.rpcRequest(provider => {
+        const stakingContract = createReadContract(
             provider
         );
 
@@ -291,74 +301,81 @@ export async function getPositionDetails(positionId) {
 }
 
 // ============================================================
-// 11. FORMAT POSITION
+// FORMAT POSITION
 // ============================================================
 
-/**
- * Converts raw position data into display-ready values.
- *
- * @param {object} position - Raw position.
- * @returns {object} Formatted position.
- */
 export function formatPosition(position) {
-    const now = Math.floor(Date.now() / 1000);
-    const unlockTime = Number(position.unlockTime);
+    if (!position || typeof position !== "object") {
+        throw new Error("Invalid position data.");
+    }
+
+    const amount = BigInt(position.amount);
+    const reward = BigInt(position.reward);
+    const unlockTime = BigInt(position.unlockTime);
+
+    if (
+        amount < 0n ||
+        reward < 0n ||
+        unlockTime < 0n
+    ) {
+        throw new Error("Invalid position values.");
+    }
+
+    const now = BigInt(
+        Math.floor(Date.now() / 1000)
+    );
 
     const unlocked = now >= unlockTime;
+
+    const principalWithdrawn =
+        Boolean(position.principalWithdrawn);
+
+    const rewardClaimed =
+        Boolean(position.rewardClaimed);
 
     return {
         id: position.id.toString(),
         user: position.user,
 
-        amount: position.amount,
-        reward: position.reward,
+        amount,
+        reward,
 
-        amountFormatted: formatJJS(position.amount),
-        rewardFormatted: formatJJS(position.reward),
+        amountFormatted: formatJJS(amount),
+        rewardFormatted: formatJJS(reward),
 
-        unlockTime: position.unlockTime,
-        unlockDate: formatDate(position.unlockTime),
+        unlockTime,
+        unlockDate: formatDate(unlockTime),
 
-        principalWithdrawn: position.principalWithdrawn,
-        rewardClaimed: position.rewardClaimed,
+        principalWithdrawn,
+        rewardClaimed,
 
         unlocked,
 
         countdown: unlocked
             ? "Unlocked"
-            : formatCountdown(position.unlockTime),
+            : formatCountdown(unlockTime),
 
         canWithdraw:
             unlocked &&
-            !position.principalWithdrawn,
+            !principalWithdrawn,
 
         canClaim:
-            !position.rewardClaimed &&
-            position.reward > 0n
+            !rewardClaimed &&
+            reward > 0n
     };
 }
 
 // ============================================================
-// 12. EVENT SCANNING
+// EVENT SCANNING
 // ============================================================
 
-/**
- * Retrieves Staked events for a wallet within a block range.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number} fromBlock - Starting block.
- * @param {number} toBlock - Ending block.
- * @returns {Promise<object[]>} Matching events.
- */
 async function scanStakedEvents(
     walletAddress,
     fromBlock,
     toBlock
 ) {
-    return RPC.rpcRequest(async provider => {
-        const stakingContract = new Contract(
-            CONFIG.stakingAddress,
-            STAKING_ABI,
+    return RPC.rpcRequest(provider => {
+        const stakingContract = createReadContract(
             provider
         );
 
@@ -375,13 +392,6 @@ async function scanStakedEvents(
     });
 }
 
-/**
- * Creates block ranges for event scanning.
- *
- * @param {number} fromBlock - Starting block.
- * @param {number} latestBlock - Latest block.
- * @returns {Array<object>} Block ranges.
- */
 function createBlockRanges(fromBlock, latestBlock) {
     const ranges = [];
 
@@ -402,14 +412,6 @@ function createBlockRanges(fromBlock, latestBlock) {
     return ranges;
 }
 
-/**
- * Executes event scans in limited concurrent batches.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number} fromBlock - Starting block.
- * @param {number} latestBlock - Latest block.
- * @param {Set<string>} positionIds - Existing position IDs.
- */
 async function scanPositionRange(
     walletAddress,
     fromBlock,
@@ -460,26 +462,22 @@ async function scanPositionRange(
 }
 
 // ============================================================
-// 13. GET USER POSITION IDS
+// GET USER POSITION IDS
 // ============================================================
 
-/**
- * Discovers position IDs using persistent incremental scanning.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number|string} fromBlock - Starting block.
- * @returns {Promise<bigint[]>} Sorted position IDs.
- */
 export async function getUserPositionIds(
     walletAddress,
     fromBlock = DEFAULT_FROM_BLOCK
 ) {
-    validateAddress(walletAddress);
+    const normalizedAddress =
+        normalizeAddress(walletAddress);
 
-    const startBlock = validateStartingBlock(fromBlock);
+    const startBlock = validateStartingBlock(
+        fromBlock
+    );
 
     const cacheKey = createCacheKey(
-        walletAddress,
+        normalizedAddress,
         startBlock
     );
 
@@ -488,8 +486,10 @@ export async function getUserPositionIds(
     }
 
     const scanPromise = (async () => {
-        const latestBlock = await RPC.rpcRequest(
-            provider => provider.getBlockNumber()
+        const latestBlock = validateBlockNumber(
+            await RPC.rpcRequest(
+                provider => provider.getBlockNumber()
+            )
         );
 
         if (startBlock > latestBlock) {
@@ -498,15 +498,12 @@ export async function getUserPositionIds(
 
         let cached = positionIdsCache.get(cacheKey);
 
-        if (!cached) {
+        if (!isValidCacheEntry(cached)) {
             cached = readPersistentCache(cacheKey);
+        }
 
-            if (cached) {
-                positionIdsCache.set(
-                    cacheKey,
-                    cached
-                );
-            }
+        if (!isValidCacheEntry(cached)) {
+            cached = null;
         }
 
         if (
@@ -514,7 +511,11 @@ export async function getUserPositionIds(
             cached.latestBlock === latestBlock &&
             Date.now() - cached.timestamp < CACHE_DURATION
         ) {
-            return cached.ids.map(id => BigInt(id));
+            positionIdsCache.set(cacheKey, cached);
+
+            return cached.ids.map(
+                id => BigInt(id)
+            );
         }
 
         const positionIds = new Set(
@@ -531,13 +532,14 @@ export async function getUserPositionIds(
             } else {
                 scanFromBlock = Math.max(
                     startBlock,
-                    cached.latestBlock - EVENT_SCAN_OVERLAP + 1
+                    cached.latestBlock -
+                        EVENT_SCAN_OVERLAP + 1
                 );
             }
         }
 
         await scanPositionRange(
-            walletAddress,
+            normalizedAddress,
             scanFromBlock,
             latestBlock,
             positionIds
@@ -545,12 +547,16 @@ export async function getUserPositionIds(
 
         const sortedIds = Array.from(positionIds)
             .map(id => BigInt(id))
-            .sort((a, b) =>
-                a < b ? -1 : a > b ? 1 : 0
-            );
+            .sort((a, b) => {
+                if (a < b) return -1;
+                if (a > b) return 1;
+                return 0;
+            });
 
         const updatedCache = {
-            ids: sortedIds.map(id => id.toString()),
+            ids: sortedIds.map(
+                id => id.toString()
+            ),
             latestBlock,
             timestamp: Date.now()
         };
@@ -587,17 +593,9 @@ export async function getUserPositionIds(
 }
 
 // ============================================================
-// 14. LIMITED CONCURRENT EXECUTION
+// LIMITED CONCURRENT EXECUTION
 // ============================================================
 
-/**
- * Executes asynchronous tasks in limited batches.
- *
- * @param {Array<*>} items - Input items.
- * @param {number} batchSize - Maximum concurrent tasks.
- * @param {Function} callback - Async callback.
- * @returns {Promise<Array<*>>} Task results.
- */
 async function processInBatches(
     items,
     batchSize,
@@ -626,24 +624,18 @@ async function processInBatches(
 }
 
 // ============================================================
-// 15. GET USER POSITIONS
+// GET USER POSITIONS
 // ============================================================
 
-/**
- * Retrieves all staking positions belonging to a wallet.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number|string} fromBlock - Starting block.
- * @returns {Promise<object[]>} Formatted positions.
- */
 export async function getUserPositions(
     walletAddress,
     fromBlock = DEFAULT_FROM_BLOCK
 ) {
-    validateAddress(walletAddress);
+    const normalizedAddress =
+        normalizeAddress(walletAddress);
 
     const ids = await getUserPositionIds(
-        walletAddress,
+        normalizedAddress,
         fromBlock
     );
 
@@ -656,22 +648,15 @@ export async function getUserPositions(
     return positions
         .filter(position =>
             position.user.toLowerCase() ===
-            walletAddress.toLowerCase()
+            normalizedAddress
         )
         .map(formatPosition);
 }
 
 // ============================================================
-// 16. GET ACTIVE POSITIONS
+// GET ACTIVE POSITIONS
 // ============================================================
 
-/**
- * Retrieves positions that have not completed both actions.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number|string} fromBlock - Starting block.
- * @returns {Promise<object[]>} Active positions.
- */
 export async function getActivePositions(
     walletAddress,
     fromBlock = DEFAULT_FROM_BLOCK
@@ -688,16 +673,9 @@ export async function getActivePositions(
 }
 
 // ============================================================
-// 17. GET WITHDRAWABLE POSITIONS
+// GET WITHDRAWABLE POSITIONS
 // ============================================================
 
-/**
- * Retrieves positions whose principal can be withdrawn.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number|string} fromBlock - Starting block.
- * @returns {Promise<object[]>} Withdrawable positions.
- */
 export async function getWithdrawablePositions(
     walletAddress,
     fromBlock = DEFAULT_FROM_BLOCK
@@ -713,16 +691,9 @@ export async function getWithdrawablePositions(
 }
 
 // ============================================================
-// 18. GET CLAIMABLE POSITIONS
+// GET CLAIMABLE POSITIONS
 // ============================================================
 
-/**
- * Retrieves positions with unclaimed staking rewards.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number|string} fromBlock - Starting block.
- * @returns {Promise<object[]>} Claimable positions.
- */
 export async function getClaimablePositions(
     walletAddress,
     fromBlock = DEFAULT_FROM_BLOCK
@@ -738,16 +709,9 @@ export async function getClaimablePositions(
 }
 
 // ============================================================
-// 19. GET COMPLETED POSITIONS
+// GET COMPLETED POSITIONS
 // ============================================================
 
-/**
- * Retrieves positions whose principal and reward are completed.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number|string} fromBlock - Starting block.
- * @returns {Promise<object[]>} Completed positions.
- */
 export async function getCompletedPositions(
     walletAddress,
     fromBlock = DEFAULT_FROM_BLOCK
@@ -764,16 +728,9 @@ export async function getCompletedPositions(
 }
 
 // ============================================================
-// 20. GET POSITION SUMMARY
+// GET POSITION SUMMARY
 // ============================================================
 
-/**
- * Calculates staking totals for a wallet.
- *
- * @param {string} walletAddress - Wallet address.
- * @param {number|string} fromBlock - Starting block.
- * @returns {Promise<object>} Position summary.
- */
 export async function getPositionSummary(
     walletAddress,
     fromBlock = DEFAULT_FROM_BLOCK

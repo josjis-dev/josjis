@@ -3,15 +3,15 @@
  * ============================================================
  * Project: josjis
  * File: assets/js/header.js
- * Description: Provides the centralized responsive navigation
- *              header for the josjis ecosystem.
+ * Description: Centralized responsive navigation for the
+ *              JosJis ecosystem.
  *
  * Responsibilities:
  * - Load application settings from the central configuration.
- * - Detect the current website or application mode.
- * - Generate navigation menus for each application.
- * - Load the centralized layout stylesheet.
- * - Manage dropdown and responsive navigation interactions.
+ * - Detect the current ecosystem application.
+ * - Generate navigation for each application.
+ * - Load the shared layout stylesheet.
+ * - Manage responsive navigation and dropdown interactions.
  * - Highlight the active navigation item.
  *
  * Dependencies:
@@ -24,7 +24,6 @@
  * Architecture:
  * - ES Module
  * - Shared Interface Component
- * - Central Configuration Integrated
  * ============================================================
  */
 
@@ -55,37 +54,31 @@ const SUPPORTED_MODES = Object.freeze([
 
 const NAVIGATION = Object.freeze({
     website: [
-        { label: "Home", path: "/" },
-        { label: "How to Buy", path: "/buy-jjs.html" },
-        { label: "About", path: "/about.html" },
+        { label: "Home", destination: "website", path: "/" },
+        { label: "How to Buy", destination: "website", path: "/buy-jjs.html" },
+        { label: "About", destination: "website", path: "/about.html" },
         {
             label: "Token",
             children: [
-                { label: "Tokenomics", path: "/tokenomics.html" },
-                { label: "Utility", path: "/utility.html" }
+                { label: "Tokenomics", destination: "website", path: "/tokenomics.html" }
             ]
         },
         {
             label: "Ecosystem",
             children: [
-                { label: "Ecosystem Overview", path: "/ecosystem.html" },
-                { label: "Liquidity Center", path: "/liquidity/" },
-                { label: "Community LP", path: "/community-lp.html" },
-                {
-                    label: "Community Builders",
-                    path: "/community-builders.html"
-                }
+                { label: "Ecosystem Overview", destination: "website", path: "/ecosystem.html" },
+                { label: "Liquidity Center", destination: "liquidity", path: "/" },
+                { label: "Community LP", destination: "website", path: "/community-lp.html" },
+                { label: "Community Builders", destination: "website", path: "/community-builders.html" }
             ]
         },
         { label: "Dashboard", destination: "app", path: "/dashboard.html" },
-        { label: "TxCard", path: "/txcard.html" },
-        { label: "Member Area", destination: "app", path: "/member/" },
+        { label: "TxCard", destination: "website", path: "/txcard.html" },
         {
             label: "Community",
             children: [
-                { label: "Donate", path: "/crypto-donations.html" },
-                { label: "Roadmap", path: "/roadmap.html" },
-                { label: "Contact", path: "/contact.html" }
+                { label: "Donate", destination: "website", path: "/crypto-donations.html" },
+                { label: "Contact", destination: "website", path: "/contact.html" }
             ]
         }
     ],
@@ -93,61 +86,30 @@ const NAVIGATION = Object.freeze({
     app: [
         { label: "Home", destination: "app", path: "/" },
         { label: "Dashboard", destination: "app", path: "/dashboard.html" },
-        { label: "Member Area", destination: "app", path: "/member/" },
-        {
-            label: "My Assets",
-            destination: "app",
-            path: "/member/my-assets/"
-        },
         {
             label: "Services",
             children: [
-                {
-                    label: "Staking",
-                    destination: "staking",
-                    path: "/"
-                },
-                {
-                    label: "Liquidity Center",
-                    destination: "website",
-                    path: "/liquidity/"
-                }
+                { label: "Staking", destination: "staking", path: "/" },
+                { label: "Liquidity Center", destination: "liquidity", path: "/" }
             ]
         },
-        {
-            label: "Official Website",
-            destination: "website",
-            path: "/"
-        }
+        { label: "Official Website", destination: "website", path: "/" }
     ],
 
     staking: [
         { label: "App Home", destination: "app", path: "/" },
         { label: "Dashboard", destination: "app", path: "/dashboard.html" },
-        { label: "Member Area", destination: "app", path: "/member/" },
         { label: "Staking", destination: "staking", path: "/" },
-        {
-            label: "Liquidity",
-            destination: "website",
-            path: "/liquidity/"
-        },
-        {
-            label: "Official Website",
-            destination: "website",
-            path: "/"
-        }
+        { label: "Liquidity", destination: "liquidity", path: "/" },
+        { label: "Official Website", destination: "website", path: "/" }
     ],
 
     liquidity: [
-        { label: "Website", destination: "website", path: "/" },
+        { label: "App Home", destination: "app", path: "/" },
         { label: "Dashboard", destination: "app", path: "/dashboard.html" },
-        { label: "Member Area", destination: "app", path: "/member/" },
         { label: "Staking", destination: "staking", path: "/" },
-        {
-            label: "Liquidity Center",
-            destination: "website",
-            path: "/liquidity/"
-        }
+        { label: "Liquidity Center", destination: "liquidity", path: "/" },
+        { label: "Official Website", destination: "website", path: "/" }
     ]
 });
 
@@ -188,7 +150,7 @@ function normalizePath(path) {
     return path.replace(/\/+$/, "") || "/";
 }
 
-function normalizeWebsiteURL(value) {
+function normalizeApplicationURL(value) {
     let url;
 
     try {
@@ -212,48 +174,42 @@ function normalizeWebsiteURL(value) {
     return url;
 }
 
-function createApplicationURLs(websiteURL) {
-    const baseHostname = websiteURL.hostname.replace(/^www\./, "");
-
-    const appURL = new URL(websiteURL.href);
-    appURL.hostname = `app.${baseHostname}`;
-
-    const stakingURL = new URL(websiteURL.href);
-    stakingURL.hostname = `staking.${baseHostname}`;
-
-    return {
-        websiteURL,
-        appURL,
-        stakingURL
-    };
-}
-
-async function loadHeaderConfig() {
-    await configReady;
-
+function loadHeaderConfig() {
     const config = getConfig();
+    const app = config?.app;
 
-    const appName = config?.app?.name;
-    const websiteUrl = config?.app?.websiteUrl;
+    const requiredURLs = {
+        website: app?.websiteUrl,
+        app: app?.appUrl,
+        staking: app?.stakingUrl,
+        liquidity: app?.liquidityUrl
+    };
 
     if (
-        typeof appName !== "string" ||
-        !appName.trim() ||
-        typeof websiteUrl !== "string" ||
-        !websiteUrl.trim()
+        typeof app?.name !== "string" ||
+        !app.name.trim()
     ) {
         throw new Error(ERROR_MESSAGES.INVALID_CONFIG);
     }
 
-    const websiteURL = normalizeWebsiteURL(websiteUrl);
-    const applicationURLs = createApplicationURLs(websiteURL);
+    const urls = {};
+
+    for (const [key, value] of Object.entries(requiredURLs)) {
+        if (typeof value !== "string" || !value.trim()) {
+            throw new Error(
+                `Missing application URL: ${key}`
+            );
+        }
+
+        urls[key] = normalizeApplicationURL(value);
+    }
 
     return {
-        appName: appName.trim(),
-        ...applicationURLs,
+        appName: app.name.trim(),
+        urls,
         sharedStyleURL: new URL(
             "assets/css/shared-layout.css",
-            websiteURL
+            urls.website
         ).href
     };
 }
@@ -272,7 +228,6 @@ function detectHeaderMode(target) {
     }
 
     const hostname = window.location.hostname.toLowerCase();
-    const pathname = normalizePath(window.location.pathname);
 
     if (hostname.startsWith("app.")) {
         return "app";
@@ -286,23 +241,12 @@ function detectHeaderMode(target) {
         return "liquidity";
     }
 
-    if (pathname === "/liquidity") {
-        return "liquidity";
-    }
-
     return "website";
 }
 
 function getDestinationURL(item, config, mode) {
     const destination = item.destination || mode;
-
-    const destinations = {
-        website: config.websiteURL,
-        app: config.appURL,
-        staking: config.stakingURL
-    };
-
-    const baseURL = destinations[destination];
+    const baseURL = config.urls[destination];
 
     if (!baseURL) {
         throw new Error(
@@ -337,17 +281,10 @@ async function loadSharedStyles(styleURL) {
         }
 
         await new Promise((resolve, reject) => {
-            existingStyle.addEventListener(
-                "load",
-                resolve,
-                { once: true }
-            );
-
+            existingStyle.addEventListener("load", resolve, { once: true });
             existingStyle.addEventListener(
                 "error",
-                () => reject(
-                    new Error(ERROR_MESSAGES.STYLE_LOAD_FAILED)
-                ),
+                () => reject(new Error(ERROR_MESSAGES.STYLE_LOAD_FAILED)),
                 { once: true }
             );
         });
@@ -366,10 +303,7 @@ async function loadSharedStyles(styleURL) {
 
         stylesheet.onerror = () => {
             stylesheet.remove();
-
-            reject(
-                new Error(ERROR_MESSAGES.STYLE_LOAD_FAILED)
-            );
+            reject(new Error(ERROR_MESSAGES.STYLE_LOAD_FAILED));
         };
     });
 
@@ -386,7 +320,6 @@ function loadDropdownStyles() {
     const style = document.createElement("style");
 
     style.id = HEADER_STYLE_ID;
-
     style.textContent = `
         #${HEADER_ID} .nav-dropdown {
             position: relative;
@@ -398,18 +331,6 @@ function loadDropdownStyles() {
 
         #${HEADER_ID} .nav-dropdown.open .dropdown-menu {
             display: block;
-        }
-
-        #${HEADER_ID} .dropdown-arrow {
-            display: inline-block;
-            font-size: 20px;
-            margin-left: 5px;
-            line-height: 1;
-            transition: transform 0.25s ease;
-        }
-
-        #${HEADER_ID} .nav-dropdown.open .dropdown-arrow {
-            transform: rotate(180deg);
         }
 
         #${HEADER_ID} .nav-dropdown.has-active > .dropdown-toggle {
@@ -426,10 +347,8 @@ function generateNavigationHTML(items, config, mode) {
             const url = getDestinationURL(item, config, mode);
 
             return `
-                <a
-                    href="${escapeHTML(url)}"
-                    data-page-url="${escapeHTML(url)}"
-                >
+                <a href="${escapeHTML(url)}"
+                   data-page-url="${escapeHTML(url)}">
                     ${escapeHTML(item.label)}
                 </a>
             `;
@@ -439,16 +358,14 @@ function generateNavigationHTML(items, config, mode) {
             return "";
         }
 
-        const submenuId = `josjis-submenu-${index}`;
+        const submenuId = `josjis-submenu-${mode}-${index}`;
 
         const submenuHTML = item.children.map(child => {
             const url = getDestinationURL(child, config, mode);
 
             return `
-                <a
-                    href="${escapeHTML(url)}"
-                    data-page-url="${escapeHTML(url)}"
-                >
+                <a href="${escapeHTML(url)}"
+                   data-page-url="${escapeHTML(url)}">
                     ${escapeHTML(child.label)}
                 </a>
             `;
@@ -456,20 +373,15 @@ function generateNavigationHTML(items, config, mode) {
 
         return `
             <div class="nav-dropdown">
-                <button
-                    class="dropdown-toggle"
-                    type="button"
-                    aria-expanded="false"
-                    aria-controls="${submenuId}"
-                >
+                <button class="dropdown-toggle"
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="${submenuId}">
                     ${escapeHTML(item.label)}
                     <span class="dropdown-arrow" aria-hidden="true">▾</span>
                 </button>
 
-                <div
-                    class="dropdown-menu"
-                    id="${submenuId}"
-                >
+                <div class="dropdown-menu" id="${submenuId}">
                     ${submenuHTML}
                 </div>
             </div>
@@ -480,48 +392,38 @@ function generateNavigationHTML(items, config, mode) {
 function generateHeaderHTML(config, mode) {
     const homeURL = getDestinationURL(
         {
-            destination: mode === "website" ? "website" : mode,
+            destination: mode,
             path: "/"
         },
         config,
         mode
     );
 
-    const navigation = getNavigation(mode);
-
     return `
-        <header
-            class="site-header"
-            data-header-mode="${escapeHTML(mode)}"
-        >
-            <a
-                href="${escapeHTML(homeURL)}"
-                class="logo"
-                aria-label="${escapeHTML(config.appName)} Home"
-            >
+        <header class="site-header"
+                data-header-mode="${escapeHTML(mode)}">
+
+            <a href="${escapeHTML(homeURL)}"
+               class="logo"
+               aria-label="${escapeHTML(config.appName)} Home">
                 ${escapeHTML(config.appName)}
             </a>
 
-            <button
-                class="menu-toggle"
-                id="josjis-menu-toggle"
-                type="button"
-                aria-label="Toggle navigation"
-                aria-expanded="false"
-                aria-controls="josjis-main-nav"
-            >
+            <button class="menu-toggle"
+                    type="button"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false"
+                    aria-controls="josjis-main-nav">
                 <span></span>
                 <span></span>
                 <span></span>
             </button>
 
-            <nav
-                id="josjis-main-nav"
-                class="main-nav"
-                aria-label="Main navigation"
-            >
+            <nav id="josjis-main-nav"
+                 class="main-nav"
+                 aria-label="Main navigation">
                 ${generateNavigationHTML(
-                    navigation,
+                    getNavigation(mode),
                     config,
                     mode
                 )}
@@ -548,11 +450,7 @@ function initializeActiveNavigation(header) {
         link.classList.add("active");
         link.setAttribute("aria-current", "page");
 
-        const dropdown = link.closest(".nav-dropdown");
-
-        if (dropdown) {
-            dropdown.classList.add("has-active");
-        }
+        link.closest(".nav-dropdown")?.classList.add("has-active");
     });
 }
 
@@ -570,11 +468,8 @@ function initializeHeaderInteractions(header) {
         dropdowns.forEach(dropdown => {
             dropdown.classList.remove("open");
 
-            const button = dropdown.querySelector(".dropdown-toggle");
-
-            if (button) {
-                button.setAttribute("aria-expanded", "false");
-            }
+            dropdown.querySelector(".dropdown-toggle")
+                ?.setAttribute("aria-expanded", "false");
         });
     }
 
@@ -582,7 +477,6 @@ function initializeHeaderInteractions(header) {
         mainNav.classList.remove("open");
         menuToggle.classList.remove("active");
         menuToggle.setAttribute("aria-expanded", "false");
-
         closeAllDropdowns();
     }
 
@@ -600,11 +494,7 @@ function initializeHeaderInteractions(header) {
     dropdowns.forEach(dropdown => {
         const button = dropdown.querySelector(".dropdown-toggle");
 
-        if (!button) {
-            return;
-        }
-
-        button.addEventListener("click", () => {
+        button?.addEventListener("click", () => {
             const isCurrentlyOpen = dropdown.classList.contains("open");
 
             closeAllDropdowns();
@@ -660,7 +550,9 @@ export async function renderHeader(target = "body") {
             throw new Error(ERROR_MESSAGES.INVALID_TARGET);
         }
 
-        const config = await loadHeaderConfig();
+        await configReady;
+
+        const config = loadHeaderConfig();
         const mode = detectHeaderMode(container);
 
         await loadSharedStyles(config.sharedStyleURL);
@@ -718,7 +610,7 @@ async function initializeAutomaticHeader() {
         window[HEADER_INIT_KEY] = false;
 
         console.error(
-            "josjis shared header initialization failed:",
+            "[JosJis Shared Header] Initialization failed:",
             error
         );
     }

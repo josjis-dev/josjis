@@ -1,44 +1,85 @@
 
+/**
+ * @file assets/js/footer.js
+ * @description Shared footer component for the JosJis ecosystem.
+ *
+ * @requires config/config-loader.js
+ * @requires assets/css/shared-layout.css
+ *
+ * @exports renderFooter
+ * @exports default
+ */
+
+// ============================================================
+// Imports
+// ============================================================
+
 import {
     configReady,
     getConfig
 } from "../../config/config-loader.js";
 
+// ============================================================
+// Constants
+// ============================================================
+
 const FOOTER_ID = "josjis-shared-footer";
 const SHARED_STYLE_ATTRIBUTE = "data-josjis-shared-layout";
 
+const FOOTER_DESCRIPTION =
+    "A community-driven ecosystem focused on learning, transparency, and development.";
+
+const FOOTER_LINKS = {
+    website: {
+        home: "",
+        about: "about.html",
+        buy: "buy-jjs.html",
+        tokenomics: "tokenomics.html",
+        utility: "utility.html",
+        roadmap: "roadmap.html",
+        txcard: "txcard.html",
+        ecosystem: "ecosystem.html",
+        liquidity: "liquidity/",
+        communityLP: "community-lp.html",
+        communityBuilders: "community-builders.html",
+        donations: "crypto-donations.html",
+        contact: "contact.html"
+    },
+    app: {
+        home: "",
+        dashboard: "dashboard.html",
+        member: "member/"
+    }
+};
+
+// ============================================================
+// Private State
+// ============================================================
+
 let footerRenderPromise = null;
 
-async function loadCentralConfig() {
-    await configReady;
+// ============================================================
+// Private Functions
+// ============================================================
 
-    const config = getConfig();
+function normalizeHttpURL(value) {
+    let url;
 
-    validateConfiguration(config);
+    try {
+        url = new URL(value);
+    } catch {
+        throw new Error("Invalid URL in central configuration.");
+    }
 
-    const websiteURL = normalizeHttpURL(config.app.websiteUrl);
-    const explorerURL = normalizeHttpURL(
-        config.network.explorer.baseUrl
-    );
+    if (!["https:", "http:"].includes(url.protocol)) {
+        throw new Error("Only HTTP and HTTPS URLs are supported.");
+    }
 
-    return {
-        ...config,
-        app: {
-            ...config.app,
-            websiteUrl: websiteURL.href
-        },
-        network: {
-            ...config.network,
-            explorer: {
-                ...config.network.explorer,
-                baseUrl: explorerURL.href
-            }
-        },
-        sharedStyleURL: new URL(
-            "assets/css/shared-layout.css",
-            websiteURL
-        ).href
-    };
+    if (url.username || url.password) {
+        throw new Error("URL must not contain credentials.");
+    }
+
+    return url;
 }
 
 function validateConfiguration(config) {
@@ -47,7 +88,7 @@ function validateConfiguration(config) {
         config?.app?.tagline,
         config?.app?.websiteUrl,
         config?.network?.name,
-        config?.network?.explorer?.baseUrl,
+        config?.network?.explorer?.tokenUrl,
         config?.contracts?.JJS_TOKEN,
         config?.social?.x,
         config?.social?.telegram,
@@ -75,7 +116,7 @@ function validateConfiguration(config) {
     }
 
     normalizeHttpURL(config.app.websiteUrl);
-    normalizeHttpURL(config.network.explorer.baseUrl);
+    normalizeHttpURL(config.network.explorer.tokenUrl);
     normalizeHttpURL(config.social.x);
     normalizeHttpURL(config.social.telegram);
     normalizeHttpURL(config.social.tiktok);
@@ -83,24 +124,26 @@ function validateConfiguration(config) {
     return true;
 }
 
-function normalizeHttpURL(value) {
-    let url;
+function createSubdomainURL(baseURL, subdomain) {
+    const url = new URL(baseURL);
 
-    try {
-        url = new URL(value);
-    } catch {
-        throw new Error("Invalid URL in central configuration.");
-    }
+    url.hostname = `${subdomain}.${url.hostname}`;
+    url.pathname = "/";
+    url.search = "";
+    url.hash = "";
 
-    if (!["https:", "http:"].includes(url.protocol)) {
-        throw new Error("Only HTTP and HTTPS URLs are supported.");
-    }
+    return url.href;
+}
 
-    if (url.username || url.password) {
-        throw new Error("URL must not contain credentials.");
-    }
+function createPageURL(baseURL, path = "") {
+    const normalizedBaseURL = baseURL.endsWith("/")
+        ? baseURL
+        : `${baseURL}/`;
 
-    return url;
+    return new URL(
+        String(path).replace(/^\/+/, ""),
+        normalizedBaseURL
+    ).href;
 }
 
 function escapeHTML(value) {
@@ -116,15 +159,49 @@ function escapeHTML(value) {
     );
 }
 
-function createPageURL(baseURL, path = "") {
-    const normalizedBaseURL = baseURL.endsWith("/")
-        ? baseURL
-        : `${baseURL}/`;
+async function loadCentralConfig() {
+    await configReady;
 
-    return new URL(
-        String(path).replace(/^\/+/, ""),
-        normalizedBaseURL
-    ).href;
+    const config = getConfig();
+
+    validateConfiguration(config);
+
+    const websiteURL = normalizeHttpURL(
+        config.app.websiteUrl
+    );
+
+    const tokenExplorerURL = normalizeHttpURL(
+        config.network.explorer.tokenUrl
+    );
+
+    return {
+        app: config.app,
+        network: config.network,
+        social: config.social,
+        contracts: config.contracts,
+
+        urls: {
+            website: websiteURL.href,
+            app: createSubdomainURL(
+                websiteURL.href,
+                "app"
+            ),
+            staking: createSubdomainURL(
+                websiteURL.href,
+                "staking"
+            ),
+            liquidity: createPageURL(
+                websiteURL.href,
+                FOOTER_LINKS.website.liquidity
+            ),
+            tokenExplorer: tokenExplorerURL.href
+        },
+
+        sharedStyleURL: new URL(
+            "assets/css/shared-layout.css",
+            websiteURL
+        ).href
+    };
 }
 
 async function loadSharedStyles(styleURL) {
@@ -138,9 +215,11 @@ async function loadSharedStyles(styleURL) {
         }
 
         await new Promise((resolve, reject) => {
-            existingStyle.addEventListener("load", resolve, {
-                once: true
-            });
+            existingStyle.addEventListener(
+                "load",
+                resolve,
+                { once: true }
+            );
 
             existingStyle.addEventListener(
                 "error",
@@ -160,7 +239,11 @@ async function loadSharedStyles(styleURL) {
 
     stylesheet.rel = "stylesheet";
     stylesheet.href = styleURL;
-    stylesheet.setAttribute(SHARED_STYLE_ATTRIBUTE, "true");
+
+    stylesheet.setAttribute(
+        SHARED_STYLE_ATTRIBUTE,
+        "true"
+    );
 
     const loadingPromise = new Promise((resolve, reject) => {
         stylesheet.onload = resolve;
@@ -181,137 +264,184 @@ async function loadSharedStyles(styleURL) {
     await loadingPromise;
 }
 
+function createFooterLink(url, label) {
+    return `
+        <a href="${escapeHTML(url)}">
+            ${escapeHTML(label)}
+        </a>
+    `;
+}
+
+function createExternalFooterLink(url, label) {
+    return `
+        <a
+            href="${escapeHTML(url)}"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            ${escapeHTML(label)}
+        </a>
+    `;
+}
+
 function generateFooterHTML(config) {
-    const app = config.app;
-    const network = config.network;
-    const social = config.social;
+    const { app, network, social, contracts, urls } = config;
 
-    const contractAddress = config.contracts.JJS_TOKEN;
-    const websiteURL = app.websiteUrl;
-    const explorerURL = network.explorer.baseUrl;
+    const websitePage = path =>
+        createPageURL(urls.website, path);
 
-    const pageURL = path => createPageURL(websiteURL, path);
+    const appPage = path =>
+        createPageURL(urls.app, path);
+
+    const contractAddress = contracts.JJS_TOKEN;
 
     const contractURL = createPageURL(
-        explorerURL,
-        `token/${encodeURIComponent(contractAddress)}`
+        urls.tokenExplorer,
+        encodeURIComponent(contractAddress)
     );
 
     const currentYear = new Date().getFullYear();
 
     return `
         <footer class="site-footer">
+
             <div class="footer-content">
+
                 <div class="footer-brand">
                     <h3>${escapeHTML(app.name)}</h3>
 
-                    <p>${escapeHTML(app.tagline)}</p>
+                    <p>
+                        ${escapeHTML(app.tagline)}
+                    </p>
 
                     <p class="footer-description">
-                        A community-driven token built on Polygon,
-                        focused on learning, transparency,
-                        and ecosystem development.
+                        ${escapeHTML(FOOTER_DESCRIPTION)}
                     </p>
                 </div>
 
                 <div class="footer-links">
-                    <h4>Quick Links</h4>
+                    <h4>Website</h4>
 
-                    <a href="${escapeHTML(pageURL(""))}">
-                        Home
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.home),
+                        "Home"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("about.html"))}">
-                        About
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.about),
+                        "About"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("buy-jjs.html"))}">
-                        How to Buy
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.buy),
+                        "How to Buy"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("tokenomics.html"))}">
-                        Tokenomics
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.tokenomics),
+                        "Tokenomics"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("utility.html"))}">
-                        Utility
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.utility),
+                        "Utility"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("roadmap.html"))}">
-                        Roadmap
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.roadmap),
+                        "Roadmap"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("txcard.html"))}">
-                        TxCard
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.txcard),
+                        "TxCard"
+                    )}
                 </div>
 
                 <div class="footer-links">
                     <h4>Ecosystem</h4>
 
-                    <a href="${escapeHTML(pageURL("ecosystem.html"))}">
-                        Ecosystem Overview
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.ecosystem),
+                        "Ecosystem Overview"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("liquidity/"))}">
-                        Liquidity Center
-                    </a>
+                    ${createFooterLink(
+                        urls.liquidity,
+                        "Liquidity Center"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("community-lp.html"))}">
-                        Community LP
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.communityLP),
+                        "Community LP"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("community-builders.html"))}">
-                        Community Builders
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.communityBuilders),
+                        "Community Builders"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("dashboard.html"))}">
-                        Dashboard
-                    </a>
+                    ${createExternalFooterLink(
+                        urls.staking,
+                        "Staking"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("member.html"))}">
-                        Member Area
-                    </a>
+                    ${createExternalFooterLink(
+                        urls.app,
+                        "JosJis App"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("crypto-donations.html"))}">
-                        Crypto Donations
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.donations),
+                        "Crypto Donations"
+                    )}
                 </div>
 
-                <div class="footer-social">
+                <div class="footer-links">
+                    <h4>Member Services</h4>
+
+                    ${createFooterLink(
+                        appPage(FOOTER_LINKS.app.dashboard),
+                        "Dashboard"
+                    )}
+
+                    ${createFooterLink(
+                        appPage(FOOTER_LINKS.app.member),
+                        "Member Area"
+                    )}
+
+                    ${createFooterLink(
+                        appPage(""),
+                        "My Assets"
+                    )}
+
                     <h4>Community</h4>
 
-                    <a
-                        href="${escapeHTML(social.x)}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        X (Twitter)
-                    </a>
+                    ${createExternalFooterLink(
+                        social.x,
+                        "X (Twitter)"
+                    )}
 
-                    <a
-                        href="${escapeHTML(social.telegram)}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        Telegram
-                    </a>
+                    ${createExternalFooterLink(
+                        social.telegram,
+                        "Telegram"
+                    )}
 
-                    <a
-                        href="${escapeHTML(social.tiktok)}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        TikTok
-                    </a>
+                    ${createExternalFooterLink(
+                        social.tiktok,
+                        "TikTok"
+                    )}
 
-                    <a href="${escapeHTML(pageURL("contact.html"))}">
-                        Contact
-                    </a>
+                    ${createFooterLink(
+                        websitePage(FOOTER_LINKS.website.contact),
+                        "Contact"
+                    )}
                 </div>
+
             </div>
 
             <div class="footer-contract">
+
                 <h4>Official JJS Contract</h4>
 
                 <p>
@@ -332,9 +462,11 @@ function generateFooterHTML(config) {
                     Always verify the official contract address
                     before interacting with JJS.
                 </p>
+
             </div>
 
             <div class="footer-bottom">
+
                 <p>
                     &copy; ${currentYear}
                     ${escapeHTML(app.name)}.
@@ -344,13 +476,21 @@ function generateFooterHTML(config) {
                 <p>
                     Built for the community.
                 </p>
+
             </div>
+
         </footer>
     `;
 }
 
+// ============================================================
+// Public Functions
+// ============================================================
+
 export async function renderFooter(target = "body") {
-    const existingFooter = document.getElementById(FOOTER_ID);
+    const existingFooter = document.getElementById(
+        FOOTER_ID
+    );
 
     if (existingFooter) {
         return existingFooter;
@@ -365,15 +505,23 @@ export async function renderFooter(target = "body") {
             ? document.querySelector(target)
             : target;
 
-        if (!container || !container.appendChild) {
-            throw new Error("Footer target container was not found.");
+        if (
+            !container ||
+            typeof container.appendChild !== "function"
+        ) {
+            throw new Error(
+                "Footer target container was not found."
+            );
         }
 
         const config = await loadCentralConfig();
 
-        await loadSharedStyles(config.sharedStyleURL);
+        await loadSharedStyles(
+            config.sharedStyleURL
+        );
 
-        const existingAfterLoad = document.getElementById(FOOTER_ID);
+        const existingAfterLoad =
+            document.getElementById(FOOTER_ID);
 
         if (existingAfterLoad) {
             return existingAfterLoad;
@@ -393,7 +541,7 @@ export async function renderFooter(target = "body") {
         return await footerRenderPromise;
     } catch (error) {
         console.error(
-            "[josjis Shared Footer] Initialization failed:",
+            "[JosJis Shared Footer] Initialization failed:",
             error
         );
 
@@ -404,7 +552,9 @@ export async function renderFooter(target = "body") {
 }
 
 async function initializeAutomaticFooter() {
-    const target = document.querySelector("[data-josjis-footer]");
+    const target = document.querySelector(
+        "[data-josjis-footer]"
+    );
 
     if (!target) {
         return;
@@ -420,6 +570,10 @@ async function initializeAutomaticFooter() {
     }
 }
 
+// ============================================================
+// Module Initialization
+// ============================================================
+
 if (document.readyState === "loading") {
     document.addEventListener(
         "DOMContentLoaded",
@@ -429,6 +583,10 @@ if (document.readyState === "loading") {
 } else {
     initializeAutomaticFooter();
 }
+
+// ============================================================
+// Module Exports
+// ============================================================
 
 export default {
     renderFooter

@@ -48,7 +48,7 @@ Central Configuration
 Configuration Loader
         |
         v
-JosJis Core
+josjis Core
         |
         v
 Frontend Components and Application Pages
@@ -78,7 +78,7 @@ Shared settings include network information, RPC endpoints, token metadata, cont
 
 Contract ABIs remain in JavaScript modules.
 
-### JosJis Core
+### josjis Core
 
 The shared Web3 infrastructure is maintained in:
 
@@ -97,7 +97,7 @@ assets/js/core/
 └── transaction/
 ```
 
-See [JosJis Core Documentation](js/core/README.md) for the complete structure and public API.
+See [josjis Core Documentation](js/core/README.md) for the complete structure and public API.
 
 ## Production Domain
 
@@ -135,9 +135,8 @@ Do not retain outdated `/josjis/` deployment prefixes unless a specific deployme
 - [CSS Assets](css/README.md)
 - [Image Assets](images/README.md)
 - [JavaScript Assets](js/README.md)
-- [JosJis Core](js/core/README.md)
+- [josjis Core](js/core/README.md)
 - [Central Configuration](../config/README.md)
-- [Web3 Integration](../web3/README.md)
 
 ## Official Links
 

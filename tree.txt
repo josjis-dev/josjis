@@ -41,6 +41,8 @@
 │       │   │   ├── token.js
 │       │   │   ├── transaction.js
 │       │   │   └── wallet.js
+│       │   ├── registry
+│       │   │   └── validators.js
 │       │   ├── rpc-manager.js
 │       │   ├── token-manager.js
 │       │   ├── transaction
@@ -127,4 +129,4 @@
 ├── txcard.html
 └── utility.html
 
-17 directories, 111 files
+18 directories, 112 files

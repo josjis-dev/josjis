@@ -1,3 +1,4 @@
+
 {
   "_comment": {
     "project": "josjis",
@@ -13,7 +14,7 @@
     ]
   },
   "schemaVersion": 1,
-  "configVersion": "1.0.2",
+  "configVersion": "1.0.3",
   "minimumLoaderVersion": "1.0.0",
-  "updatedAt": "2026-12-15"
+  "updatedAt": "2026-12-23"
 }

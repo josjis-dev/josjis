@@ -25,15 +25,18 @@
     ]
   },
   "schemaVersion": 1,
-  "configVersion": "1.0.2",
-  "updatedAt": "2026-12-15",
+  "configVersion": "1.0.3",
+  "updatedAt": "2026-12-23",
   "app": {
-    "_comment": "General JosJis application information.",
+    "_comment": "General JosJis application and ecosystem URLs.",
     "name": "JosJis",
     "description": "Official JosJis Web3 Dashboard",
     "environment": "production",
     "tagline": "One token. One community. Many possibilities.",
     "websiteUrl": "https://josjis.dev/",
+    "appUrl": "https://app.josjis.dev/",
+    "stakingUrl": "https://staking.josjis.dev/",
+    "liquidityUrl": "https://liquidity.josjis.dev/",
     "defaultChainId": 137,
     "defaultTokenSymbol": "JJS"
   },

@@ -98,6 +98,9 @@
 ├── core-test.html
 ├── crypto-donations.html
 ├── dashboard.html
+├── docs
+│   └── development
+│       └── javascript-template.md
 ├── ecosystem.html
 ├── googledf2d0e38f864d907.html
 ├── index.html
@@ -135,4 +138,4 @@
 ├── txcard.html
 └── utility.html
 
-18 directories, 118 files
+20 directories, 119 files

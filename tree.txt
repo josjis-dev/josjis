@@ -24,6 +24,8 @@
 │       │   ├── appkit-manager.js
 │       │   ├── contract-registry.js
 │       │   ├── data-manager.js
+│       │   ├── error
+│       │   │   └── error-constants.js
 │       │   ├── error-manager.js
 │       │   ├── index.js
 │       │   ├── public
@@ -121,4 +123,4 @@
 ├── txcard.html
 └── utility.html
 
-16 directories, 106 files
+17 directories, 107 files

@@ -18,8 +18,8 @@
  * - Escape HTML content before inserting dynamic text.
  *
  * ARCHITECTURE:
- * - Uses the centralized Core public entry point.
- * - Retrieves contract information through the Registry namespace.
+ * - Uses the selective Core Registry entry point.
+ * - Retrieves contract information through Core Registry.
  * - Exposes component functions through the global window object.
  *
  * IMPORTANT:
@@ -28,14 +28,12 @@
  */
 
 // ============================================================
-// 1. IMPORT CENTRALIZED CORE
+// 1. IMPORT CORE REGISTRY
 // ============================================================
 
-import { Registry } from "./core/index.js";
+import { Registry } from "./core/public/registry.js";
 
-const CONTRACTS = Registry.CONTRACTS;
-
-const JJS_CONTRACT = CONTRACTS?.JJS?.address ?? "";
+const JJS_CONTRACT = Registry.CONTRACTS?.JJS?.address ?? "";
 
 const IS_VALID_JJS_CONTRACT =
     typeof JJS_CONTRACT === "string" &&
@@ -54,7 +52,6 @@ const ALERT_DURATION = 4000;
  * @param {string} targetId - Target container element ID.
  */
 function renderContract(targetId) {
-
     const target = document.getElementById(targetId);
 
     if (!target) return;
@@ -80,7 +77,6 @@ function renderContract(targetId) {
 
     container.append(address, button);
     target.appendChild(container);
-
 }
 
 
@@ -90,27 +86,21 @@ function renderContract(targetId) {
  * @returns {Promise<boolean>} Clipboard operation status.
  */
 async function copyJJSContract() {
-
     if (!IS_VALID_JJS_CONTRACT) {
-
         showJJSAlert(
             "JJS contract address is unavailable.",
             "error"
         );
 
         return false;
-
     }
 
     try {
-
         if (
             !navigator.clipboard ||
             typeof navigator.clipboard.writeText !== "function"
         ) {
-            throw new Error(
-                "Clipboard API is unavailable."
-            );
+            throw new Error("Clipboard API is unavailable.");
         }
 
         await navigator.clipboard.writeText(JJS_CONTRACT);
@@ -123,7 +113,6 @@ async function copyJJSContract() {
         return true;
 
     } catch (error) {
-
         console.error(
             "[josjis Components] Clipboard operation failed:",
             error
@@ -135,9 +124,7 @@ async function copyJJSContract() {
         );
 
         return false;
-
     }
-
 }
 
 
@@ -152,18 +139,15 @@ async function copyJJSContract() {
  * @param {string} type - Notification type.
  */
 function showJJSAlert(message, type = "info") {
-
     let alertBox = document.getElementById("jjsAlert");
 
     if (!alertBox) {
-
         alertBox = document.createElement("div");
 
         alertBox.id = "jjsAlert";
         alertBox.className = "jjs-alert";
 
         document.body.appendChild(alertBox);
-
     }
 
     const allowedTypes = [
@@ -184,11 +168,8 @@ function showJJSAlert(message, type = "info") {
     clearTimeout(alertBox.hideTimer);
 
     alertBox.hideTimer = setTimeout(() => {
-
         alertBox.style.display = "none";
-
     }, ALERT_DURATION);
-
 }
 
 
@@ -203,18 +184,15 @@ function showJJSAlert(message, type = "info") {
  * @param {string} message - Modal message.
  */
 function showJJSModal(title, message) {
-
     let modal = document.getElementById("jjsModal");
 
     if (!modal) {
-
         modal = document.createElement("div");
 
         modal.id = "jjsModal";
         modal.className = "jjs-modal";
 
         document.body.appendChild(modal);
-
     }
 
     const content = document.createElement("div");
@@ -240,7 +218,6 @@ function showJJSModal(title, message) {
 
     modal.replaceChildren(content);
     modal.style.display = "flex";
-
 }
 
 
@@ -248,13 +225,11 @@ function showJJSModal(title, message) {
  * Close the active modal dialog.
  */
 function closeJJSModal() {
-
     const modal = document.getElementById("jjsModal");
 
     if (modal) {
         modal.style.display = "none";
     }
-
 }
 
 
@@ -276,7 +251,6 @@ function renderJJSInfoCard(
     value,
     description = ""
 ) {
-
     const target = document.getElementById(targetId);
 
     if (!target) return;
@@ -301,7 +275,6 @@ function renderJJSInfoCard(
     );
 
     target.replaceChildren(card);
-
 }
 
 
@@ -316,7 +289,6 @@ function renderJJSInfoCard(
  * @returns {string} Escaped HTML string.
  */
 function escapeJJSHTML(value) {
-
     return String(value ?? "").replace(
         /[&<>"']/g,
         character => ({
@@ -327,7 +299,6 @@ function escapeJJSHTML(value) {
             "'": "&#39;"
         })[character]
     );
-
 }
 
 
@@ -342,19 +313,13 @@ function escapeJJSHTML(value) {
  * inline event handlers and classic scripts.
  */
 Object.assign(window, {
-
     renderContract,
     copyJJSContract,
-
     showJJSAlert,
-
     showJJSModal,
     closeJJSModal,
-
     renderJJSInfoCard,
-
     escapeJJSHTML
-
 });
 
 

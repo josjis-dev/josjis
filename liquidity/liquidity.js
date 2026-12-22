@@ -25,10 +25,8 @@
  * ============================================================
  */
 
-import {
-    RPC,
-    Registry
-} from "../assets/js/core/index.js";
+import { RPC } from "../assets/js/core/public/rpc.js";
+import { Registry } from "../assets/js/core/public/registry.js";
 
 // ============================================================
 // 1. APPLICATION STATE

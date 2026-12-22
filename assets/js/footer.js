@@ -1,27 +1,42 @@
 
 /**
- * @file assets/js/footer.js
- * @description Shared footer component for the JosJis ecosystem.
+ * ============================================================
+ * Project: josjis
+ * File: assets/js/footer.js
+ * Description: Centralized footer component for the
+ *              JosJis ecosystem.
  *
- * @requires config/config-loader.js
- * @requires assets/css/shared-layout.css
+ * Responsibilities:
+ * - Load central application configuration.
+ * - Generate ecosystem and service links.
+ * - Display official JJS contract information.
+ * - Load the shared layout stylesheet.
  *
- * @exports renderFooter
- * @exports default
+ * Dependencies:
+ * - config/config-loader.js
+ * - assets/css/shared-layout.css
+ *
+ * Public API:
+ * - renderFooter()
+ *
+ * Architecture:
+ * - ES Module
+ * - Shared Interface Component
+ * ============================================================
  */
 
-// ============================================================
+// ------------------------------------------------------------
 // Imports
-// ============================================================
+// ------------------------------------------------------------
 
 import {
     configReady,
     getConfig
 } from "../../config/config-loader.js";
 
-// ============================================================
+// ------------------------------------------------------------
 // Constants
-// ============================================================
+// ------------------------------------------------------------
 
 const FOOTER_ID = "josjis-shared-footer";
 const SHARED_STYLE_ATTRIBUTE = "data-josjis-shared-layout";
@@ -29,38 +44,49 @@ const SHARED_STYLE_ATTRIBUTE = "data-josjis-shared-layout";
 const FOOTER_DESCRIPTION =
     "A community-driven ecosystem focused on learning, transparency, and development.";
 
-const FOOTER_LINKS = {
-    website: {
-        home: "",
-        about: "about.html",
-        buy: "buy-jjs.html",
-        tokenomics: "tokenomics.html",
-        utility: "utility.html",
-        roadmap: "roadmap.html",
-        txcard: "txcard.html",
-        ecosystem: "ecosystem.html",
-        liquidity: "liquidity/",
-        communityLP: "community-lp.html",
-        communityBuilders: "community-builders.html",
-        donations: "crypto-donations.html",
-        contact: "contact.html"
-    },
-    app: {
-        home: "",
-        dashboard: "dashboard.html",
-        member: "member/"
-    }
-};
+const WEBSITE_LINKS = Object.freeze([
+    { label: "Home", path: "/" },
+    { label: "About", path: "/about.html" },
+    { label: "How to Buy", path: "/buy-jjs.html" },
+    { label: "Tokenomics", path: "/tokenomics.html" },
+    { label: "Ecosystem Overview", path: "/ecosystem.html" },
+    { label: "TxCard", path: "/txcard.html" },
+    { label: "Crypto Donations", path: "/crypto-donations.html" }
+]);
 
-// ============================================================
+const COMMUNITY_LINKS = Object.freeze([
+    { label: "Community LP", path: "/community-lp.html" },
+    { label: "Community Builders", path: "/community-builders.html" },
+    { label: "Contact", path: "/contact.html" }
+]);
+
+const ERROR_MESSAGES = Object.freeze({
+    INVALID_CONFIG: "Central application configuration is incomplete.",
+    INVALID_URL: "Invalid URL in central configuration.",
+    INVALID_PROTOCOL: "Only HTTP and HTTPS URLs are supported.",
+    INVALID_TARGET: "Footer target container was not found.",
+    STYLE_LOAD_FAILED: "Unable to load shared layout stylesheet."
+});
+
+// ------------------------------------------------------------
 // Private State
-// ============================================================
+// ------------------------------------------------------------
 
 let footerRenderPromise = null;
 
-// ============================================================
+// ------------------------------------------------------------
 // Private Functions
-// ============================================================
+// ------------------------------------------------------------
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
 
 function normalizeHttpURL(value) {
     let url;
@@ -68,31 +94,39 @@ function normalizeHttpURL(value) {
     try {
         url = new URL(value);
     } catch {
-        throw new Error("Invalid URL in central configuration.");
+        throw new Error(ERROR_MESSAGES.INVALID_URL);
     }
 
     if (!["https:", "http:"].includes(url.protocol)) {
-        throw new Error("Only HTTP and HTTPS URLs are supported.");
+        throw new Error(ERROR_MESSAGES.INVALID_PROTOCOL);
     }
 
     if (url.username || url.password) {
-        throw new Error("URL must not contain credentials.");
+        throw new Error(ERROR_MESSAGES.INVALID_URL);
     }
 
     return url;
 }
 
 function validateConfiguration(config) {
+    const app = config?.app;
+    const network = config?.network;
+    const contracts = config?.contracts;
+    const social = config?.social;
+
     const requiredValues = [
-        config?.app?.name,
-        config?.app?.tagline,
-        config?.app?.websiteUrl,
-        config?.network?.name,
-        config?.network?.explorer?.tokenUrl,
-        config?.contracts?.JJS_TOKEN,
-        config?.social?.x,
-        config?.social?.telegram,
-        config?.social?.tiktok
+        app?.name,
+        app?.tagline,
+        app?.websiteUrl,
+        app?.appUrl,
+        app?.stakingUrl,
+        app?.liquidityUrl,
+        network?.name,
+        network?.explorer?.tokenUrl,
+        contracts?.JJS_TOKEN,
+        social?.x,
+        social?.telegram,
+        social?.tiktok
     ];
 
     if (
@@ -102,43 +136,37 @@ function validateConfiguration(config) {
                 value.trim() === ""
         )
     ) {
-        throw new Error(
-            "Central application configuration is incomplete."
-        );
+        throw new Error(ERROR_MESSAGES.INVALID_CONFIG);
     }
 
-    if (
-        !/^0x[a-fA-F0-9]{40}$/.test(
-            config.contracts.JJS_TOKEN
-        )
-    ) {
+    if (!/^0x[a-fA-F0-9]{40}$/.test(contracts.JJS_TOKEN)) {
         throw new Error("Invalid JJS token contract address.");
     }
 
-    normalizeHttpURL(config.app.websiteUrl);
-    normalizeHttpURL(config.network.explorer.tokenUrl);
-    normalizeHttpURL(config.social.x);
-    normalizeHttpURL(config.social.telegram);
-    normalizeHttpURL(config.social.tiktok);
+    const urls = {
+        website: normalizeHttpURL(app.websiteUrl),
+        app: normalizeHttpURL(app.appUrl),
+        staking: normalizeHttpURL(app.stakingUrl),
+        liquidity: normalizeHttpURL(app.liquidityUrl),
+        tokenExplorer: normalizeHttpURL(network.explorer.tokenUrl),
+        x: normalizeHttpURL(social.x),
+        telegram: normalizeHttpURL(social.telegram),
+        tiktok: normalizeHttpURL(social.tiktok)
+    };
 
-    return true;
-}
-
-function createSubdomainURL(baseURL, subdomain) {
-    const url = new URL(baseURL);
-
-    url.hostname = `${subdomain}.${url.hostname}`;
-    url.pathname = "/";
-    url.search = "";
-    url.hash = "";
-
-    return url.href;
+    return {
+        app,
+        network,
+        contracts,
+        social,
+        urls
+    };
 }
 
 function createPageURL(baseURL, path = "") {
-    const normalizedBaseURL = baseURL.endsWith("/")
-        ? baseURL
-        : `${baseURL}/`;
+    const normalizedBaseURL = baseURL.href.endsWith("/")
+        ? baseURL.href
+        : `${baseURL.href}/`;
 
     return new URL(
         String(path).replace(/^\/+/, ""),
@@ -146,60 +174,17 @@ function createPageURL(baseURL, path = "") {
     ).href;
 }
 
-function escapeHTML(value) {
-    return String(value ?? "").replace(
-        /[&<>"']/g,
-        character => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        })[character]
-    );
-}
-
 async function loadCentralConfig() {
     await configReady;
 
     const config = getConfig();
-
-    validateConfiguration(config);
-
-    const websiteURL = normalizeHttpURL(
-        config.app.websiteUrl
-    );
-
-    const tokenExplorerURL = normalizeHttpURL(
-        config.network.explorer.tokenUrl
-    );
+    const validated = validateConfiguration(config);
 
     return {
-        app: config.app,
-        network: config.network,
-        social: config.social,
-        contracts: config.contracts,
-
-        urls: {
-            website: websiteURL.href,
-            app: createSubdomainURL(
-                websiteURL.href,
-                "app"
-            ),
-            staking: createSubdomainURL(
-                websiteURL.href,
-                "staking"
-            ),
-            liquidity: createPageURL(
-                websiteURL.href,
-                FOOTER_LINKS.website.liquidity
-            ),
-            tokenExplorer: tokenExplorerURL.href
-        },
-
+        ...validated,
         sharedStyleURL: new URL(
             "assets/css/shared-layout.css",
-            websiteURL
+            validated.urls.website
         ).href
     };
 }
@@ -215,19 +200,11 @@ async function loadSharedStyles(styleURL) {
         }
 
         await new Promise((resolve, reject) => {
-            existingStyle.addEventListener(
-                "load",
-                resolve,
-                { once: true }
-            );
+            existingStyle.addEventListener("load", resolve, { once: true });
 
             existingStyle.addEventListener(
                 "error",
-                () => reject(
-                    new Error(
-                        "Shared layout stylesheet failed to load."
-                    )
-                ),
+                () => reject(new Error(ERROR_MESSAGES.STYLE_LOAD_FAILED)),
                 { once: true }
             );
         });
@@ -239,23 +216,14 @@ async function loadSharedStyles(styleURL) {
 
     stylesheet.rel = "stylesheet";
     stylesheet.href = styleURL;
-
-    stylesheet.setAttribute(
-        SHARED_STYLE_ATTRIBUTE,
-        "true"
-    );
+    stylesheet.setAttribute(SHARED_STYLE_ATTRIBUTE, "true");
 
     const loadingPromise = new Promise((resolve, reject) => {
         stylesheet.onload = resolve;
 
         stylesheet.onerror = () => {
             stylesheet.remove();
-
-            reject(
-                new Error(
-                    "Unable to load shared layout stylesheet."
-                )
-            );
+            reject(new Error(ERROR_MESSAGES.STYLE_LOAD_FAILED));
         };
     });
 
@@ -274,30 +242,58 @@ function createFooterLink(url, label) {
 
 function createExternalFooterLink(url, label) {
     return `
-        <a
-            href="${escapeHTML(url)}"
-            target="_blank"
-            rel="noopener noreferrer"
-        >
+        <a href="${escapeHTML(url)}"
+           target="_blank"
+           rel="noopener noreferrer">
             ${escapeHTML(label)}
         </a>
     `;
 }
 
+function generateLinkGroup(title, links, baseURL) {
+    const items = links.map(item => {
+        const url = createPageURL(baseURL, item.path);
+
+        return createFooterLink(url, item.label);
+    }).join("");
+
+    return `
+        <div class="footer-links">
+            <h4>${escapeHTML(title)}</h4>
+            ${items}
+        </div>
+    `;
+}
+
 function generateFooterHTML(config) {
-    const { app, network, social, contracts, urls } = config;
+    const {
+        app,
+        network,
+        contracts,
+        social,
+        urls
+    } = config;
 
-    const websitePage = path =>
-        createPageURL(urls.website, path);
+    const websiteLinks = generateLinkGroup(
+        "Website",
+        WEBSITE_LINKS,
+        urls.website
+    );
 
-    const appPage = path =>
-        createPageURL(urls.app, path);
+    const communityLinks = generateLinkGroup(
+        "Community",
+        COMMUNITY_LINKS,
+        urls.website
+    );
 
-    const contractAddress = contracts.JJS_TOKEN;
+    const dashboardURL = createPageURL(
+        urls.app,
+        "dashboard.html"
+    );
 
-    const contractURL = createPageURL(
+    const tokenContractURL = createPageURL(
         urls.tokenExplorer,
-        encodeURIComponent(contractAddress)
+        encodeURIComponent(contracts.JJS_TOKEN)
     );
 
     const currentYear = new Date().getFullYear();
@@ -310,112 +306,37 @@ function generateFooterHTML(config) {
                 <div class="footer-brand">
                     <h3>${escapeHTML(app.name)}</h3>
 
-                    <p>
-                        ${escapeHTML(app.tagline)}
-                    </p>
+                    <p>${escapeHTML(app.tagline)}</p>
 
                     <p class="footer-description">
                         ${escapeHTML(FOOTER_DESCRIPTION)}
                     </p>
                 </div>
 
-                <div class="footer-links">
-                    <h4>Website</h4>
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.home),
-                        "Home"
-                    )}
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.about),
-                        "About"
-                    )}
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.buy),
-                        "How to Buy"
-                    )}
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.tokenomics),
-                        "Tokenomics"
-                    )}
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.utility),
-                        "Utility"
-                    )}
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.roadmap),
-                        "Roadmap"
-                    )}
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.txcard),
-                        "TxCard"
-                    )}
-                </div>
+                ${websiteLinks}
 
                 <div class="footer-links">
-                    <h4>Ecosystem</h4>
+                    <h4>Ecosystem Services</h4>
 
                     ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.ecosystem),
-                        "Ecosystem Overview"
-                    )}
-
-                    ${createFooterLink(
-                        urls.liquidity,
-                        "Liquidity Center"
-                    )}
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.communityLP),
-                        "Community LP"
-                    )}
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.communityBuilders),
-                        "Community Builders"
-                    )}
-
-                    ${createExternalFooterLink(
-                        urls.staking,
-                        "Staking"
-                    )}
-
-                    ${createExternalFooterLink(
-                        urls.app,
+                        urls.app.href,
                         "JosJis App"
                     )}
 
                     ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.donations),
-                        "Crypto Donations"
-                    )}
-                </div>
-
-                <div class="footer-links">
-                    <h4>Member Services</h4>
-
-                    ${createFooterLink(
-                        appPage(FOOTER_LINKS.app.dashboard),
+                        dashboardURL,
                         "Dashboard"
                     )}
 
                     ${createFooterLink(
-                        appPage(FOOTER_LINKS.app.member),
-                        "Member Area"
+                        urls.staking.href,
+                        "Staking"
                     )}
 
                     ${createFooterLink(
-                        appPage(""),
-                        "My Assets"
+                        urls.liquidity.href,
+                        "Liquidity Center"
                     )}
-
-                    <h4>Community</h4>
 
                     ${createExternalFooterLink(
                         social.x,
@@ -431,17 +352,13 @@ function generateFooterHTML(config) {
                         social.tiktok,
                         "TikTok"
                     )}
-
-                    ${createFooterLink(
-                        websitePage(FOOTER_LINKS.website.contact),
-                        "Contact"
-                    )}
                 </div>
+
+                ${communityLinks}
 
             </div>
 
             <div class="footer-contract">
-
                 <h4>Official JJS Contract</h4>
 
                 <p>
@@ -449,12 +366,10 @@ function generateFooterHTML(config) {
                 </p>
 
                 <div class="contract-address">
-                    <a
-                        href="${escapeHTML(contractURL)}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        ${escapeHTML(contractAddress)}
+                    <a href="${escapeHTML(tokenContractURL)}"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        ${escapeHTML(contracts.JJS_TOKEN)}
                     </a>
                 </div>
 
@@ -462,35 +377,28 @@ function generateFooterHTML(config) {
                     Always verify the official contract address
                     before interacting with JJS.
                 </p>
-
             </div>
 
             <div class="footer-bottom">
-
                 <p>
                     &copy; ${currentYear}
                     ${escapeHTML(app.name)}.
                     All rights reserved.
                 </p>
 
-                <p>
-                    Built for the community.
-                </p>
-
+                <p>Built for the community.</p>
             </div>
 
         </footer>
     `;
 }
 
-// ============================================================
+// ------------------------------------------------------------
 // Public Functions
-// ============================================================
+// ------------------------------------------------------------
 
 export async function renderFooter(target = "body") {
-    const existingFooter = document.getElementById(
-        FOOTER_ID
-    );
+    const existingFooter = document.getElementById(FOOTER_ID);
 
     if (existingFooter) {
         return existingFooter;
@@ -509,19 +417,14 @@ export async function renderFooter(target = "body") {
             !container ||
             typeof container.appendChild !== "function"
         ) {
-            throw new Error(
-                "Footer target container was not found."
-            );
+            throw new Error(ERROR_MESSAGES.INVALID_TARGET);
         }
 
         const config = await loadCentralConfig();
 
-        await loadSharedStyles(
-            config.sharedStyleURL
-        );
+        await loadSharedStyles(config.sharedStyleURL);
 
-        const existingAfterLoad =
-            document.getElementById(FOOTER_ID);
+        const existingAfterLoad = document.getElementById(FOOTER_ID);
 
         if (existingAfterLoad) {
             return existingAfterLoad;
@@ -552,9 +455,7 @@ export async function renderFooter(target = "body") {
 }
 
 async function initializeAutomaticFooter() {
-    const target = document.querySelector(
-        "[data-josjis-footer]"
-    );
+    const target = document.querySelector("[data-josjis-footer]");
 
     if (!target) {
         return;
@@ -564,15 +465,15 @@ async function initializeAutomaticFooter() {
         await renderFooter(target);
     } catch (error) {
         console.error(
-            "JosJis automatic footer initialization failed:",
+            "[JosJis Shared Footer] Automatic initialization failed:",
             error
         );
     }
 }
 
-// ============================================================
+// ------------------------------------------------------------
 // Module Initialization
-// ============================================================
+// ------------------------------------------------------------
 
 if (document.readyState === "loading") {
     document.addEventListener(
@@ -584,9 +485,9 @@ if (document.readyState === "loading") {
     initializeAutomaticFooter();
 }
 
-// ============================================================
+// ------------------------------------------------------------
 // Module Exports
-// ============================================================
+// ------------------------------------------------------------
 
 export default {
     renderFooter

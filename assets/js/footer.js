@@ -240,6 +240,10 @@ function generateFooterHTML(config) {
                     <a href="${escapeHTML(pageURL("roadmap.html"))}">
                         Roadmap
                     </a>
+
+                    <a href="${escapeHTML(pageURL("txcard.html"))}">
+                        TxCard
+                    </a>
                 </div>
 
                 <div class="footer-links">
@@ -251,6 +255,14 @@ function generateFooterHTML(config) {
 
                     <a href="${escapeHTML(pageURL("liquidity/"))}">
                         Liquidity Center
+                    </a>
+
+                    <a href="${escapeHTML(pageURL("community-lp.html"))}">
+                        Community LP
+                    </a>
+
+                    <a href="${escapeHTML(pageURL("community-builders.html"))}">
+                        Community Builders
                     </a>
 
                     <a href="${escapeHTML(pageURL("dashboard.html"))}">

@@ -1,4 +1,3 @@
-
 /**
  * Centralized wallet access and session synchronization
  * through the shared Reown AppKit instance.
@@ -49,13 +48,21 @@ function normalizeChainId(value) {
             return null;
         }
 
-        if (/^0x[0-9a-f]+$/i.test(normalized)) {
+        const caipMatch = normalized.match(
+            /^eip155:(\d+)$/i
+        );
+
+        if (caipMatch) {
+            chainId = Number(caipMatch[1]);
+        } else if (/^0x[0-9a-f]+$/i.test(normalized)) {
             chainId = Number.parseInt(normalized, 16);
         } else {
             chainId = Number(normalized);
         }
     } else if (typeof value === "number") {
         chainId = value;
+    } else if (typeof value === "bigint") {
+        chainId = Number(value);
     } else {
         return null;
     }
@@ -90,6 +97,23 @@ function normalizeAddress(address) {
     }
 
     return normalized;
+}
+
+function normalizeCaipAddress(address) {
+    if (typeof address !== "string") {
+        return null;
+    }
+
+    const normalized = address.trim();
+    const separator = normalized.lastIndexOf(":");
+
+    if (separator === -1) {
+        return normalizeAddress(normalized);
+    }
+
+    return normalizeAddress(
+        normalized.slice(separator + 1)
+    );
 }
 
 function isValidAddress(address) {
@@ -145,6 +169,112 @@ function buildConnectionStatus(
         correctNetwork,
         ready: connected && correctNetwork
     };
+}
+
+function readAppKitSnapshot() {
+    const appKit = getAppKit();
+
+    const state = appKit.getState();
+
+    return {
+        ...buildConnectionStatus(
+            appKit.getAddress(),
+            appKit.getChainId()
+        ),
+        state
+    };
+}
+
+// ============================================================
+// EVENT PAYLOAD NORMALIZATION
+// ============================================================
+
+function getEventAccountAddress(eventData) {
+    if (
+        !eventData ||
+        typeof eventData !== "object"
+    ) {
+        return null;
+    }
+
+    const directAddress =
+        normalizeAddress(eventData.address) ||
+        normalizeCaipAddress(eventData.caipAddress);
+
+    if (directAddress) {
+        return directAddress;
+    }
+
+    const accounts = Array.isArray(eventData.allAccounts)
+        ? eventData.allAccounts
+        : [];
+
+    for (const account of accounts) {
+        const address =
+            typeof account === "string"
+                ? normalizeAddress(account)
+                : normalizeAddress(account?.address) ||
+                  normalizeCaipAddress(account?.caipAddress);
+
+        if (address) {
+            return address;
+        }
+    }
+
+    return null;
+}
+
+function getEventChainId(eventData) {
+    if (
+        !eventData ||
+        typeof eventData !== "object"
+    ) {
+        return null;
+    }
+
+    const candidates = [
+        eventData.chainId,
+        eventData.caipNetwork?.id,
+        eventData.caipNetworkId,
+        eventData.network?.chainId,
+        eventData.network?.id
+    ];
+
+    for (const candidate of candidates) {
+        const chainId = normalizeChainId(candidate);
+
+        if (chainId !== null) {
+            return chainId;
+        }
+    }
+
+    return null;
+}
+
+function isExplicitlyDisconnected(eventData) {
+    if (
+        !eventData ||
+        typeof eventData !== "object"
+    ) {
+        return false;
+    }
+
+    if (eventData.isConnected === false) {
+        return true;
+    }
+
+    if (
+        typeof eventData.status === "string" &&
+        eventData.status.toLowerCase() === "disconnected"
+    ) {
+        return true;
+    }
+
+    return (
+        Array.isArray(eventData.allAccounts) &&
+        eventData.allAccounts.length === 0 &&
+        eventData.isConnected !== true
+    );
 }
 
 // ============================================================
@@ -311,19 +441,7 @@ export function getConnectionStatus() {
 // ============================================================
 
 export function getSessionSnapshot() {
-    const appKit = getAppKit();
-
-    const state = appKit.getState();
-    const address = appKit.getAddress();
-    const chainId = appKit.getChainId();
-
-    return {
-        ...buildConnectionStatus(
-            address,
-            chainId
-        ),
-        state
-    };
+    return readAppKitSnapshot();
 }
 
 // ============================================================
@@ -453,8 +571,13 @@ export function subscribeSession(
     const cleanups = [];
 
     let active = true;
-    let lastSignature = null;
     let registeredCount = 0;
+
+    let currentSnapshot =
+        readAppKitSnapshot();
+
+    let lastSignature =
+        createSessionSignature(currentSnapshot);
 
     function deliver(snapshot, eventType) {
         if (!active) {
@@ -462,10 +585,15 @@ export function subscribeSession(
         }
 
         try {
-            callback(snapshot, {
-                type: eventType,
-                timestamp: Date.now()
-            });
+            callback(
+                {
+                    ...snapshot
+                },
+                {
+                    type: eventType,
+                    timestamp: Date.now()
+                }
+            );
         } catch (error) {
             console.error(
                 "[josjis] Session callback failed:",
@@ -474,35 +602,149 @@ export function subscribeSession(
         }
     }
 
-    function notify(eventType) {
+    function publish(snapshot, eventType) {
         if (!active) {
             return;
         }
 
-        try {
-            const snapshot = getSessionSnapshot();
+        const signature =
+            createSessionSignature(snapshot);
 
-            const signature =
-                createSessionSignature(snapshot);
+        if (signature === lastSignature) {
+            currentSnapshot = {
+                ...currentSnapshot,
+                ...snapshot
+            };
 
-            if (signature === lastSignature) {
-                return;
-            }
-
-            lastSignature = signature;
-
-            deliver(snapshot, eventType);
-        } catch (error) {
-            console.error(
-                "[josjis] Session notification failed:",
-                error?.message || String(error)
-            );
+            return;
         }
+
+        currentSnapshot = {
+            ...snapshot
+        };
+
+        lastSignature = signature;
+
+        deliver(
+            currentSnapshot,
+            eventType
+        );
+    }
+
+    function refreshFromGetters(eventType) {
+        const latest = readAppKitSnapshot();
+
+        const merged = {
+            ...currentSnapshot,
+            ...latest
+        };
+
+        const getterAddress =
+            normalizeAddress(latest.address);
+
+        const getterChainId =
+            normalizeChainId(latest.chainId);
+
+        if (getterAddress) {
+            merged.address = getterAddress;
+            merged.connected = true;
+        }
+
+        if (getterChainId !== null) {
+            merged.chainId = getterChainId;
+        }
+
+        merged.connected =
+            normalizeAddress(merged.address) !== null;
+
+        merged.correctNetwork =
+            merged.chainId === getConfiguredChainId();
+
+        merged.isPolygon =
+            merged.correctNetwork;
+
+        merged.ready =
+            merged.connected &&
+            merged.correctNetwork;
+
+        publish(merged, eventType);
+    }
+
+    function handleAccountEvent(eventData) {
+        if (!active) {
+            return;
+        }
+
+        const eventAddress =
+            getEventAccountAddress(eventData);
+
+        if (isExplicitlyDisconnected(eventData)) {
+            const disconnected = {
+                ...currentSnapshot,
+                connected: false,
+                address: null,
+                correctNetwork:
+                    currentSnapshot.chainId === getConfiguredChainId(),
+                isPolygon:
+                    currentSnapshot.chainId === getConfiguredChainId(),
+                ready: false
+            };
+
+            publish(disconnected, "account");
+
+            return;
+        }
+
+        if (eventAddress) {
+            const updated = {
+                ...currentSnapshot,
+                ...buildConnectionStatus(
+                    eventAddress,
+                    currentSnapshot.chainId
+                )
+            };
+
+            publish(updated, "account");
+
+            return;
+        }
+
+        refreshFromGetters("account");
+    }
+
+    function handleNetworkEvent(eventData) {
+        if (!active) {
+            return;
+        }
+
+        const eventChainId =
+            getEventChainId(eventData);
+
+        if (eventChainId !== null) {
+            const updated = {
+                ...currentSnapshot,
+                ...buildConnectionStatus(
+                    currentSnapshot.address,
+                    eventChainId
+                )
+            };
+
+            publish(updated, "network");
+
+            return;
+        }
+
+        refreshFromGetters("network");
+    }
+
+    function handleGeneralEvent(eventType) {
+        refreshFromGetters(eventType);
     }
 
     function registerSubscription(
         methodName,
-        eventType
+        eventType,
+        handler
     ) {
         const subscribe = appKit[methodName];
 
@@ -512,7 +754,7 @@ export function subscribeSession(
 
         const subscription = subscribe.call(
             appKit,
-            () => notify(eventType)
+            eventData => handler(eventData)
         );
 
         cleanups.push(
@@ -523,30 +765,28 @@ export function subscribeSession(
     }
 
     try {
-        const initialSnapshot =
-            getSessionSnapshot();
-
-        lastSignature =
-            createSessionSignature(initialSnapshot);
-
         registerSubscription(
             "subscribeState",
-            "state"
+            "state",
+            () => handleGeneralEvent("state")
         );
 
         registerSubscription(
             "subscribeAccount",
-            "account"
+            "account",
+            handleAccountEvent
         );
 
         registerSubscription(
             "subscribeNetwork",
-            "network"
+            "network",
+            handleNetworkEvent
         );
 
         registerSubscription(
             "subscribeProviders",
-            "provider"
+            "provider",
+            () => handleGeneralEvent("provider")
         );
 
         if (registeredCount === 0) {
@@ -557,7 +797,7 @@ export function subscribeSession(
 
         if (emitCurrent) {
             deliver(
-                initialSnapshot,
+                currentSnapshot,
                 "initial"
             );
         }
@@ -601,5 +841,27 @@ export function getWalletInfo() {
 // ============================================================
 
 export {
+    modal
+};
+
+export default {
+    getWalletState,
+    getAddress,
+    getChainId,
+    isConnected,
+    isCorrectNetwork,
+    isPolygon,
+    isWalletReady,
+    getConnectionStatus,
+    getSessionSnapshot,
+    openConnectModal,
+    disconnectWallet,
+    openNetworkModal,
+    subscribeState,
+    subscribeAccount,
+    subscribeNetwork,
+    subscribeProviders,
+    subscribeSession,
+    getWalletInfo,
     modal
 };

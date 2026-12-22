@@ -52,9 +52,16 @@ Example file: "member/staking/index.html"
 </head>
 
 <body>
+  <!-- Shared Header Target -->
+  <div data-josjis-header></div>
+
+  <!-- Main Page Content -->
   <main class="page-name">
     <!-- Page content -->
   </main>
+
+  <!-- Shared Footer Target -->
+  <div data-josjis-footer></div>
 
   <!-- Page Entry Point -->
   <script type="module" src="./page.js"></script>
@@ -72,10 +79,12 @@ Every new HTML page should follow these requirements:
 - Set a meaningful page title.
 - Include a relevant meta description.
 - Use the shared stylesheet when the page belongs to the main josjis website.
-- Load shared header, footer, and component modules when required by the page.
+- Load shared header and footer modules when required.
+- Provide the required header and footer target elements when using their automatic initialization.
+- Load shared component modules only when required.
 - Use page-specific CSS only when necessary.
 - Load JavaScript using "type="module"".
-- Keep page content inside a semantic main element.
+- Keep page content inside a semantic "main" element.
 - Use semantic HTML elements where appropriate.
 
 3. Shared Application Integration
@@ -90,8 +99,27 @@ Follow these rules:
 - Use the central configuration loader instead of hardcoding shared application settings.
 - Use the Core architecture for Web3 functionality.
 - Do not create separate wallet connections, AppKit instances, or RPC implementations inside individual pages.
+- Use the designated shared header and footer target attributes.
 
-Shared module paths must be adjusted according to the HTML file's directory.
+Shared layout targets:
+
+Attribute| Purpose
+"data-josjis-header"| Header insertion target
+"data-josjis-footer"| Footer insertion target
+
+Example:
+
+<body>
+  <div data-josjis-header></div>
+
+  <main class="page-name">
+    <!-- Page content -->
+  </main>
+
+  <div data-josjis-footer></div>
+</body>
+
+The shared module paths must be adjusted according to the HTML file's directory.
 
 4. CSS Integration
 
@@ -108,6 +136,7 @@ Rules:
 - Keep page-specific styles in the page's own stylesheet.
 - Use lowercase kebab-case for CSS class names.
 - Avoid inline styles unless there is a clear technical reason.
+- Verify relative stylesheet paths before deployment.
 
 5. JavaScript Integration
 
@@ -122,9 +151,11 @@ Rules:
 - Keep application logic outside HTML.
 - Use JavaScript modules.
 - Import shared functionality from the appropriate project modules.
-- Use the central Core entry point for Web3 operations.
+- Use "assets/js/core/index.js" as the central Core entry point for Web3 operations, with the correct relative path.
 - Avoid inline JavaScript.
 - Do not hardcode contract addresses, RPC endpoints, or shared application configuration.
+- Do not initialize duplicate wallet connections, AppKit instances, or RPC providers.
+- Load only the modules required by the page.
 
 6. Accessibility and Maintainability
 
@@ -137,6 +168,8 @@ Every page should:
 - Avoid unnecessary nested elements.
 - Keep HTML structure readable and maintainable.
 - Avoid duplicate element IDs.
+- Ensure interactive elements are accessible by keyboard.
+- Use appropriate button types and form attributes.
 
 7. Final Checklist
 
@@ -146,15 +179,19 @@ Before committing a new HTML page, verify:
 - [ ] Correct relative file paths.
 - [ ] Page title and metadata are defined.
 - [ ] Shared CSS is loaded where required.
-- [ ] Shared components are integrated where required.
+- [ ] Shared header and footer modules are loaded where required.
+- [ ] Header target uses "data-josjis-header".
+- [ ] Footer target uses "data-josjis-footer".
+- [ ] Shared component modules are loaded where required.
 - [ ] Page-specific CSS is loaded where required.
 - [ ] JavaScript uses ES modules.
 - [ ] Web3 functionality uses the existing Core architecture.
 - [ ] No duplicated shared functionality.
+- [ ] No duplicate wallet or AppKit initialization.
 - [ ] No hardcoded shared configuration.
 - [ ] Responsive layout and accessibility are considered.
 - [ ] All referenced files exist.
 
 ---
 
-Important: This template is a structural reference, not a requirement to use every shared module on every page. Include only the dependencies required by the page and always verify relative paths before deployment.
+Important: This template is a structural reference, not a requirement to use every shared module on every page. Include only the dependencies required by the page. Always verify relative paths, shared component targets, and module requirements before deployment.

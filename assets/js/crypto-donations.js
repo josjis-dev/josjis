@@ -44,7 +44,7 @@ const TOKEN_CONFIG = {
         managerSymbol: Registry.NETWORK.SYMBOL,
         displaySymbol: Registry.NETWORK.SYMBOL
     },
-    USDT: {
+    USDT0: {
         title: "USDT0 Donation",
         description: "Support josjis using USDT0 on Polygon.",
         button: "Donate USDT0",
@@ -132,7 +132,9 @@ function parseAmountToRaw(value, decimals) {
     }
 
     const normalizedFraction = fraction.padEnd(decimals, "0");
-    const raw = BigInt(whole) * (10n ** BigInt(decimals)) +
+
+    const raw =
+        BigInt(whole) * (10n ** BigInt(decimals)) +
         BigInt(normalizedFraction || "0");
 
     if (raw <= 0n) {
@@ -459,6 +461,10 @@ async function handleDonation() {
         return;
     }
 
+    isSending = true;
+    elements.donateButton.disabled = true;
+    elements.donateButton.textContent = "Checking Donation...";
+
     try {
         clearStatus();
 
@@ -517,8 +523,19 @@ async function handleDonation() {
             );
         }
 
-        isSending = true;
-        elements.donateButton.disabled = true;
+        const currentSession = Wallet.getSessionSnapshot();
+
+        if (
+            !currentSession.connected ||
+            !currentSession.correctNetwork ||
+            currentSession.address?.toLowerCase() !==
+                session.address.toLowerCase()
+        ) {
+            throw new Error(
+                "Wallet session changed. Please check your wallet and try again."
+            );
+        }
+
         elements.donateButton.textContent = "Waiting for Confirmation...";
 
         showStatus(
@@ -572,7 +589,7 @@ async function handleDonation() {
         isSending = false;
         elements.donateButton.disabled = false;
         elements.donateButton.textContent =
-            TOKEN_CONFIG[getSelectedToken()].button;
+            TOKEN_CONFIG[getSelectedToken()]?.button || "Donate";
     }
 }
 

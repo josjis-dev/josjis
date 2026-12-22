@@ -1,24 +1,68 @@
 
+/**
+ * ============================================================
+ * Project: josjis
+ * File: assets/css/shared-layout.css
+ * Description: Provides centralized styles for shared website
+ *              header and footer components.
+ *
+ * Responsibilities:
+ * - Style the shared responsive navigation header.
+ * - Support website, app, staking, and liquidity navigation.
+ * - Style dropdown menus and mobile navigation.
+ * - Style the shared website footer.
+ * - Maintain consistent typography and visual identity.
+ *
+ * Dependencies:
+ * - assets/js/header.js
+ * - assets/js/footer.js
+ *
+ * Architecture:
+ * - Shared Interface Stylesheet
+ * - Responsive Design
+ * - Centralized Layout
+ * ============================================================
+ */
+
+/* ------------------------------------------------------------
+   Global Variables
+------------------------------------------------------------ */
+
 :root {
     --josjis-primary: #8b5cf6;
     --josjis-primary-hover: #a78bfa;
     --josjis-accent: #c084fc;
+
     --josjis-background: #0c0914;
     --josjis-surface: #151020;
     --josjis-surface-light: #1d172b;
+
     --josjis-text: #f5f3ff;
     --josjis-text-secondary: #a8a0b8;
+
     --josjis-border: rgba(255, 255, 255, 0.09);
+
     --josjis-footer-background: #0a0711;
     --josjis-footer-max-width: 1200px;
+
     --josjis-transition: 0.25s ease;
 }
+
+/* ------------------------------------------------------------
+   Shared Component Base
+------------------------------------------------------------ */
 
 #josjis-shared-header,
 #josjis-shared-footer {
     width: 100%;
     box-sizing: border-box;
-    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family:
+        Inter,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
     color: var(--josjis-text);
 }
 
@@ -27,7 +71,9 @@
     box-sizing: border-box;
 }
 
-/* HEADER */
+/* ------------------------------------------------------------
+   Header
+------------------------------------------------------------ */
 
 #josjis-shared-header {
     position: relative;
@@ -38,16 +84,26 @@
 #josjis-shared-header .site-header {
     position: relative;
     z-index: 1000;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
+
     gap: 24px;
+
     width: 100%;
     min-height: 76px;
+
     margin: 0;
-    padding: 12px max(24px, calc((100% - var(--josjis-footer-max-width)) / 2));
+    padding: 12px max(
+        24px,
+        calc((100% - var(--josjis-footer-max-width)) / 2)
+    );
+
     background: rgba(12, 9, 20, 0.96);
+
     border-bottom: 1px solid var(--josjis-border);
+
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
 }
@@ -55,22 +111,31 @@
 #josjis-shared-header .logo {
     display: inline-flex;
     align-items: center;
+
     flex-shrink: 0;
+
     color: var(--josjis-primary-hover);
+
     font-size: 22px;
     font-weight: 800;
-    text-decoration: none;
     letter-spacing: 0.2px;
+
+    text-decoration: none;
+
+    transition: color var(--josjis-transition);
 }
 
 #josjis-shared-header .logo:hover {
     color: var(--josjis-accent);
 }
 
+/* Main Navigation */
+
 #josjis-shared-header .main-nav {
     display: flex;
     align-items: center;
     justify-content: flex-end;
+
     flex-wrap: wrap;
     gap: 18px;
 }
@@ -78,10 +143,14 @@
 #josjis-shared-header .main-nav > a {
     display: inline-flex;
     align-items: center;
+
     padding: 8px 0;
+
     color: var(--josjis-text-secondary);
+
     font-size: 13px;
     text-decoration: none;
+
     transition: color var(--josjis-transition);
 }
 
@@ -90,10 +159,22 @@
     color: var(--josjis-primary-hover);
 }
 
-/* DROPDOWN */
+/* Header Mode Support */
+
+#josjis-shared-header [data-header-mode="website"],
+#josjis-shared-header [data-header-mode="app"],
+#josjis-shared-header [data-header-mode="staking"],
+#josjis-shared-header [data-header-mode="liquidity"] {
+    width: 100%;
+}
+
+/* ------------------------------------------------------------
+   Dropdown Navigation
+------------------------------------------------------------ */
 
 #josjis-shared-header .nav-dropdown {
     position: relative;
+
     display: flex;
     align-items: center;
 }
@@ -101,14 +182,20 @@
 #josjis-shared-header .dropdown-toggle {
     display: inline-flex;
     align-items: center;
+
     gap: 6px;
     padding: 8px 0;
+
     border: 0;
     background: transparent;
+
     color: var(--josjis-text-secondary);
+
     font-family: inherit;
     font-size: 13px;
+
     cursor: pointer;
+
     transition: color var(--josjis-transition);
 }
 
@@ -120,9 +207,12 @@
 
 #josjis-shared-header .dropdown-arrow {
     display: inline-block;
+
     margin-left: 3px;
+
     font-size: 16px;
     line-height: 1;
+
     transition: transform var(--josjis-transition);
 }
 
@@ -134,13 +224,19 @@
     position: absolute;
     top: calc(100% + 8px);
     left: 0;
+
     z-index: 1100;
+
     display: none;
+
     min-width: 205px;
     padding: 8px;
+
     background: var(--josjis-surface);
+
     border: 1px solid var(--josjis-border);
     border-radius: 10px;
+
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
 }
 
@@ -150,13 +246,20 @@
 
 #josjis-shared-header .dropdown-menu a {
     display: block;
+
     padding: 10px 12px;
+
     border-radius: 7px;
+
     color: var(--josjis-text-secondary);
+
     font-size: 13px;
     text-decoration: none;
     white-space: nowrap;
-    transition: background var(--josjis-transition), color var(--josjis-transition);
+
+    transition:
+        background var(--josjis-transition),
+        color var(--josjis-transition);
 }
 
 #josjis-shared-header .dropdown-menu a:hover,
@@ -165,28 +268,43 @@
     color: var(--josjis-primary-hover);
 }
 
-/* MOBILE MENU BUTTON */
+/* ------------------------------------------------------------
+   Mobile Menu Button
+------------------------------------------------------------ */
 
 #josjis-shared-header .menu-toggle {
     display: none;
+
     flex-shrink: 0;
+
     width: 42px;
     height: 38px;
+
     padding: 7px 8px;
+
     border: 1px solid var(--josjis-border);
     border-radius: 8px;
+
     background: transparent;
+
     cursor: pointer;
 }
 
 #josjis-shared-header .menu-toggle span {
     display: block;
+
     width: 100%;
     height: 2px;
+
     margin: 5px 0;
+
     border-radius: 5px;
+
     background: var(--josjis-text);
-    transition: transform var(--josjis-transition), opacity var(--josjis-transition);
+
+    transition:
+        transform var(--josjis-transition),
+        opacity var(--josjis-transition);
 }
 
 #josjis-shared-header .menu-toggle:hover {
@@ -205,42 +323,58 @@
     transform: translateY(-7px) rotate(-45deg);
 }
 
-/* FOOTER */
+/* ------------------------------------------------------------
+   Footer
+------------------------------------------------------------ */
 
 #josjis-shared-footer .site-footer {
     position: relative;
+
     width: 100%;
+
     overflow: hidden;
+
     padding: 64px 24px 24px;
+
     border-top: 1px solid var(--josjis-border);
+
     background: linear-gradient(
         180deg,
         #100b1a 0%,
         var(--josjis-footer-background) 100%
     );
+
     color: var(--josjis-text);
 }
 
 #josjis-shared-footer .footer-content {
     display: grid;
+
     grid-template-columns: 1.5fr 1fr 1fr 1fr;
+
     align-items: start;
     gap: 42px;
+
     width: 100%;
     max-width: var(--josjis-footer-max-width);
+
     margin: 0 auto;
 }
 
 #josjis-shared-footer .footer-brand h3 {
     margin: 0 0 14px;
+
     color: var(--josjis-text);
+
     font-size: 25px;
     font-weight: 800;
 }
 
 #josjis-shared-footer .footer-brand > p:first-of-type {
     margin: 0 0 14px;
+
     color: var(--josjis-accent);
+
     font-size: 14px;
     font-weight: 600;
     line-height: 1.7;
@@ -248,8 +382,11 @@
 
 #josjis-shared-footer .footer-description {
     max-width: 310px;
+
     margin: 0;
+
     color: var(--josjis-text-secondary);
+
     font-size: 13px;
     line-height: 1.9;
 }
@@ -258,7 +395,9 @@
 #josjis-shared-footer .footer-social h4,
 #josjis-shared-footer .footer-contract h4 {
     margin: 0 0 20px;
+
     color: var(--josjis-text);
+
     font-size: 14px;
     font-weight: 700;
 }
@@ -268,17 +407,24 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+
     gap: 12px;
 }
 
 #josjis-shared-footer .footer-links a,
 #josjis-shared-footer .footer-social a {
     display: inline-block;
+
     color: var(--josjis-text-secondary);
+
     font-size: 13px;
     line-height: 1.6;
+
     text-decoration: none;
-    transition: color var(--josjis-transition), transform var(--josjis-transition);
+
+    transition:
+        color var(--josjis-transition),
+        transform var(--josjis-transition);
 }
 
 #josjis-shared-footer .footer-links a:hover,
@@ -287,13 +433,18 @@
     transform: translateX(3px);
 }
 
+/* Footer Contract */
+
 #josjis-shared-footer .footer-contract {
     width: 100%;
     max-width: var(--josjis-footer-max-width);
+
     margin: 48px auto 0;
     padding: 25px;
+
     border: 1px solid var(--josjis-border);
     border-radius: 14px;
+
     background: var(--josjis-surface);
 }
 
@@ -303,7 +454,9 @@
 
 #josjis-shared-footer .footer-contract > p {
     margin: 0 0 12px;
+
     color: var(--josjis-text-secondary);
+
     font-size: 13px;
     line-height: 1.7;
 }
@@ -311,19 +464,26 @@
 #josjis-shared-footer .contract-address {
     display: flex;
     align-items: center;
+
     width: 100%;
+
     padding: 13px 15px;
+
     overflow-wrap: anywhere;
+
     border: 1px solid var(--josjis-border);
     border-radius: 9px;
+
     background: var(--josjis-background);
 }
 
 #josjis-shared-footer .contract-address a {
     color: var(--josjis-primary-hover);
+
     font-size: 13px;
     font-weight: 600;
     line-height: 1.7;
+
     text-decoration: none;
     overflow-wrap: anywhere;
 }
@@ -335,30 +495,41 @@
 
 #josjis-shared-footer .footer-contract .footer-contract-note {
     margin: 13px 0 0;
+
     font-size: 12px;
     line-height: 1.7;
 }
+
+/* Footer Bottom */
 
 #josjis-shared-footer .footer-bottom {
     display: flex;
     align-items: center;
     justify-content: space-between;
+
     gap: 15px;
+
     width: 100%;
     max-width: var(--josjis-footer-max-width);
+
     margin: 35px auto 0;
     padding-top: 22px;
+
     border-top: 1px solid var(--josjis-border);
 }
 
 #josjis-shared-footer .footer-bottom p {
     margin: 0;
+
     color: var(--josjis-text-secondary);
+
     font-size: 12px;
     line-height: 1.7;
 }
 
-/* ACCESSIBILITY */
+/* ------------------------------------------------------------
+   Accessibility
+------------------------------------------------------------ */
 
 #josjis-shared-header a:focus-visible,
 #josjis-shared-header button:focus-visible,
@@ -367,7 +538,9 @@
     outline-offset: 4px;
 }
 
-/* TABLET */
+/* ------------------------------------------------------------
+   Tablet Layout
+------------------------------------------------------------ */
 
 @media (max-width: 900px) {
     #josjis-shared-header .site-header {
@@ -399,13 +572,17 @@
     }
 }
 
-/* MOBILE */
+/* ------------------------------------------------------------
+   Mobile Layout
+------------------------------------------------------------ */
 
 @media (max-width: 700px) {
     #josjis-shared-header .site-header {
         min-height: 66px;
+
         flex-wrap: wrap;
         gap: 12px;
+
         padding: 12px 18px;
     }
 
@@ -419,10 +596,14 @@
 
     #josjis-shared-header .main-nav {
         display: none;
+
         flex: 0 0 100%;
+
         flex-direction: column;
         align-items: stretch;
+
         gap: 0;
+
         width: 100%;
         padding-top: 8px;
     }
@@ -433,38 +614,50 @@
 
     #josjis-shared-header .main-nav > a {
         display: block;
+
         padding: 12px 10px;
+
         border-top: 1px solid var(--josjis-border);
+
         font-size: 14px;
     }
 
     #josjis-shared-header .nav-dropdown {
         display: block;
+
         width: 100%;
+
         border-top: 1px solid var(--josjis-border);
     }
 
     #josjis-shared-header .dropdown-toggle {
         justify-content: space-between;
+
         width: 100%;
         padding: 12px 10px;
+
         font-size: 14px;
         text-align: left;
     }
 
     #josjis-shared-header .dropdown-menu {
         position: static;
+
         width: 100%;
         min-width: 0;
+
         padding: 0 0 8px 15px;
+
         border: 0;
         border-radius: 0;
+
         background: transparent;
         box-shadow: none;
     }
 
     #josjis-shared-header .dropdown-menu a {
         padding: 10px 12px;
+
         font-size: 13px;
         white-space: normal;
     }
@@ -518,13 +711,17 @@
     #josjis-shared-footer .footer-bottom {
         flex-direction: column;
         align-items: flex-start;
+
         gap: 8px;
+
         margin-top: 25px;
         padding-top: 18px;
     }
 }
 
-/* SMALL MOBILE */
+/* ------------------------------------------------------------
+   Small Mobile Layout
+------------------------------------------------------------ */
 
 @media (max-width: 360px) {
     #josjis-shared-header .site-header {
@@ -547,7 +744,9 @@
     }
 }
 
-/* REDUCED MOTION */
+/* ------------------------------------------------------------
+   Reduced Motion
+------------------------------------------------------------ */
 
 @media (prefers-reduced-motion: reduce) {
     #josjis-shared-header *,

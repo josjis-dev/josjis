@@ -27,7 +27,9 @@
 │       │   ├── error
 │       │   │   ├── error-classifier.js
 │       │   │   ├── error-constants.js
-│       │   │   └── error-normalizer.js
+│       │   │   ├── error-logger.js
+│       │   │   ├── error-normalizer.js
+│       │   │   └── runtime-error-monitor.js
 │       │   ├── error-manager.js
 │       │   ├── index.js
 │       │   ├── public
@@ -125,4 +127,4 @@
 ├── txcard.html
 └── utility.html
 
-17 directories, 109 files
+17 directories, 111 files

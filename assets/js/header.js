@@ -1,48 +1,174 @@
 
+/**
+ * ============================================================
+ * Project: josjis
+ * File: assets/js/header.js
+ * Description: Provides the centralized responsive navigation
+ *              header for the josjis ecosystem.
+ *
+ * Responsibilities:
+ * - Load application settings from the central configuration.
+ * - Detect the current website or application mode.
+ * - Generate navigation menus for each application.
+ * - Load the centralized layout stylesheet.
+ * - Manage dropdown and responsive navigation interactions.
+ * - Highlight the active navigation item.
+ *
+ * Dependencies:
+ * - config/config-loader.js
+ * - assets/css/shared-layout.css
+ *
+ * Public API:
+ * - renderHeader()
+ *
+ * Architecture:
+ * - ES Module
+ * - Shared Interface Component
+ * - Central Configuration Integrated
+ * ============================================================
+ */
+
+// ------------------------------------------------------------
+// Imports
+// ------------------------------------------------------------
+
 import {
     configReady,
     getConfig
 } from "../../config/config-loader.js";
+
+// ------------------------------------------------------------
+// Constants
+// ------------------------------------------------------------
 
 const HEADER_ID = "josjis-shared-header";
 const HEADER_STYLE_ID = "josjis-shared-dropdown-style";
 const HEADER_INIT_KEY = "__josjisSharedHeaderInitialized";
 const SHARED_STYLE_ATTRIBUTE = "data-josjis-shared-layout";
 
-const NAVIGATION = [
-    { label: "Home", path: "/" },
-    { label: "How to Buy", path: "/buy-jjs.html" },
-    { label: "About", path: "/about.html" },
-    {
-        label: "Token",
-        children: [
-            { label: "Tokenomics", path: "/tokenomics.html" },
-            { label: "Utility", path: "/utility.html" }
-        ]
-    },
-    {
-        label: "Ecosystem",
-        children: [
-            { label: "Ecosystem Overview", path: "/ecosystem.html" },
-            { label: "Liquidity Center", path: "/liquidity/" },
-            { label: "Community LP", path: "/community-lp.html" },
-            { label: "Community Builders", path: "/community-builders.html" }
-        ]
-    },
-    { label: "Dashboard", path: "/dashboard.html" },
-    { label: "TxCard", path: "/txcard.html" },
-    { label: "Member Area", path: "/member.html" },
-    {
-        label: "Community",
-        children: [
-            { label: "Donate", path: "/crypto-donations.html" },
-            { label: "Roadmap", path: "/roadmap.html" },
-            { label: "Contact", path: "/contact.html" }
-        ]
-    }
-];
+const SUPPORTED_MODES = Object.freeze([
+    "website",
+    "app",
+    "staking",
+    "liquidity"
+]);
+
+const NAVIGATION = Object.freeze({
+    website: [
+        { label: "Home", path: "/" },
+        { label: "How to Buy", path: "/buy-jjs.html" },
+        { label: "About", path: "/about.html" },
+        {
+            label: "Token",
+            children: [
+                { label: "Tokenomics", path: "/tokenomics.html" },
+                { label: "Utility", path: "/utility.html" }
+            ]
+        },
+        {
+            label: "Ecosystem",
+            children: [
+                { label: "Ecosystem Overview", path: "/ecosystem.html" },
+                { label: "Liquidity Center", path: "/liquidity/" },
+                { label: "Community LP", path: "/community-lp.html" },
+                {
+                    label: "Community Builders",
+                    path: "/community-builders.html"
+                }
+            ]
+        },
+        { label: "Dashboard", destination: "app", path: "/dashboard.html" },
+        { label: "TxCard", path: "/txcard.html" },
+        { label: "Member Area", destination: "app", path: "/member/" },
+        {
+            label: "Community",
+            children: [
+                { label: "Donate", path: "/crypto-donations.html" },
+                { label: "Roadmap", path: "/roadmap.html" },
+                { label: "Contact", path: "/contact.html" }
+            ]
+        }
+    ],
+
+    app: [
+        { label: "Home", destination: "app", path: "/" },
+        { label: "Dashboard", destination: "app", path: "/dashboard.html" },
+        { label: "Member Area", destination: "app", path: "/member/" },
+        {
+            label: "My Assets",
+            destination: "app",
+            path: "/member/my-assets/"
+        },
+        {
+            label: "Services",
+            children: [
+                {
+                    label: "Staking",
+                    destination: "staking",
+                    path: "/"
+                },
+                {
+                    label: "Liquidity Center",
+                    destination: "website",
+                    path: "/liquidity/"
+                }
+            ]
+        },
+        {
+            label: "Official Website",
+            destination: "website",
+            path: "/"
+        }
+    ],
+
+    staking: [
+        { label: "App Home", destination: "app", path: "/" },
+        { label: "Dashboard", destination: "app", path: "/dashboard.html" },
+        { label: "Member Area", destination: "app", path: "/member/" },
+        { label: "Staking", destination: "staking", path: "/" },
+        {
+            label: "Liquidity",
+            destination: "website",
+            path: "/liquidity/"
+        },
+        {
+            label: "Official Website",
+            destination: "website",
+            path: "/"
+        }
+    ],
+
+    liquidity: [
+        { label: "Website", destination: "website", path: "/" },
+        { label: "Dashboard", destination: "app", path: "/dashboard.html" },
+        { label: "Member Area", destination: "app", path: "/member/" },
+        { label: "Staking", destination: "staking", path: "/" },
+        {
+            label: "Liquidity Center",
+            destination: "website",
+            path: "/liquidity/"
+        }
+    ]
+});
+
+const ERROR_MESSAGES = Object.freeze({
+    INVALID_CONFIG: "Required header configuration is missing.",
+    INVALID_MODE: "Unsupported header navigation mode.",
+    INVALID_TARGET: "Header target element was not found.",
+    INVALID_URL: "Invalid application URL in central configuration.",
+    INVALID_PROTOCOL: "Unsupported application URL protocol.",
+    STYLE_LOAD_FAILED: "Unable to load shared layout stylesheet."
+});
+
+// ------------------------------------------------------------
+// Private State
+// ------------------------------------------------------------
 
 let headerRenderPromise = null;
+
+// ------------------------------------------------------------
+// Private Functions
+// ------------------------------------------------------------
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -54,37 +180,59 @@ function escapeHTML(value) {
     })[character]);
 }
 
+function normalizePath(path) {
+    if (!path || path === "/") {
+        return "/";
+    }
+
+    return path.replace(/\/+$/, "") || "/";
+}
+
 function normalizeWebsiteURL(value) {
     let url;
 
     try {
         url = new URL(value);
     } catch {
-        throw new Error("Invalid website URL in central configuration.");
+        throw new Error(ERROR_MESSAGES.INVALID_URL);
     }
 
     if (!["https:", "http:"].includes(url.protocol)) {
-        throw new Error("Unsupported website URL protocol.");
+        throw new Error(ERROR_MESSAGES.INVALID_PROTOCOL);
     }
 
     if (url.username || url.password) {
-        throw new Error("Website URL must not contain credentials.");
+        throw new Error(ERROR_MESSAGES.INVALID_URL);
     }
 
     url.search = "";
     url.hash = "";
-
-    if (!url.pathname.endsWith("/")) {
-        url.pathname += "/";
-    }
+    url.pathname = "/";
 
     return url;
+}
+
+function createApplicationURLs(websiteURL) {
+    const baseHostname = websiteURL.hostname.replace(/^www\./, "");
+
+    const appURL = new URL(websiteURL.href);
+    appURL.hostname = `app.${baseHostname}`;
+
+    const stakingURL = new URL(websiteURL.href);
+    stakingURL.hostname = `staking.${baseHostname}`;
+
+    return {
+        websiteURL,
+        appURL,
+        stakingURL
+    };
 }
 
 async function loadHeaderConfig() {
     await configReady;
 
     const config = getConfig();
+
     const appName = config?.app?.name;
     const websiteUrl = config?.app?.websiteUrl;
 
@@ -94,36 +242,88 @@ async function loadHeaderConfig() {
         typeof websiteUrl !== "string" ||
         !websiteUrl.trim()
     ) {
-        throw new Error("Required header configuration is missing.");
+        throw new Error(ERROR_MESSAGES.INVALID_CONFIG);
     }
 
-    const baseURL = normalizeWebsiteURL(websiteUrl);
+    const websiteURL = normalizeWebsiteURL(websiteUrl);
+    const applicationURLs = createApplicationURLs(websiteURL);
 
     return {
         appName: appName.trim(),
-        websiteUrl: baseURL.href,
+        ...applicationURLs,
         sharedStyleURL: new URL(
             "assets/css/shared-layout.css",
-            baseURL
+            websiteURL
         ).href
     };
 }
 
-function createPageURL(path, websiteUrl) {
+function detectHeaderMode(target) {
+    const explicitMode =
+        target?.dataset?.josjisHeaderMode ||
+        document.body?.dataset?.josjisHeaderMode;
+
+    if (explicitMode) {
+        if (!SUPPORTED_MODES.includes(explicitMode)) {
+            throw new Error(ERROR_MESSAGES.INVALID_MODE);
+        }
+
+        return explicitMode;
+    }
+
+    const hostname = window.location.hostname.toLowerCase();
+    const pathname = normalizePath(window.location.pathname);
+
+    if (hostname.startsWith("app.")) {
+        return "app";
+    }
+
+    if (hostname.startsWith("staking.")) {
+        return "staking";
+    }
+
+    if (hostname.startsWith("liquidity.")) {
+        return "liquidity";
+    }
+
+    if (pathname === "/liquidity") {
+        return "liquidity";
+    }
+
+    return "website";
+}
+
+function getDestinationURL(item, config, mode) {
+    const destination = item.destination || mode;
+
+    const destinations = {
+        website: config.websiteURL,
+        app: config.appURL,
+        staking: config.stakingURL
+    };
+
+    const baseURL = destinations[destination];
+
+    if (!baseURL) {
+        throw new Error(
+            `Navigation destination is not configured: ${destination}`
+        );
+    }
+
     return new URL(
-        String(path ?? "").replace(/^\/+/, ""),
-        websiteUrl
+        String(item.path ?? "").replace(/^\/+/, ""),
+        baseURL
     ).href;
 }
 
-function normalizePath(path) {
-    if (!path || path === "/") {
-        return "/";
+function getNavigation(mode) {
+    const navigation = NAVIGATION[mode];
+
+    if (!navigation) {
+        throw new Error(ERROR_MESSAGES.INVALID_MODE);
     }
 
-    const normalized = path.replace(/\/+$/, "");
-
-    return normalized || "/";
+    return navigation;
 }
 
 async function loadSharedStyles(styleURL) {
@@ -137,11 +337,16 @@ async function loadSharedStyles(styleURL) {
         }
 
         await new Promise((resolve, reject) => {
-            existingStyle.addEventListener("load", resolve, { once: true });
+            existingStyle.addEventListener(
+                "load",
+                resolve,
+                { once: true }
+            );
+
             existingStyle.addEventListener(
                 "error",
                 () => reject(
-                    new Error("Shared layout stylesheet failed to load.")
+                    new Error(ERROR_MESSAGES.STYLE_LOAD_FAILED)
                 ),
                 { once: true }
             );
@@ -161,8 +366,9 @@ async function loadSharedStyles(styleURL) {
 
         stylesheet.onerror = () => {
             stylesheet.remove();
+
             reject(
-                new Error("Unable to load shared layout stylesheet.")
+                new Error(ERROR_MESSAGES.STYLE_LOAD_FAILED)
             );
         };
     });
@@ -214,15 +420,15 @@ function loadDropdownStyles() {
     document.head.appendChild(style);
 }
 
-function generateNavigationHTML(items, websiteUrl) {
+function generateNavigationHTML(items, config, mode) {
     return items.map((item, index) => {
-        if (item.path) {
-            const url = createPageURL(item.path, websiteUrl);
+        if (item.path !== undefined) {
+            const url = getDestinationURL(item, config, mode);
 
             return `
                 <a
                     href="${escapeHTML(url)}"
-                    data-page="${escapeHTML(item.path)}"
+                    data-page-url="${escapeHTML(url)}"
                 >
                     ${escapeHTML(item.label)}
                 </a>
@@ -236,12 +442,12 @@ function generateNavigationHTML(items, websiteUrl) {
         const submenuId = `josjis-submenu-${index}`;
 
         const submenuHTML = item.children.map(child => {
-            const url = createPageURL(child.path, websiteUrl);
+            const url = getDestinationURL(child, config, mode);
 
             return `
                 <a
                     href="${escapeHTML(url)}"
-                    data-page="${escapeHTML(child.path)}"
+                    data-page-url="${escapeHTML(url)}"
                 >
                     ${escapeHTML(child.label)}
                 </a>
@@ -271,11 +477,23 @@ function generateNavigationHTML(items, websiteUrl) {
     }).join("");
 }
 
-function generateHeaderHTML(config) {
-    const homeURL = createPageURL("/", config.websiteUrl);
+function generateHeaderHTML(config, mode) {
+    const homeURL = getDestinationURL(
+        {
+            destination: mode === "website" ? "website" : mode,
+            path: "/"
+        },
+        config,
+        mode
+    );
+
+    const navigation = getNavigation(mode);
 
     return `
-        <header class="site-header">
+        <header
+            class="site-header"
+            data-header-mode="${escapeHTML(mode)}"
+        >
             <a
                 href="${escapeHTML(homeURL)}"
                 class="logo"
@@ -303,8 +521,9 @@ function generateHeaderHTML(config) {
                 aria-label="Main navigation"
             >
                 ${generateNavigationHTML(
-                    NAVIGATION,
-                    config.websiteUrl
+                    navigation,
+                    config,
+                    mode
                 )}
             </nav>
         </header>
@@ -312,14 +531,17 @@ function generateHeaderHTML(config) {
 }
 
 function initializeActiveNavigation(header) {
-    const currentPath = normalizePath(window.location.pathname);
-
+    const currentURL = new URL(window.location.href);
     const navLinks = header.querySelectorAll(".main-nav a");
 
     navLinks.forEach(link => {
-        const targetPath = normalizePath(link.dataset.page);
+        const targetURL = new URL(link.dataset.pageUrl);
 
-        if (targetPath !== currentPath) {
+        if (
+            targetURL.origin !== currentURL.origin ||
+            normalizePath(targetURL.pathname) !==
+                normalizePath(currentURL.pathname)
+        ) {
             return;
         }
 
@@ -411,6 +633,10 @@ function initializeHeaderInteractions(header) {
     });
 }
 
+// ------------------------------------------------------------
+// Public Functions
+// ------------------------------------------------------------
+
 export async function renderHeader(target = "body") {
     const existingHeader = document.getElementById(HEADER_ID);
 
@@ -427,11 +653,15 @@ export async function renderHeader(target = "body") {
             ? document.querySelector(target)
             : target;
 
-        if (!container || !container.appendChild) {
-            throw new Error("Header target element was not found.");
+        if (
+            !container ||
+            typeof container.appendChild !== "function"
+        ) {
+            throw new Error(ERROR_MESSAGES.INVALID_TARGET);
         }
 
         const config = await loadHeaderConfig();
+        const mode = detectHeaderMode(container);
 
         await loadSharedStyles(config.sharedStyleURL);
 
@@ -446,7 +676,7 @@ export async function renderHeader(target = "body") {
         const wrapper = document.createElement("div");
 
         wrapper.id = HEADER_ID;
-        wrapper.innerHTML = generateHeaderHTML(config);
+        wrapper.innerHTML = generateHeaderHTML(config, mode);
 
         if (container === document.body) {
             container.insertBefore(wrapper, container.firstChild);
@@ -469,6 +699,10 @@ export async function renderHeader(target = "body") {
     }
 }
 
+// ------------------------------------------------------------
+// Module Initialization
+// ------------------------------------------------------------
+
 async function initializeAutomaticHeader() {
     if (window[HEADER_INIT_KEY]) {
         return;
@@ -484,7 +718,7 @@ async function initializeAutomaticHeader() {
         window[HEADER_INIT_KEY] = false;
 
         console.error(
-            "JosJis shared header initialization failed:",
+            "josjis shared header initialization failed:",
             error
         );
     }
@@ -499,5 +733,9 @@ if (document.readyState === "loading") {
 } else {
     initializeAutomaticHeader();
 }
+
+// ------------------------------------------------------------
+// Module Exports
+// ------------------------------------------------------------
 
 export default renderHeader;

@@ -14,7 +14,9 @@ import {
 } from "../../assets/js/core/index.js";
 
 import {
-    CONFIG
+    CONFIG,
+    DURATION_OPTIONS,
+    DEFAULT_DURATION
 } from "./modules/config.js";
 
 import {
@@ -117,6 +119,7 @@ let positionsTask = null;
 let positionsTaskWallet = null;
 
 let walletSessionListenerInitialized = false;
+let durationRequestSequence = 0;
 
 // ============================================================
 // UI HELPERS
@@ -139,6 +142,82 @@ function setButtonLoading(button, loading, originalText) {
 }
 
 // ============================================================
+// DURATION OPTIONS
+// ============================================================
+
+function populateDurationOptions() {
+    const select = elements.stakeDuration;
+
+    if (!select) {
+        return false;
+    }
+
+    const previousValue = select.value;
+
+    const validOptions = DURATION_OPTIONS.filter(option => {
+        return (
+            option &&
+            typeof option.value === "string" &&
+            option.value.trim() !== "" &&
+            typeof option.label === "string" &&
+            option.label.trim() !== "" &&
+            Number.isSafeInteger(Number(option.value)) &&
+            Number(option.value) > 0
+        );
+    });
+
+    select.replaceChildren();
+
+    if (validOptions.length === 0) {
+        const option = document.createElement("option");
+
+        option.value = "";
+        option.textContent = "No staking durations available";
+
+        select.appendChild(option);
+        select.disabled = true;
+
+        return false;
+    }
+
+    for (const duration of validOptions) {
+        const option = document.createElement("option");
+
+        option.value = duration.value;
+        option.textContent = duration.label;
+
+        select.appendChild(option);
+    }
+
+    const availableValues = validOptions.map(
+        option => option.value
+    );
+
+    const selectedValue =
+        availableValues.includes(previousValue)
+            ? previousValue
+            : availableValues.includes(DEFAULT_DURATION)
+                ? DEFAULT_DURATION
+                : availableValues[0];
+
+    select.value = selectedValue;
+
+    return true;
+}
+
+function hasSelectedDuration() {
+    const select = elements.stakeDuration;
+
+    if (!select || !select.value) {
+        return false;
+    }
+
+    return DURATION_OPTIONS.some(
+        option => option.value === select.value
+    );
+}
+
+// ============================================================
 // ACTION BUTTONS
 // ============================================================
 
@@ -150,8 +229,11 @@ function updateActionButtons() {
         state.contractReady &&
         !state.stakingPaused;
 
+    const durationReady = hasSelectedDuration();
+
     const controlsEnabled =
         transactionReady &&
+        durationReady &&
         !state.busy &&
         !state.refreshing;
 
@@ -164,7 +246,11 @@ function updateActionButtons() {
     }
 
     if (elements.stakeDuration) {
-        elements.stakeDuration.disabled = !controlsEnabled;
+        elements.stakeDuration.disabled =
+            !transactionReady ||
+            !durationReady ||
+            state.busy ||
+            state.refreshing;
     }
 
     if (elements.stakeBtn) {
@@ -186,6 +272,9 @@ function updateActionButtons() {
             } else if (state.stakingPaused) {
                 elements.stakeBtn.textContent =
                     "Staking Paused";
+            } else if (!durationReady) {
+                elements.stakeBtn.textContent =
+                    "Select a Staking Duration";
             } else {
                 elements.stakeBtn.textContent =
                     "Approve & Stake JJS";
@@ -274,6 +363,7 @@ function setWalletUI(connected, address = null) {
 function clearWalletUI() {
     walletSyncSequence++;
     dashboardRefreshSequence++;
+    durationRequestSequence++;
 
     state.walletAddress = null;
     state.walletProvider = null;
@@ -345,6 +435,7 @@ async function performWalletSync() {
 
         if (accountChanged) {
             dashboardRefreshSequence++;
+            durationRequestSequence++;
 
             overviewTask = null;
             overviewTaskWallet = null;
@@ -632,15 +723,49 @@ async function updateDurationInfo() {
     if (!elements.stakeDuration) return;
 
     const duration = elements.stakeDuration.value;
+    const requestSequence = ++durationRequestSequence;
 
     if (!duration || !state.contractReady) {
         state.durationRewardBps = 0n;
+
+        if (elements.selectedRewardRate) {
+            elements.selectedRewardRate.textContent = "--";
+        }
+
         updateStakeEstimate();
+        updateActionButtons();
+
+        return;
+    }
+
+    if (!hasSelectedDuration()) {
+        state.durationRewardBps = 0n;
+
+        if (elements.selectedRewardRate) {
+            elements.selectedRewardRate.textContent = "--";
+        }
+
+        setMessage(
+            elements.stakeMessage,
+            "Invalid staking duration.",
+            "error"
+        );
+
+        updateStakeEstimate();
+        updateActionButtons();
+
         return;
     }
 
     try {
         const config = await getDurationConfig(duration);
+
+        if (
+            requestSequence !== durationRequestSequence ||
+            duration !== elements.stakeDuration.value
+        ) {
+            return;
+        }
 
         if (!config.enabled) {
             state.durationRewardBps = 0n;
@@ -656,6 +781,8 @@ async function updateDurationInfo() {
             );
 
             updateStakeEstimate();
+            updateActionButtons();
+
             return;
         }
 
@@ -671,15 +798,25 @@ async function updateDurationInfo() {
         }
 
         setMessage(elements.stakeMessage, "");
+
         updateStakeEstimate();
+        updateActionButtons();
 
     } catch (error) {
+        if (requestSequence !== durationRequestSequence) {
+            return;
+        }
+
         console.error(
             "Duration configuration error:",
             error
         );
 
         state.durationRewardBps = 0n;
+
+        if (elements.selectedRewardRate) {
+            elements.selectedRewardRate.textContent = "--";
+        }
 
         setMessage(
             elements.stakeMessage,
@@ -688,6 +825,7 @@ async function updateDurationInfo() {
         );
 
         updateStakeEstimate();
+        updateActionButtons();
     }
 }
 
@@ -1260,11 +1398,30 @@ async function handleStake() {
             );
         }
 
+        if (!hasSelectedDuration()) {
+            throw new Error(
+                "The selected staking duration is invalid."
+            );
+        }
+
         const parsedAmount = parseJJS(amount);
 
         if (parsedAmount <= 0n) {
             throw new Error(
                 "Amount must be greater than zero."
+            );
+        }
+
+        setMessage(
+            elements.stakeMessage,
+            "Checking staking duration..."
+        );
+
+        const durationConfig = await getDurationConfig(duration);
+
+        if (!durationConfig.enabled) {
+            throw new Error(
+                "The selected staking duration is not enabled."
             );
         }
 
@@ -1546,7 +1703,13 @@ function setupEventListeners() {
     elements.positionsContainer?.addEventListener(
         "click",
         async event => {
-            const button = event.target.closest(
+            const target = event.target;
+
+            if (!(target instanceof Element)) {
+                return;
+            }
+
+            const button = target.closest(
                 "button[data-action][data-position-id]"
             );
 
@@ -1569,6 +1732,16 @@ async function initialize() {
     console.log(
         "josjis staking initializing..."
     );
+
+    const durationsReady = populateDurationOptions();
+
+    if (!durationsReady) {
+        setMessage(
+            elements.stakeMessage,
+            "Staking durations could not be loaded.",
+            "error"
+        );
+    }
 
     updateActionButtons();
 
@@ -1601,8 +1774,8 @@ async function initialize() {
 
     await initializeContracts();
 
-    if (state.contractReady) {
-        void updateDurationInfo();
+    if (state.contractReady && durationsReady) {
+        await updateDurationInfo();
     }
 
     await syncAppKitWallet();

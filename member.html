@@ -488,9 +488,12 @@
         } from "./config/config-loader.js";
 
         import {
-            AppKit,
+            AppKit
+        } from "./assets/js/core/public/appkit.js";
+
+        import {
             Token
-        } from "./assets/js/core/index.js";
+        } from "./assets/js/core/public/token.js";
 
         const modal = AppKit.modal;
 
@@ -777,7 +780,6 @@
                     memberMessage.textContent =
                         "Unable to retrieve your JJS balance. Please try again.";
                 }
-
             } finally {
                 isRefreshing = false;
 

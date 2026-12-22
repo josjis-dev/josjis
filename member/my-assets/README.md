@@ -1,7 +1,7 @@
 
-# JosJis My Assets
+# josjis My Assets
 
-My Assets is a wallet-based asset overview page in the JosJis Member Area.
+My Assets is a wallet-based asset overview page in the josjis Member Area.
 
 It allows users to view supported asset balances associated with their connected Polygon Mainnet wallet.
 
@@ -13,7 +13,7 @@ It allows users to view supported asset balances associated with their connected
 | USDT0 | ERC-20 Token | Polygon Mainnet | 6 |
 | POL | Native Token | Polygon Mainnet | 18 |
 
-The application displays supported assets configured by the JosJis ecosystem.
+The application displays supported assets configured by the josjis ecosystem.
 
 It is not a general-purpose token scanner.
 
@@ -40,11 +40,11 @@ member/my-assets/
 └── index.html
 ```
 
-The page uses shared stylesheets, JavaScript modules, and Web3 infrastructure from the main JosJis repository.
+The page uses shared stylesheets, JavaScript modules, and Web3 infrastructure from the main josjis repository.
 
 ## 4. Architecture
 
-My Assets uses the shared JosJis Web3 infrastructure.
+My Assets uses the shared josjis Web3 infrastructure.
 
 | Component | Responsibility |
 |---|---|
@@ -152,7 +152,7 @@ The application must validate the connected network before performing network-de
 - [Member Area](../README.md)
 - [Staking](../staking/README.md)
 - [Central Configuration](../../config/README.md)
-- [Web3 Configuration](../../web3/README.md)
+- [josjis Core](../../assets/js/core/README.md)
 
 ## 12. Official Links
 
@@ -161,4 +161,4 @@ The application must validate the connected network before performing network-de
 
 ---
 
-JosJis — One token. One community. Many possibilities.
+josjis — One token. One community. Many possibilities.

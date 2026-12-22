@@ -1,8 +1,33 @@
-File: "config/config-schema.js"
+
+/**
+ * @file config/config-schema.js
+ * @description JSON schema for centralized JosJis configuration.
+ *
+ * @requires config/config-utils.js
+ *
+ * @exports CONFIG_SCHEMA_VERSION
+ * @exports CONFIG_SCHEMA
+ * @exports default
+ */
+
+// ============================================================
+// Imports
+// ============================================================
 
 import { deepFreeze } from "./config-utils.js";
 
+// ============================================================
+// Constants
+// ============================================================
+
 export const CONFIG_SCHEMA_VERSION = 1;
+
+const VERSION_PATTERN =
+    "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$";
+
+// ============================================================
+// Private Functions
+// ============================================================
 
 function objectSchema(required, properties) {
     return {
@@ -29,6 +54,14 @@ function positiveIntegerSchema(options = {}) {
     };
 }
 
+function urlSchema() {
+    return {
+        type: "string",
+        format: "uri",
+        minLength: 1
+    };
+}
+
 function contractAddressSchema() {
     return {
         $ref: "#/$defs/contractAddress"
@@ -44,16 +77,9 @@ function nullableContractAddressSchema() {
     };
 }
 
-function urlSchema() {
-    return {
-        type: "string",
-        format: "uri",
-        minLength: 1
-    };
-}
-
-const versionPattern =
-    "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$";
+// ============================================================
+// Public Constants
+// ============================================================
 
 export const CONFIG_SCHEMA = deepFreeze({
     $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -83,7 +109,7 @@ export const CONFIG_SCHEMA = deepFreeze({
 
         configVersion: {
             type: "string",
-            pattern: versionPattern
+            pattern: VERSION_PATTERN
         },
 
         updatedAt: {
@@ -98,6 +124,9 @@ export const CONFIG_SCHEMA = deepFreeze({
                 "environment",
                 "tagline",
                 "websiteUrl",
+                "appUrl",
+                "stakingUrl",
+                "liquidityUrl",
                 "defaultChainId",
                 "defaultTokenSymbol"
             ],
@@ -106,7 +135,12 @@ export const CONFIG_SCHEMA = deepFreeze({
                 description: stringSchema(),
                 environment: stringSchema(),
                 tagline: stringSchema(),
+
                 websiteUrl: urlSchema(),
+                appUrl: urlSchema(),
+                stakingUrl: urlSchema(),
+                liquidityUrl: urlSchema(),
+
                 defaultChainId: positiveIntegerSchema(),
                 defaultTokenSymbol: stringSchema()
             }
@@ -408,7 +442,7 @@ export const CONFIG_SCHEMA = deepFreeze({
 
                 version: {
                     type: "string",
-                    pattern: versionPattern
+                    pattern: VERSION_PATTERN
                 },
 
                 source: urlSchema()
@@ -447,5 +481,9 @@ export const CONFIG_SCHEMA = deepFreeze({
 
     additionalProperties: false
 });
+
+// ============================================================
+// Module Exports
+// ============================================================
 
 export default CONFIG_SCHEMA;

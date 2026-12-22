@@ -64,6 +64,7 @@
 │       │   │   └── validator.js
 │       │   ├── transaction-manager.js
 │       │   └── wallet-manager.js
+│       ├── crypto-donations.js
 │       ├── diagnostic
 │       │   └── system-diagnostic.js
 │       ├── footer.js
@@ -143,4 +144,4 @@
 ├── txcard.html
 └── utility.html
 
-20 directories, 124 files
+20 directories, 125 files

@@ -1,4 +1,3 @@
-
 /**
  * Manages public read-only RPC connections.
  * Wallet connections and transaction signing are handled separately.
@@ -255,11 +254,71 @@ const healthStates = providers.map(() => ({
     healthy: null,
     checkedAt: 0,
     failures: 0,
-    cooldownUntil: 0
+    cooldownUntil: 0,
+    lastError: null,
+    lastErrorMessage: null,
+    lastErrorCode: null
 }));
 
 const healthCheckPromises = providers.map(() => null);
 const healthOperationIds = providers.map(() => 0);
+
+// ============================================================
+// ERROR UTILITIES
+// ============================================================
+
+function getErrorMessage(error) {
+    if (error instanceof Error) {
+        return error.message;
+    }
+
+    if (typeof error === "string") {
+        return error;
+    }
+
+    try {
+        return JSON.stringify(error);
+    } catch {
+        return String(error);
+    }
+}
+
+function getErrorCode(error) {
+    const details = getErrorDetails(error);
+
+    for (const item of details) {
+        if (
+            typeof item.code === "string" ||
+            typeof item.code === "number"
+        ) {
+            return String(item.code);
+        }
+    }
+
+    return null;
+}
+
+function createEndpointError(endpoint, cause) {
+    const message = getErrorMessage(cause);
+
+    const error = new Error(
+        `RPC endpoint ${endpoint.name} failed: ${message}`
+    );
+
+    error.name = "RpcEndpointError";
+    error.code = "RPC_UNAVAILABLE";
+    error.endpoint = endpoint.name;
+    error.endpointUrl = endpoint.url;
+    error.cause = cause;
+
+    const originalCode = getErrorCode(cause);
+
+    if (originalCode) {
+        error.originalCode = originalCode;
+    }
+
+    return error;
+}
 
 // ============================================================
 // TIMEOUT HANDLER
@@ -435,7 +494,8 @@ function isRetryableRpcError(error) {
         "INSUFFICIENT_FUNDS",
         "NONCE_EXPIRED",
         "REPLACEMENT_UNDERPRICED",
-        "UNSUPPORTED_OPERATION"
+        "UNSUPPORTED_OPERATION",
+        "NETWORK_MISMATCH"
     ]);
 
     if (
@@ -545,11 +605,14 @@ function markProviderHealthy(index, operationId) {
     state.checkedAt = Date.now();
     state.failures = 0;
     state.cooldownUntil = 0;
+    state.lastError = null;
+    state.lastErrorMessage = null;
+    state.lastErrorCode = null;
 
     return true;
 }
 
-function markProviderFailed(index, operationId) {
+function markProviderFailed(index, operationId, error) {
     if (
         operationId !== healthOperationIds[index]
     ) {
@@ -561,6 +624,9 @@ function markProviderFailed(index, operationId) {
     state.healthy = false;
     state.checkedAt = Date.now();
     state.failures += 1;
+    state.lastError = error;
+    state.lastErrorMessage = getErrorMessage(error);
+    state.lastErrorCode = getErrorCode(error);
 
     if (state.failures >= FAILURE_THRESHOLD) {
         state.cooldownUntil =
@@ -600,7 +666,9 @@ export function getRPCList() {
             active: index === activeProviderIndex,
             healthy: health.healthy,
             failures: health.failures,
-            cooldownUntil: health.cooldownUntil
+            cooldownUntil: health.cooldownUntil,
+            lastError: health.lastErrorMessage,
+            lastErrorCode: health.lastErrorCode
         };
     });
 }
@@ -682,9 +750,13 @@ async function checkProvider(index, force = false) {
                 typeof remoteChainId !== "string" ||
                 !/^0x[0-9a-f]+$/i.test(remoteChainId)
             ) {
-                throw new Error(
-                    `Invalid chain ID response from ${endpoint.name}.`
+                const error = new Error(
+                    `Invalid chain ID response from ${endpoint.name}: ${String(remoteChainId)}`
                 );
+
+                error.code = "INVALID_RPC_RESPONSE";
+
+                throw error;
             }
 
             const actualChainId = Number(
@@ -700,6 +772,8 @@ async function checkProvider(index, force = false) {
                 );
 
                 error.code = "NETWORK_MISMATCH";
+                error.expectedChainId = CHAIN_ID;
+                error.actualChainId = actualChainId;
 
                 throw error;
             }
@@ -714,20 +788,28 @@ async function checkProvider(index, force = false) {
                 !Number.isSafeInteger(blockNumber) ||
                 blockNumber < 0
             ) {
-                throw new Error(
-                    `Invalid block number from ${endpoint.name}.`
+                const error = new Error(
+                    `Invalid block number from ${endpoint.name}: ${String(blockNumber)}`
                 );
+
+                error.code = "INVALID_RPC_RESPONSE";
+
+                throw error;
             }
 
             markProviderHealthy(index, operationId);
 
             return true;
         } catch (error) {
-            markProviderFailed(index, operationId);
+            markProviderFailed(index, operationId, error);
 
             console.warn(
                 `[josjis RPC] ${endpoint.name} health check failed:`,
-                error?.message || String(error)
+                {
+                    message: getErrorMessage(error),
+                    code: getErrorCode(error),
+                    error
+                }
             );
 
             return false;
@@ -774,7 +856,8 @@ export async function checkRPC() {
         }
 
         console.error(
-            "[josjis RPC] All RPC endpoints unavailable."
+            "[josjis RPC] All RPC endpoints unavailable.",
+            getRPCHealth()
         );
 
         return false;
@@ -813,9 +896,14 @@ export async function getHealthyProvider() {
     const connected = await checkRPC();
 
     if (!connected) {
-        throw new Error(
+        const error = new Error(
             `All ${NETWORK_NAME} RPC endpoints are unavailable.`
         );
+
+        error.code = "ALL_RPC_ENDPOINTS_UNAVAILABLE";
+        error.endpoints = getRPCHealth();
+
+        throw error;
     }
 
     return getProvider();
@@ -841,6 +929,7 @@ export async function rpcRequest(callback) {
     );
 
     let lastError = null;
+    const endpointErrors = [];
 
     for (let i = 0; i < endpointsToTry; i++) {
         const index =
@@ -848,20 +937,37 @@ export async function rpcRequest(callback) {
 
         const endpoint = providers[index];
 
-        // Every endpoint must pass the configured network check.
         const healthy = await checkProvider(index);
 
         if (!healthy) {
-            lastError = new Error(
-                `RPC endpoint ${endpoint.name} failed network validation.`
+            const healthError = healthStates[index].lastError;
+
+            const endpointError = createEndpointError(
+                endpoint,
+                healthError || new Error(
+                    "Provider health check failed without an error detail."
+                )
             );
 
-            lastError.code = "RPC_UNAVAILABLE";
+            endpointErrors.push(endpointError);
+            lastError = endpointError;
+
+            console.warn(
+                `[josjis RPC] Skipping ${endpoint.name}:`,
+                {
+                    message: endpointError.message,
+                    originalCode: endpointError.originalCode,
+                    cause: healthError
+                }
+            );
+
+            if (i < endpointsToTry - 1 && RETRY_DELAY > 0) {
+                await wait(RETRY_DELAY);
+            }
 
             continue;
         }
 
-        // Capture the current health operation generation.
         const operationId = healthOperationIds[index];
 
         try {
@@ -879,16 +985,24 @@ export async function rpcRequest(callback) {
         } catch (error) {
             lastError = error;
 
-            markProviderFailed(index, operationId);
+            markProviderFailed(index, operationId, error);
 
             console.warn(
                 `[josjis RPC] ${endpoint.name} request failed:`,
-                error?.message || String(error)
+                {
+                    message: getErrorMessage(error),
+                    code: getErrorCode(error),
+                    error
+                }
             );
 
             if (!isRetryableRpcError(error)) {
                 throw error;
             }
+
+            endpointErrors.push(
+                createEndpointError(endpoint, error)
+            );
         }
 
         if (i < endpointsToTry - 1 && RETRY_DELAY > 0) {
@@ -901,6 +1015,19 @@ export async function rpcRequest(callback) {
 
             await wait(RETRY_DELAY);
         }
+    }
+
+    if (endpointErrors.length > 0) {
+        const error = new Error(
+            `RPC request failed. Checked ${endpointErrors.length} endpoint(s): ${endpointErrors.map(item => item.message).join(" | ")}`
+        );
+
+        error.name = "RpcFailoverError";
+        error.code = "RPC_FAILOVER_FAILED";
+        error.endpointErrors = endpointErrors;
+        error.cause = lastError;
+
+        throw error;
     }
 
     throw lastError || new Error(
@@ -924,7 +1051,8 @@ export async function initializeRPC() {
         );
     } else {
         console.error(
-            "[josjis RPC] Initialization failed."
+            "[josjis RPC] Initialization failed.",
+            getRPCHealth()
         );
     }
 
@@ -942,7 +1070,9 @@ export function getRPCHealth() {
         active: endpoint.active,
         healthy: endpoint.healthy,
         failures: endpoint.failures,
-        cooldownUntil: endpoint.cooldownUntil
+        cooldownUntil: endpoint.cooldownUntil,
+        lastError: endpoint.lastError,
+        lastErrorCode: endpoint.lastErrorCode
     }));
 }
 

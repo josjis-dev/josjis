@@ -209,6 +209,11 @@
             outline-offset: 4px;
         }
 
+        .service-link[aria-disabled="true"] {
+            cursor: not-allowed;
+            opacity: .65;
+        }
+
         .member-button {
             border: none;
             border-radius: 10px;
@@ -391,8 +396,9 @@
                     </a>
 
                     <a
-                        href="member/staking/"
                         class="service-card service-link"
+                        data-josjis-staking-link
+                        aria-disabled="true"
                     >
                         <div class="service-icon">🔒</div>
 
@@ -556,6 +562,40 @@
             }
 
             return Number(chainId);
+        }
+
+        function initializeStakingLink(config) {
+            const stakingLink = document.querySelector(
+                "[data-josjis-staking-link]"
+            );
+
+            if (!stakingLink) {
+                return;
+            }
+
+            try {
+                const url = new URL(config?.app?.stakingUrl);
+
+                if (
+                    !["https:", "http:"].includes(url.protocol) ||
+                    url.username ||
+                    url.password
+                ) {
+                    throw new Error("Invalid staking URL.");
+                }
+
+                stakingLink.href = url.href;
+                stakingLink.target = "_blank";
+                stakingLink.rel = "noopener noreferrer";
+                stakingLink.removeAttribute("aria-disabled");
+
+            } catch (error) {
+                console.error("Staking Link Error:", error);
+
+                stakingLink.removeAttribute("href");
+                stakingLink.removeAttribute("target");
+                stakingLink.setAttribute("aria-disabled", "true");
+            }
         }
 
         function formatTokenAmount(value) {
@@ -938,6 +978,8 @@
                 await configReady;
 
                 appConfig = getConfig();
+
+                initializeStakingLink(appConfig);
 
                 if (
                     !appConfig?.network ||

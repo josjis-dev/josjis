@@ -117,24 +117,9 @@
 │   └── liquidity.js
 ├── member
 │   ├── README.md
-│   ├── my-assets
-│   │   ├── README.md
-│   │   └── index.html
-│   └── staking
+│   └── my-assets
 │       ├── README.md
-│       ├── index.html
-│       ├── index.js
-│       ├── modules
-│       │   ├── README.md
-│       │   ├── config.js
-│       │   ├── contracts.js
-│       │   ├── dashboard.js
-│       │   ├── helpers.js
-│       │   ├── positions.js
-│       │   └── staking-actions.js
-│       ├── staking-test.html
-│       ├── staking.css
-│       └── staking.js
+│       └── index.html
 ├── member.html
 ├── roadmap.html
 ├── smart-account.html
@@ -144,4 +129,4 @@
 ├── txcard.html
 └── utility.html
 
-20 directories, 125 files
+18 directories, 112 files

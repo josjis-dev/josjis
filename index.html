@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -457,8 +456,6 @@
 
 <div data-josjis-header></div>
 
-<!-- Hero Section -->
-
 <div class="home-hero">
     <div class="home-hero-content">
 
@@ -519,8 +516,6 @@
 
 <main class="container">
 
-    <!-- About -->
-
     <section class="home-section">
 
         <div class="home-heading">
@@ -549,8 +544,6 @@
         </div>
 
     </section>
-
-    <!-- Token Overview -->
 
     <section class="home-section">
 
@@ -603,8 +596,6 @@
 
     </section>
 
-    <!-- Official Contract -->
-
     <section class="home-section">
 
         <div class="home-heading">
@@ -653,8 +644,6 @@
 
     </section>
 
-    <!-- Utility -->
-
     <section class="home-section">
 
         <div class="home-heading">
@@ -696,8 +685,6 @@
 
     </section>
 
-    <!-- Staking -->
-
     <section class="home-section" id="jjs-staking">
 
         <div class="home-heading">
@@ -721,7 +708,12 @@
                 manage staking positions and track rewards.
             </p>
 
-            <a href="member/staking/" class="home-btn">
+            <a
+                href="#"
+                class="home-btn"
+                data-josjis-staking-link
+                aria-label="Open JosJis Staking"
+            >
                 Open Staking →
             </a>
 
@@ -733,8 +725,6 @@
         </div>
 
     </section>
-
-    <!-- Ecosystem -->
 
     <section class="home-section">
 
@@ -823,8 +813,6 @@
 
     </section>
 
-    <!-- Developer Tools -->
-
     <section class="home-section">
 
         <div class="home-heading">
@@ -859,8 +847,6 @@
 
     </section>
 
-    <!-- Roadmap -->
-
     <section class="home-section">
 
         <div class="home-heading">
@@ -887,8 +873,6 @@
         </div>
 
     </section>
-
-    <!-- Contract Migration Notice -->
 
     <section class="home-section">
 
@@ -923,8 +907,6 @@
         </div>
 
     </section>
-
-    <!-- Community -->
 
     <section class="home-section">
 
@@ -1003,8 +985,6 @@
 
 <div data-josjis-footer></div>
 
-<!-- Homepage Configuration -->
-
 <script type="module">
 import {
     Registry
@@ -1035,8 +1015,9 @@ function isValidHttpUrl(value) {
         const url = new URL(value);
 
         return (
-            url.protocol === "https:" ||
-            url.protocol === "http:"
+            (url.protocol === "https:" || url.protocol === "http:") &&
+            !url.username &&
+            !url.password
         );
     } catch {
         return false;
@@ -1063,6 +1044,12 @@ function initializeHome() {
 
     if (!Number.isInteger(chainId) || chainId <= 0) {
         throw new Error("Invalid network chain ID.");
+    }
+
+    const stakingUrl = config.app?.stakingUrl;
+
+    if (!isValidHttpUrl(stakingUrl)) {
+        throw new Error("Staking application URL is unavailable or invalid.");
     }
 
     const explorerTokenUrl = Registry.getExplorerToken("JJS");
@@ -1094,6 +1081,7 @@ function initializeHome() {
 
     setLink("[data-jjs-explorer-link]", explorerTokenUrl);
     setLink("[data-jjs-metamask-link]", metamaskUrl);
+    setLink("[data-josjis-staking-link]", stakingUrl);
 
     initializeSocialLinks(config.social);
 
@@ -1143,7 +1131,7 @@ function showHomeInitializationError(error) {
         element.textContent = "Configuration unavailable";
     });
 
-    document.querySelectorAll("[data-jjs-explorer-link], [data-jjs-metamask-link]").forEach((element) => {
+    document.querySelectorAll("[data-jjs-explorer-link], [data-jjs-metamask-link], [data-josjis-staking-link]").forEach((element) => {
         element.removeAttribute("href");
         element.setAttribute("aria-disabled", "true");
     });
@@ -1161,8 +1149,6 @@ try {
 } catch (error) {
     showHomeInitializationError(error);
 }
-
-// Contract copy functionality
 
 window.copyContract = async function () {
     const contractElement = document.getElementById("contract");

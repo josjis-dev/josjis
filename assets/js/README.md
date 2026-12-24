@@ -1,13 +1,11 @@
-
-# josjis JavaScript Assets
+josjis JavaScript Assets
 
 This directory contains shared JavaScript modules used by the josjis website and Web3 applications.
 
 It includes shared interface components, Core infrastructure, diagnostics, and page-specific scripts.
 
-## Directory Structure
+Directory Structure
 
-```text
 assets/js/
 ├── README.md
 ├── components.js
@@ -46,46 +44,40 @@ assets/js/
         ├── token-transactions.js
         ├── transaction-monitor.js
         └── validator.js
-```
 
-## Shared Interface Modules
+Shared Interface Modules
 
-| File | Responsibility |
-|---|---|
-| `components.js` | Shared interface component integration. |
-| `header.js` | Shared website header. |
-| `footer.js` | Shared website footer. |
-| `my-assets.js` | My Assets page functionality. |
+File| Responsibility
+"components.js"| Shared interface component integration.
+"header.js"| Shared website header.
+"footer.js"| Shared website footer.
+"my-assets.js"| My Assets page functionality.
 
 These files should reuse shared infrastructure instead of implementing duplicate Web3 services.
 
-## josjis Core
+josjis Core
 
-The `core/` directory provides the shared Web3 infrastructure.
+The "core/" directory provides the shared Web3 infrastructure.
 
-| Module | Responsibility |
-|---|---|
-| `appkit-manager.js` | Shared Reown AppKit initialization. |
-| `rpc-manager.js` | Read-only RPC providers, health checks, and failover. |
-| `contract-registry.js` | Network, token, contract, and ABI registry. |
-| `wallet-manager.js` | Wallet connection state and session management. |
-| `token-manager.js` | Token information, balances, supply, and allowance reads. |
-| `data-manager.js` | Shared data retrieval and cache management. |
-| `transaction-manager.js` | Public transaction API and transaction module coordination. |
-| `error-manager.js` | Error classification, normalization, and runtime monitoring. |
-| `index.js` | Aggregate Core namespace entry point. |
-| `public/` | Selective namespace entry points. |
-| `transaction/` | Dedicated transaction and signer modules. |
+Module| Responsibility
+"appkit-manager.js"| Shared Reown AppKit initialization.
+"rpc-manager.js"| Read-only RPC providers, health checks, and failover.
+"contract-registry.js"| Network, token, contract, and ABI registry.
+"wallet-manager.js"| Wallet connection state and session management.
+"token-manager.js"| Token information, balances, supply, and allowance reads.
+"data-manager.js"| Shared data retrieval and cache management.
+"transaction-manager.js"| Public transaction API and transaction module coordination.
+"error-manager.js"| Error classification, normalization, and runtime monitoring.
+"index.js"| Aggregate Core namespace entry point.
+"public/"| Selective namespace entry points.
+"transaction/"| Dedicated transaction and signer modules.
 
-### Core Import
+Core Import
 
-```javascript
 import * as Core from "./core/index.js";
-```
 
 Available namespaces:
 
-```javascript
 Core.AppKit
 Core.RPC
 Core.Registry
@@ -94,21 +86,18 @@ Core.Token
 Core.Data
 Core.Transaction
 Core.Error
-```
 
 Adjust the relative import path according to the importing file.
 
-For selective imports, use the corresponding files in `core/public/`.
+For selective imports, use the corresponding files in "core/public/".
 
-See [Core README](core/README.md) for details.
+See "Core README" (core/README.md) for details.
 
-## Diagnostic Module
+Diagnostic Module
 
 The diagnostic module is:
 
-```text
 diagnostic/system-diagnostic.js
-```
 
 It checks the configured application infrastructure, including:
 
@@ -127,11 +116,10 @@ Diagnostic operations should not automatically submit blockchain transactions or
 
 Diagnostic results indicate the status of checks at the time they are executed. They do not guarantee that future transactions will succeed.
 
-## Central Configuration
+Central Configuration
 
 Shared public settings are maintained outside this directory:
 
-```text
 config/
 ├── app-config.json
 ├── version.json
@@ -140,13 +128,11 @@ config/
 ├── config-validator.js
 ├── config-utils.js
 └── validators/
-```
 
-Application modules should load configuration through `config-loader.js`.
+Application modules should load configuration through "config-loader.js".
 
 Example:
 
-```javascript
 import {
     configReady,
     getConfig
@@ -155,7 +141,6 @@ import {
 await configReady;
 
 const APP_CONFIG = getConfig();
-```
 
 The relative path must match the location of the importing module.
 
@@ -171,9 +156,8 @@ Shared configuration includes:
 
 Contract ABIs remain in JavaScript modules.
 
-## Architecture
+Architecture
 
-```text
 Central Configuration
         |
         v
@@ -192,11 +176,12 @@ Components                and Pages
                     |
                     v
               Polygon Mainnet
-```
 
 Core provides shared infrastructure. Interface components and application modules consume that infrastructure.
 
-## Development Guidelines
+Independent applications, such as josjis Staking, maintain their own application code and deployment while using their respective configuration and infrastructure.
+
+Development Guidelines
 
 1. Use JavaScript ES modules.
 2. Reuse existing Core functionality.
@@ -210,8 +195,9 @@ Core provides shared infrastructure. Interface components and application module
 10. Keep page-specific functionality outside Core.
 11. Avoid circular dependencies.
 12. Avoid unnecessary external dependencies.
+13. Keep independently deployed applications in their respective repositories.
 
-## Security Guidelines
+Security Guidelines
 
 - Never store private keys or seed phrases in source files.
 - Never expose confidential credentials.
@@ -221,14 +207,15 @@ Core provides shared infrastructure. Interface components and application module
 - Validate contract addresses before interaction.
 - Treat RPC and external data as untrusted until validated.
 
-## Related Documentation
+Related Documentation
 
-- [Repository Overview](../../README.md)
-- [JosJis Core](core/README.md)
-- [Central Configuration](../../config/README.md)
-- [Member Area](../../member/README.md)
-- [Staking](../../member/staking/README.md)
-- [Liquidity Center](../../liquidity/README.md)
+- "Repository Overview" (../../README.md)
+- "JosJis Core" (core/README.md)
+- "Central Configuration" (../../config/README.md)
+- "Member Area" (../../member/README.md)
+- "Liquidity Center" (../../liquidity/README.md)
+- "Staking Application" (https://staking.josjis.dev/)
+- "Staking Repository" (https://github.com/josjis-dev/josjis-staking)
 
 ---
 

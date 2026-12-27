@@ -1,2 +1,1 @@
-
-export * as Error from "../error-manager.js";
+export { Error } from "https://code.josjis.dev/core/public/error.js";

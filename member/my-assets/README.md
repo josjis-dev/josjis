@@ -70,19 +70,24 @@ config/
 └── version.json
 ```
 
-Core modules:
+Core compatibility entry points:
 
 ```text
 assets/js/core/
-├── contract-registry.js
-├── rpc-manager.js
-├── wallet-manager.js
-├── token-manager.js
-├── data-manager.js
-├── transaction-manager.js
-├── error-manager.js
-└── index.js
+├── README.md
+├── index.js
+└── public/
+    ├── appkit.js
+    ├── data.js
+    ├── error.js
+    ├── registry.js
+    ├── rpc.js
+    ├── token.js
+    ├── transaction.js
+    └── wallet.js
 ```
+
+These local modules forward to the shared Core implementation published by `josjis-code` at `https://code.josjis.dev`. Core managers and internal dependencies are maintained centrally and are not duplicated in this repository.
 
 Shared settings must be loaded through the central configuration system.
 

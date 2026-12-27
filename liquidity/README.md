@@ -94,20 +94,26 @@ config/
 └── validators/
 ```
 
-Shared Core infrastructure:
+Shared Core infrastructure is published by `josjis-code` at `https://code.josjis.dev`.
+
+The main josjis repository retains these compatibility entry points:
 
 ```text
 assets/js/core/
-├── appkit-manager.js
-├── rpc-manager.js
-├── contract-registry.js
-├── wallet-manager.js
-├── token-manager.js
-├── data-manager.js
-├── transaction-manager.js
-├── error-manager.js
-└── index.js
+├── README.md
+├── index.js
+└── public/
+    ├── appkit.js
+    ├── data.js
+    ├── error.js
+    ├── registry.js
+    ├── rpc.js
+    ├── token.js
+    ├── transaction.js
+    └── wallet.js
 ```
+
+Each public entry point forwards to its matching shared module. The Core manager implementations and internal dependencies belong to `josjis-code`, not this application repository.
 
 Relevant components include:
 

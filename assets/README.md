@@ -80,24 +80,28 @@ Contract ABIs remain in JavaScript modules.
 
 ### josjis Core
 
-The shared Web3 infrastructure is maintained in:
+The shared Web3 implementation is maintained in the `josjis-code` repository and published through `https://code.josjis.dev`.
+
+This repository retains lightweight compatibility entry points:
 
 ```text
 assets/js/core/
-├── appkit-manager.js
-├── rpc-manager.js
-├── contract-registry.js
-├── wallet-manager.js
-├── token-manager.js
-├── data-manager.js
-├── transaction-manager.js
-├── error-manager.js
+├── README.md
 ├── index.js
-├── public/
-└── transaction/
+└── public/
+    ├── appkit.js
+    ├── data.js
+    ├── error.js
+    ├── registry.js
+    ├── rpc.js
+    ├── token.js
+    ├── transaction.js
+    └── wallet.js
 ```
 
-See [josjis Core Documentation](js/core/README.md) for the complete structure and public API.
+These local modules forward imports to the shared Core public API. Core managers and their internal dependencies are not duplicated in this repository.
+
+See [josjis Core Documentation](js/core/README.md) for the local compatibility API and [josjis-code](https://github.com/josjis-dev/josjis-code) for the shared implementation.
 
 ## Production Domain
 

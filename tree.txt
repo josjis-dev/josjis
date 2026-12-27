@@ -22,48 +22,16 @@
 │       ├── components.js
 │       ├── core
 │       │   ├── README.md
-│       │   ├── appkit-manager.js
-│       │   ├── contract-registry.js
-│       │   ├── data-manager.js
-│       │   ├── error
-│       │   │   ├── error-classifier.js
-│       │   │   ├── error-constants.js
-│       │   │   ├── error-logger.js
-│       │   │   ├── error-normalizer.js
-│       │   │   └── runtime-error-monitor.js
-│       │   ├── error-manager.js
 │       │   ├── index.js
-│       │   ├── public
-│       │   │   ├── appkit.js
-│       │   │   ├── data.js
-│       │   │   ├── error.js
-│       │   │   ├── registry.js
-│       │   │   ├── rpc.js
-│       │   │   ├── token.js
-│       │   │   ├── transaction.js
-│       │   │   └── wallet.js
-│       │   ├── registry
-│       │   │   ├── abi-registry.js
-│       │   │   ├── explorer.js
-│       │   │   ├── network-registry.js
-│       │   │   ├── protocol-registry.js
-│       │   │   ├── smart-contract-registry.js
-│       │   │   ├── token-registry.js
-│       │   │   └── validators.js
-│       │   ├── rpc-manager.js
-│       │   ├── token-manager.js
-│       │   ├── transaction
-│       │   │   ├── approval-manager.js
-│       │   │   ├── diagnostics.js
-│       │   │   ├── explorer-helper.js
-│       │   │   ├── native-transactions.js
-│       │   │   ├── provider-manager.js
-│       │   │   ├── signer-manager.js
-│       │   │   ├── token-transactions.js
-│       │   │   ├── transaction-monitor.js
-│       │   │   └── validator.js
-│       │   ├── transaction-manager.js
-│       │   └── wallet-manager.js
+│       │   └── public
+│       │       ├── appkit.js
+│       │       ├── data.js
+│       │       ├── error.js
+│       │       ├── registry.js
+│       │       ├── rpc.js
+│       │       ├── token.js
+│       │       ├── transaction.js
+│       │       └── wallet.js
 │       ├── crypto-donations.js
 │       ├── diagnostic
 │       │   └── system-diagnostic.js
@@ -129,4 +97,4 @@
 ├── txcard.html
 └── utility.html
 
-18 directories, 112 files
+15 directories, 83 files

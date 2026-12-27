@@ -1,2 +1,1 @@
-
-export * as AppKit from "../appkit-manager.js";
+export { AppKit } from "https://code.josjis.dev/core/public/appkit.js";

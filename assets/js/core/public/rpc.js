@@ -1,2 +1,1 @@
-
-export * as RPC from "../rpc-manager.js";
+export { RPC } from "https://code.josjis.dev/core/public/rpc.js";

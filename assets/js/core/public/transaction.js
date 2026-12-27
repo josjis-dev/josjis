@@ -1,2 +1,1 @@
-
-export * as Transaction from "../transaction-manager.js";
+export { Transaction } from "https://code.josjis.dev/core/public/transaction.js";

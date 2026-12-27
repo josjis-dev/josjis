@@ -1,2 +1,1 @@
-
-export * as Registry from "../contract-registry.js";
+export { Registry } from "https://code.josjis.dev/core/public/registry.js";

@@ -1,2 +1,1 @@
-
-export * as Data from "../data-manager.js";
+export { Data } from "https://code.josjis.dev/core/public/data.js";

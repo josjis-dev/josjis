@@ -1,2 +1,1 @@
-
-export * as Token from "../token-manager.js";
+export { Token } from "https://code.josjis.dev/core/public/token.js";

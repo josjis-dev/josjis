@@ -20,8 +20,6 @@
 │   └── js
 │       ├── README.md
 │       ├── components.js
-│       ├── core
-│       │   └── README.md
 │       ├── crypto-donations.js
 │       ├── diagnostic
 │       │   └── system-diagnostic.js
@@ -31,27 +29,6 @@
 ├── buy-jjs.html
 ├── community-builders.html
 ├── community-lp.html
-├── config
-│   ├── README.md
-│   ├── app-config.json
-│   ├── config-schema.js
-│   ├── config-utils.js
-│   ├── config-validator.js
-│   ├── validators
-│   │   ├── app-validator.js
-│   │   ├── appkit-validator.js
-│   │   ├── contract-validator.js
-│   │   ├── dependency-validator.js
-│   │   ├── donation-validator.js
-│   │   ├── liquidity-validator.js
-│   │   ├── network-validator.js
-│   │   ├── rpc-validator.js
-│   │   ├── schema-validator.js
-│   │   ├── social-validator.js
-│   │   ├── staking-validator.js
-│   │   ├── token-validator.js
-│   │   └── version-validator.js
-│   └── version.json
 ├── config-test.html
 ├── contact.html
 ├── core-test.html
@@ -86,4 +63,4 @@
 ├── txcard.html
 └── utility.html
 
-14 directories, 73 files
+11 directories, 53 files

@@ -266,7 +266,7 @@ button {
    TEMPORARY SUPPORT
 ===================================== */
 
-header:not(.site-header) {
+header:not(.site-header):not(.jj-site-header) {
   padding: 18px 7%;
   display: flex;
   justify-content: space-between;
@@ -284,26 +284,26 @@ header:not(.site-header) {
   backdrop-filter: blur(12px);
 }
 
-header:not(.site-header) .logo {
+header:not(.site-header):not(.jj-site-header) .logo {
   color: var(--purple);
   font-size: 25px;
   font-weight: bold;
 }
 
-header:not(.site-header) nav {
+header:not(.site-header):not(.jj-site-header) nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 18px;
 }
 
-header:not(.site-header) nav a {
+header:not(.site-header):not(.jj-site-header) nav a {
   color: var(--muted);
   font-size: 14px;
 }
 
-header:not(.site-header) nav a:hover,
-header:not(.site-header) nav a.active {
+header:not(.site-header):not(.jj-site-header) nav a:hover,
+header:not(.site-header):not(.jj-site-header) nav a.active {
   color: var(--purple);
 }
 
@@ -807,17 +807,17 @@ textarea {
 
   /* LEGACY HEADER */
 
-  header:not(.site-header) {
+  header:not(.site-header):not(.jj-site-header) {
     justify-content: center;
     padding: 16px 15px;
   }
 
-  header:not(.site-header) nav {
+  header:not(.site-header):not(.jj-site-header) nav {
     justify-content: center;
     gap: 13px;
   }
 
-  header:not(.site-header) nav a {
+  header:not(.site-header):not(.jj-site-header) nav a {
     font-size: 13px;
   }
 
@@ -876,11 +876,11 @@ textarea {
 
 @media (max-width: 380px) {
 
-  header:not(.site-header) nav {
+  header:not(.site-header):not(.jj-site-header) nav {
     gap: 10px;
   }
 
-  header:not(.site-header) nav a {
+  header:not(.site-header):not(.jj-site-header) nav a {
     font-size: 12px;
   }
 

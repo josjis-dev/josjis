@@ -1,3 +1,19 @@
+/*
+ * ============================================================
+ * Project: josjis
+ * File: liquidity/liquidity.css
+ * Description: Styles the liquidity center page.
+ *
+ * Responsibilities:
+ * - Define liquidity page layout.
+ * - Style pool statistics and reserve diagnostics.
+ * - Maintain responsive liquidity page behavior.
+ *
+ * Dependencies:
+ * - assets/css/style.css
+ * ============================================================
+ */
+
 
 /* ========================================
    JOSJIS LIQUIDITY CENTER

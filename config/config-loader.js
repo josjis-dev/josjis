@@ -1,3 +1,22 @@
+/**
+ * ============================================================
+ * Project: josjis
+ * File: config/config-loader.js
+ * Description: Exposes the shared configuration loader.
+ *
+ * Responsibilities:
+ * - Preserve the local configuration import path.
+ * - Re-export the shared configuration loader API.
+ *
+ * Dependencies:
+ * - https://code.josjis.dev/config/config-loader.js
+ *
+ * Architecture:
+ * - ES Module
+ * - Shared configuration facade
+ * ============================================================
+ */
+
 export {
     configReady,
     loadConfig,

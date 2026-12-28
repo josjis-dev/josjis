@@ -1,4 +1,29 @@
 /**
+ * ============================================================
+ * Project: josjis
+ * File: assets/js/header.js
+ * Description: Integrates the shared website header.
+ *
+ * Responsibilities:
+ * - Load shared configuration and header modules.
+ * - Load the shared layout stylesheet.
+ * - Mount the shared header on josjis.dev.
+ *
+ * Dependencies:
+ * - https://code.josjis.dev/config/config-loader.js
+ * - https://code.josjis.dev/components/header.js
+ * - https://code.josjis.dev/css/shared-layout.css
+ *
+ * Public API:
+ * - renderHeader()
+ *
+ * Architecture:
+ * - ES Module
+ * - Shared Component Integration
+ * ============================================================
+ */
+
+/**
  * Shared header integration for josjis.dev.
  *
  * The header component and stylesheet are provided by josjis-code.

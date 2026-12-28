@@ -180,7 +180,7 @@ Application Modules
 
 ## Public API
 
-Application modules should import configuration from `config-loader.js`.
+Application modules should import configuration directly from `https://code.josjis.dev/config/config-loader.js`.
 
 ### Import
 
@@ -194,7 +194,7 @@ import {
     getConfigValue,
     clearConfigMemory,
     clearConfigCache
-} from "../config/config-loader.js";
+} from "https://code.josjis.dev/config/config-loader.js";
 ```
 
 Adjust the relative import path according to the location of the importing file.

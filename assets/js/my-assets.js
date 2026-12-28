@@ -39,7 +39,7 @@
 
 import {
     AppKit
-} from "./core/public/appkit.js";
+} from "https://code.josjis.dev/core/public/appkit.js";
 
 import {
     Wallet

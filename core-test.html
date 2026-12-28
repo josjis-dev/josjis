@@ -258,7 +258,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 import {
     configReady,
     getConfig
-} from "./config/config-loader.js";
+} from "https://code.josjis.dev/config/config-loader.js";
 
 const $ = id => document.getElementById(id);
 
@@ -410,7 +410,7 @@ async function initialize() {
 
         log("Loading JosJis Core modules...");
 
-        Core = await import("./assets/js/core/index.js");
+        Core = await import("https://code.josjis.dev/core/index.js");
 
         const requiredNamespaces = [
             "RPC",

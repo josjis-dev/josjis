@@ -21,17 +21,7 @@
 │       ├── README.md
 │       ├── components.js
 │       ├── core
-│       │   ├── README.md
-│       │   ├── index.js
-│       │   └── public
-│       │       ├── appkit.js
-│       │       ├── data.js
-│       │       ├── error.js
-│       │       ├── registry.js
-│       │       ├── rpc.js
-│       │       ├── token.js
-│       │       ├── transaction.js
-│       │       └── wallet.js
+│       │   └── README.md
 │       ├── crypto-donations.js
 │       ├── diagnostic
 │       │   └── system-diagnostic.js
@@ -44,7 +34,6 @@
 ├── config
 │   ├── README.md
 │   ├── app-config.json
-│   ├── config-loader.js
 │   ├── config-schema.js
 │   ├── config-utils.js
 │   ├── config-validator.js
@@ -97,4 +86,4 @@
 ├── txcard.html
 └── utility.html
 
-15 directories, 83 files
+14 directories, 73 files

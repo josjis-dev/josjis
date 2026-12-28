@@ -39,7 +39,7 @@
 
 import {
     AppKit
-} from "./core/public/appkit.js";
+} from "https://code.josjis.dev/core/public/appkit.js";
 
 import {
     Wallet
@@ -60,7 +60,7 @@ import {
 import {
     configReady,
     getConfig
-} from "../../config/config-loader.js";
+} from "https://code.josjis.dev/config/config-loader.js";
 
 const modal = AppKit.modal;
 

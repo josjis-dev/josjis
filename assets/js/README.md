@@ -2,7 +2,7 @@
 
 This directory contains page-specific JavaScript and compatibility entry points for the josjis website.
 
-Shared infrastructure is served by [josjis-code](https://code.josjis.dev/). The local entry points below preserve existing application import paths while forwarding requests to the shared source.
+Shared infrastructure is served directly by [josjis-code](https://code.josjis.dev/). Website modules import shared Core and configuration entry points directly.
 
 ## Shared Infrastructure
 
@@ -18,7 +18,7 @@ Shared infrastructure is served by [josjis-code](https://code.josjis.dev/). The 
 - `core/index.js` re-exports the shared Core namespaces.
 - `core/public/*.js` re-export the matching shared Core namespace.
 
-These local paths are retained to avoid changing every page import in one deployment. Do not add new infrastructure implementations here.
+Do not add local Core or configuration compatibility facades. Keep only website-specific modules in this directory.
 
 ## Page-Specific Modules
 

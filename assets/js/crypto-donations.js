@@ -22,10 +22,10 @@
  */
 
 
-import { Registry } from "./core/public/registry.js";
-import { Wallet } from "./core/public/wallet.js";
-import { Token } from "./core/public/token.js";
-import { Transaction } from "./core/public/transaction.js";
+import { Registry } from "https://code.josjis.dev/core/public/registry.js";
+import { Wallet } from "https://code.josjis.dev/core/public/wallet.js";
+import { Token } from "https://code.josjis.dev/core/public/token.js";
+import { Transaction } from "https://code.josjis.dev/core/public/transaction.js";
 
 const elements = {
     donationWalletAddress: document.getElementById("donationWalletAddress"),

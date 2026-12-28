@@ -28,7 +28,7 @@
 import {
     configReady,
     getConfig
-} from "../../../config/config-loader.js";
+} from "https://code.josjis.dev/config/config-loader.js";
 
 await configReady;
 
@@ -63,7 +63,7 @@ if (
 // 2. CORE
 // ============================================================
 
-import * as Core from "../core/index.js";
+import * as Core from "https://code.josjis.dev/core/index.js";
 
 const {
     NETWORK,

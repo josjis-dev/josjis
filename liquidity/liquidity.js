@@ -25,8 +25,8 @@
  * ============================================================
  */
 
-import { RPC } from "../assets/js/core/public/rpc.js";
-import { Registry } from "../assets/js/core/public/registry.js";
+import { RPC } from "https://code.josjis.dev/core/public/rpc.js";
+import { Registry } from "https://code.josjis.dev/core/public/registry.js";
 
 // ============================================================
 // 1. APPLICATION STATE

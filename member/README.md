@@ -123,8 +123,6 @@ Every transaction requires explicit user action and wallet confirmation.
 8. Related Documentation
 
 - "My Assets" (my-assets/README.md)
-- "JosJis Core" (../assets/js/core/README.md)
-- "Central Configuration" (../config/README.md)
 - "JavaScript Assets" (../assets/js/README.md)
 - "Staking Application" (https://staking.josjis.dev/)
 - "Staking Repository" (https://github.com/josjis-dev/josjis-staking)

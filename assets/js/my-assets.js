@@ -60,7 +60,7 @@ import {
 import {
     configReady,
     getConfig
-} from "../../config/config-loader.js";
+} from "https://code.josjis.dev/config/config-loader.js";
 
 const modal = AppKit.modal;
 

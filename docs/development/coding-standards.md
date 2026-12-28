@@ -114,11 +114,11 @@ Do not add release numbers or temporary version labels to source-code comments.
 
 6.1 Central Configuration
 
-The central public application configuration must be maintained in:
+The central public application configuration must be maintained in the `josjis-code` repository and published at:
 
-"config/app-config.json"
+`https://code.josjis.dev/config/app-config.json`
 
-The configuration loader must be used to access application configuration.
+The shared configuration loader at `https://code.josjis.dev/config/config-loader.js` must be used to access application configuration.
 
 Do not duplicate configuration values across independent JavaScript modules.
 

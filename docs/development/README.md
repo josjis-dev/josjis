@@ -16,7 +16,7 @@ Development Principles
 
 The josjis project follows these core principles:
 
-1. Centralized Configuration — Use "config/app-config.json" and the configuration loader for shared public configuration.
+1. Centralized Configuration — Use the shared configuration and loader published by `josjis-code` at `https://code.josjis.dev/config/`.
 2. Modular Architecture — Keep modules focused, reusable, and maintainable.
 3. Core Integration — Use the existing Core architecture for wallet, RPC, token, data, registry, transaction, and error operations.
 4. No Duplicate Infrastructure — Avoid creating additional AppKit instances, RPC managers, or wallet listeners.
@@ -53,8 +53,8 @@ Architecture Reference
 
 The main project architecture is organized around:
 
-- "config/" — Central application configuration and validation.
-- "assets/js/core/" — Shared Web3 infrastructure and application services.
+- `josjis-code/config/` — Central application configuration and validation.
+- `josjis-code/core/` — Shared Web3 infrastructure and application services.
 - "assets/js/" — Shared frontend modules.
 - "assets/css/" — Shared stylesheets.
 - "member/" — Member-facing features and applications.

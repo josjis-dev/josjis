@@ -310,16 +310,16 @@ import {
     checkConfig,
     CONFIG_SCHEMA,
     CONFIG_SCHEMA_VERSION
-} from "./config/config-validator.js";
+} from "https://code.josjis.dev/config/config-validator.js";
 
 import {
     DEFAULT_LOADER_VERSION
-} from "./config/validators/version-validator.js";
+} from "https://code.josjis.dev/config/validators/version-validator.js";
 
 import {
     deepFreeze,
     isPlainObject
-} from "./config/config-utils.js";
+} from "https://code.josjis.dev/config/config-utils.js";
 
 import {
     loadConfig,
@@ -503,8 +503,8 @@ async function runConfigTest() {
         log("Loading configuration JSON files.");
 
         const [rawConfig, rawVersion] = await Promise.all([
-            fetchJSON("./config/app-config.json"),
-            fetchJSON("./config/version.json")
+            fetchJSON("https://code.josjis.dev/config/app-config.json"),
+            fetchJSON("https://code.josjis.dev/config/version.json")
         ]);
 
         recordTest("App Config JSON", true);

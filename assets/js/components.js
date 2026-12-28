@@ -31,7 +31,7 @@
 // 1. IMPORT CORE REGISTRY
 // ============================================================
 
-import { Registry } from "./core/public/registry.js";
+import { Registry } from "https://code.josjis.dev/core/public/registry.js";
 
 const JJS_CONTRACT = Registry.CONTRACTS?.JJS?.address ?? "";
 

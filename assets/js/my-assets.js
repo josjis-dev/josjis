@@ -43,19 +43,19 @@ import {
 
 import {
     Wallet
-} from "./core/public/wallet.js";
+} from "https://code.josjis.dev/core/public/wallet.js";
 
 import {
     Token
-} from "./core/public/token.js";
+} from "https://code.josjis.dev/core/public/token.js";
 
 import {
     Transaction
-} from "./core/public/transaction.js";
+} from "https://code.josjis.dev/core/public/transaction.js";
 
 import {
     Registry
-} from "./core/public/registry.js";
+} from "https://code.josjis.dev/core/public/registry.js";
 
 import {
     configReady,

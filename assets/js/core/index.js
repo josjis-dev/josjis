@@ -1,3 +1,22 @@
+/**
+ * ============================================================
+ * Project: josjis
+ * File: assets/js/core/index.js
+ * Description: Provides the Core aggregate compatibility entry point.
+ *
+ * Responsibilities:
+ * - Re-export shared Core public services.
+ * - Preserve the local import path for existing consumers.
+ *
+ * Dependencies:
+ * - Shared Core public entry points on code.josjis.dev.
+ *
+ * Architecture:
+ * - ES Module
+ * - Shared Core facade
+ * ============================================================
+ */
+
 export { AppKit } from "https://code.josjis.dev/core/public/appkit.js";
 export { RPC } from "https://code.josjis.dev/core/public/rpc.js";
 export { Registry } from "https://code.josjis.dev/core/public/registry.js";

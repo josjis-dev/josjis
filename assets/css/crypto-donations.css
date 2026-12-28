@@ -1,3 +1,19 @@
+/*
+ * ============================================================
+ * Project: josjis
+ * File: assets/css/crypto-donations.css
+ * Description: Styles the crypto donations page.
+ *
+ * Responsibilities:
+ * - Define donation page layout and presentation.
+ * - Style token selection and donation controls.
+ * - Maintain responsive donation page behavior.
+ *
+ * Dependencies:
+ * - assets/css/style.css
+ * ============================================================
+ */
+
 
 .donation-page {
     max-width: 900px;

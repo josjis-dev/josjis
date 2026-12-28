@@ -1,10 +1,31 @@
+/**
+ * ============================================================
+ * Project: josjis
+ * File: assets/js/crypto-donations.js
+ * Description: Manages the voluntary crypto donation interface.
+ *
+ * Responsibilities:
+ * - Read configured network and token information.
+ * - Manage wallet connection and donation token selection.
+ * - Display balances and donation transaction status.
+ *
+ * Dependencies:
+ * - assets/js/core/public/registry.js
+ * - assets/js/core/public/wallet.js
+ * - assets/js/core/public/token.js
+ * - assets/js/core/public/transaction.js
+ *
+ * Architecture:
+ * - ES Module
+ * - Shared Core integration
+ * ============================================================
+ */
 
-import {
-    Registry,
-    Wallet,
-    Token,
-    Transaction
-} from "./core/index.js";
+
+import { Registry } from "./core/public/registry.js";
+import { Wallet } from "./core/public/wallet.js";
+import { Token } from "./core/public/token.js";
+import { Transaction } from "./core/public/transaction.js";
 
 const elements = {
     donationWalletAddress: document.getElementById("donationWalletAddress"),

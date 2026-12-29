@@ -376,7 +376,7 @@
 
         <div class="lp-actions">
 
-            <a class="lp-button" href="liquidity/#pool">
+            <a class="lp-button" data-liquidity-link>
                 Open Liquidity Center
             </a>
 
@@ -479,7 +479,7 @@
                 </div>
 
                 <div class="lp-actions" style="justify-content:flex-start;">
-                    <a class="lp-button" href="liquidity/#pool">
+                    <a class="lp-button" data-liquidity-link>
                         View Pool Information
                     </a>
                 </div>
@@ -642,7 +642,7 @@
             </div>
 
             <div class="lp-actions">
-                <a class="lp-button" href="liquidity/#pool">
+                <a class="lp-button" data-liquidity-link>
                     Review JJS Pool
                 </a>
             </div>
@@ -786,7 +786,7 @@
 
                 <div class="lp-actions">
 
-                    <a class="lp-button" href="liquidity/#pool">
+                    <a class="lp-button" data-liquidity-link>
                         Visit Liquidity Center
                     </a>
 
@@ -932,6 +932,49 @@
             statusElement.textContent =
                 "Unable to load official JJS information. Please try again later.";
         }
+    </script>
+
+
+    <script type="module">
+        import {
+            configReady,
+            getConfig
+        } from "https://code.josjis.dev/config/config-loader.js";
+
+        async function initializeLiquidityLinks() {
+            await configReady;
+
+            const liquidityUrl = getConfig()?.app?.liquidityUrl;
+
+            if (typeof liquidityUrl !== "string" || !liquidityUrl.trim()) {
+                throw new Error("Liquidity application URL is unavailable.");
+            }
+
+            const url = new URL(liquidityUrl);
+
+            if (
+                url.protocol !== "https:" ||
+                url.username ||
+                url.password
+            ) {
+                throw new Error("Invalid liquidity application URL.");
+            }
+
+            url.hash = "pools";
+
+            document.querySelectorAll("[data-liquidity-link]").forEach((link) => {
+                link.href = url.href;
+            });
+        }
+
+        initializeLiquidityLinks().catch((error) => {
+            console.error("Liquidity link initialization failed:", error);
+
+            document.querySelectorAll("[data-liquidity-link]").forEach((link) => {
+                link.removeAttribute("href");
+                link.setAttribute("aria-disabled", "true");
+            });
+        });
     </script>
 
 </body>

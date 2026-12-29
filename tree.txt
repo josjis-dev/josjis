@@ -13,10 +13,7 @@
 │   │   └── style.css
 │   ├── images
 │   │   ├── README.md
-│   │   ├── josjis-logo-circle.png
-│   │   ├── josjis-logo.jpg
-│   │   ├── pol-logo.png
-│   │   └── usdt0-logo.png
+│   │   └── README.md
 │   └── js
 │       ├── README.md
 │       ├── components.js

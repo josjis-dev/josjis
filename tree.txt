@@ -8,7 +8,6 @@
 │   ├── css
 │   │   ├── README.md
 │   │   ├── crypto-donations.css
-│   │   ├── shared-layout.css
 │   │   └── style.css
 │   ├── images
 │   │   └── README.md
@@ -43,4 +42,4 @@
 ├── txcard.html
 └── utility.html
 
-9 directories, 35 files
+9 directories, 34 files

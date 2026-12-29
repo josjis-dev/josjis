@@ -767,7 +767,7 @@
                 </p>
                 <span class="home-status home-status-live">Available</span>
                 <p>
-                    <a href="liquidity/" class="home-btn home-btn-outline">
+                    <a data-liquidity-link class="home-btn home-btn-outline">
                         Open Liquidity Center →
                     </a>
                 </p>
@@ -1061,9 +1061,14 @@ function initializeHome() {
     }
 
     const stakingUrl = config.app?.stakingUrl;
+    const liquidityUrl = config.app?.liquidityUrl;
 
     if (!isValidHttpUrl(stakingUrl)) {
         throw new Error("Staking application URL is unavailable or invalid.");
+    }
+
+    if (!isValidHttpUrl(liquidityUrl)) {
+        throw new Error("Liquidity application URL is unavailable or invalid.");
     }
 
     const explorerTokenUrl = Registry.getExplorerToken("JJS");
@@ -1096,6 +1101,7 @@ function initializeHome() {
     setLink("[data-jjs-explorer-link]", explorerTokenUrl);
     setLink("[data-jjs-metamask-link]", metamaskUrl);
     setLink("[data-josjis-staking-link]", stakingUrl);
+    setLink("[data-liquidity-link]", liquidityUrl);
 
     initializeSocialLinks(config.social);
 
@@ -1145,7 +1151,7 @@ function showHomeInitializationError(error) {
         element.textContent = "Configuration unavailable";
     });
 
-    document.querySelectorAll("[data-jjs-explorer-link], [data-jjs-metamask-link], [data-josjis-staking-link]").forEach((element) => {
+    document.querySelectorAll("[data-jjs-explorer-link], [data-jjs-metamask-link], [data-josjis-staking-link], [data-liquidity-link]").forEach((element) => {
         element.removeAttribute("href");
         element.setAttribute("aria-disabled", "true");
     });

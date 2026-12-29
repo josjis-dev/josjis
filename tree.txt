@@ -40,11 +40,6 @@
 ├── ecosystem.html
 ├── googledf2d0e38f864d907.html
 ├── index.html
-├── liquidity
-│   ├── README.md
-│   ├── index.html
-│   ├── liquidity.css
-│   └── liquidity.js
 ├── member
 │   ├── README.md
 │   └── my-assets
@@ -59,4 +54,4 @@
 ├── txcard.html
 └── utility.html
 
-11 directories, 49 files
+10 directories, 45 files

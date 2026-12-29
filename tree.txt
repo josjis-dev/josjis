@@ -15,9 +15,7 @@
 │   └── js
 │       ├── README.md
 │       ├── components.js
-│       ├── crypto-donations.js
-│       ├── footer.js
-│       └── header.js
+│       └── crypto-donations.js
 ├── buy-jjs.html
 ├── community-builders.html
 ├── community-lp.html
@@ -45,4 +43,4 @@
 ├── txcard.html
 └── utility.html
 
-9 directories, 36 files
+9 directories, 35 files

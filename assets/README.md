@@ -13,8 +13,6 @@ assets/
     ├── README.md
     ├── components.js
     ├── crypto-donations.js
-    ├── footer.js
-    └── header.js
 ```
 
 ## Directory Responsibilities
@@ -31,11 +29,11 @@ Central configuration, validation, reusable Web3 Core modules, shared images, an
 
 - Configuration: `https://code.josjis.dev/config/`
 - Core: `https://code.josjis.dev/core/`
-- Shared components: `https://code.josjis.dev/components/`
+- Shared components: `https://code.josjis.dev/components/` (including the website shell)
 - Shared styles: `https://code.josjis.dev/css/`
 - Shared images: `https://code.josjis.dev/assets/images/`
 
-This repository must not contain duplicate configuration files, Core implementations, or proxy entry points.
+This repository must not contain duplicate configuration files, Core implementations, or shared header/footer adapters.
 
 ## Production Domain
 

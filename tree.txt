@@ -16,16 +16,12 @@
 │       ├── README.md
 │       ├── components.js
 │       ├── crypto-donations.js
-│       ├── diagnostic
-│       │   └── system-diagnostic.js
 │       ├── footer.js
 │       └── header.js
 ├── buy-jjs.html
 ├── community-builders.html
 ├── community-lp.html
-├── config-test.html
 ├── contact.html
-├── core-test.html
 ├── crypto-donations.html
 ├── dashboard.html
 ├── docs
@@ -44,10 +40,9 @@
 ├── member.html
 ├── roadmap.html
 ├── smart-account.html
-├── system-diagnostic.html
 ├── tokenomics.html
 ├── tree.txt
 ├── txcard.html
 └── utility.html
 
-10 directories, 41 files
+9 directories, 37 files

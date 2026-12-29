@@ -16,7 +16,8 @@ Website-specific behavior remains in this repository, including:
 - `components.js`
 - `header.js` and `footer.js`
 - `crypto-donations.js`
-- Page diagnostics and application scripts
+
+Configuration tests, Core tests, and system diagnostics are maintained in the `josjis-code` repository.
 
 Dashboard and wallet asset functionality are maintained in the separate `josjis-app` repository at `https://app.josjis.dev/`.
 

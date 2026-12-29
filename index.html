@@ -971,6 +971,7 @@ import {
 } from "https://code.josjis.dev/core/public/registry.js";
 
 import {
+    configReady,
     getConfig
 } from "https://code.josjis.dev/config/config-loader.js";
 
@@ -1004,7 +1005,9 @@ function isValidHttpUrl(value) {
     }
 }
 
-function initializeHome() {
+async function initializeHome() {
+    await configReady;
+
     const config = getConfig();
 
     if (!config) {
@@ -1130,11 +1133,7 @@ function showHomeInitializationError(error) {
     setText("[data-jjs-network]", "Network configuration unavailable");
 }
 
-try {
-    initializeHome();
-} catch (error) {
-    showHomeInitializationError(error);
-}
+initializeHome().catch(showHomeInitializationError);
 
 window.copyContract = async function () {
     const contractElement = document.getElementById("contract");

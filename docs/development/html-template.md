@@ -79,7 +79,7 @@ Every new HTML page should follow these requirements:
 - Set a meaningful page title.
 - Include a relevant meta description.
 - Use the shared stylesheet when the page belongs to the main josjis website.
-- Load the shared website shell from josjis-code when the page uses the shared header and footer.
+- Load the shared header and footer modules from josjis-code when the page uses them.
 - Provide the required header and footer target elements when using their automatic initialization.
 - Load shared component modules only when required.
 - Use page-specific CSS only when necessary.

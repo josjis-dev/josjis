@@ -61,7 +61,7 @@ Within the website repository:
 
 - "assets/js/" — Website-specific frontend modules.
 - "assets/css/" — Website-specific stylesheets.
-- "member/" — Member-facing features and applications.
+- "member/" — Legacy member routes retained for backward compatibility.
 - "docs/development/" — Development standards and templates.
 
 Refer to the existing source files before assuming that a module, API, or directory exists.

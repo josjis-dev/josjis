@@ -12,7 +12,6 @@
 │   │   ├── shared-layout.css
 │   │   └── style.css
 │   ├── images
-│   │   ├── README.md
 │   │   └── README.md
 │   └── js
 │       ├── README.md
@@ -60,4 +59,4 @@
 ├── txcard.html
 └── utility.html
 
-11 directories, 53 files
+11 directories, 49 files

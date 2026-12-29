@@ -14,7 +14,7 @@ Import shared infrastructure directly from its public entry points. Do not add l
 Website-specific behavior remains in this repository, including:
 
 - `components.js`
-- Shared header and footer: `https://code.josjis.dev/components/website-shell.js`
+- Shared header and footer: `https://code.josjis.dev/components/header.js` and `https://code.josjis.dev/components/footer.js`
 - `crypto-donations.js`
 
 Configuration tests, Core tests, and system diagnostics are maintained in the `josjis-code` repository.

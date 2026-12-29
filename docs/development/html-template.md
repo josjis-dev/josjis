@@ -46,7 +46,8 @@ Example file: "about.html"
   <link rel="stylesheet" href="assets/css/page.css">
 
   <!-- Shared Application Components -->
-  <script type="module" src="https://code.josjis.dev/components/website-shell.js"></script>
+  <script type="module" src="https://code.josjis.dev/components/header.js"></script>
+  <script type="module" src="https://code.josjis.dev/components/footer.js"></script>
   <script type="module" src="assets/js/components.js"></script>
 </head>
 

@@ -9,8 +9,6 @@
 │   │   ├── README.md
 │   │   ├── crypto-donations.css
 │   │   └── style.css
-│   ├── images
-│   │   └── README.md
 │   └── js
 │       ├── README.md
 │       ├── components.js
@@ -42,4 +40,4 @@
 ├── txcard.html
 └── utility.html
 
-9 directories, 34 files
+8 directories, 33 files

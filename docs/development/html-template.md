@@ -6,13 +6,13 @@ Replace the example file paths, page title, metadata, CSS files, and JavaScript 
 
 1. HTML File Structure
 
-Example file: "member/my-assets/index.html"
+Example file: "about.html"
 
 /*
   ============================================================
   Project: josjis
-  File: member/my-assets/index.html
-  Description: Member asset overview page.
+  File: about.html
+  Description: Provides the website about page.
 
   Dependencies:
   - Shared application configuration, when required.
@@ -21,7 +21,7 @@ Example file: "member/my-assets/index.html"
   - Page-specific CSS and JavaScript.
 
   Entry Point:
-  - member/my-assets/my-assets.js
+  - Page-specific JavaScript module, when required.
   ============================================================
 */
 
@@ -40,15 +40,15 @@ Example file: "member/my-assets/index.html"
   <title>Page Title | josjis</title>
 
   <!-- Shared Styles -->
-  <link rel="stylesheet" href="../../assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css">
 
   <!-- Page-Specific Styles -->
-  <link rel="stylesheet" href="./page.css">
+  <link rel="stylesheet" href="assets/css/page.css">
 
   <!-- Shared Application Components -->
-  <script type="module" src="../../assets/js/header.js"></script>
-  <script type="module" src="../../assets/js/footer.js"></script>
-  <script type="module" src="../../assets/js/components.js"></script>
+  <script type="module" src="assets/js/header.js"></script>
+  <script type="module" src="assets/js/footer.js"></script>
+  <script type="module" src="assets/js/components.js"></script>
 </head>
 
 <body>
@@ -64,7 +64,7 @@ Example file: "member/my-assets/index.html"
   <div data-josjis-footer></div>
 
   <!-- Page Entry Point -->
-  <script type="module" src="./page.js"></script>
+  <script type="module" src="assets/js/page.js"></script>
 </body>
 </html>
 
@@ -127,8 +127,8 @@ Use the shared stylesheet for common application styling.
 
 Example:
 
-<link rel="stylesheet" href="../../assets/css/style.css">
-<link rel="stylesheet" href="./page.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/page.css">
 
 Rules:
 
@@ -144,7 +144,7 @@ Load the page entry point as an ES module.
 
 Example:
 
-<script type="module" src="./page.js"></script>
+<script type="module" src="assets/js/page.js"></script>
 
 Rules:
 
@@ -152,7 +152,7 @@ Rules:
 - Use JavaScript modules.
 - Import shared functionality from the published josjis-code public URLs.
 - Use only the required Core public entry points.
-- Avoid inline JavaScript.
+- Avoid inline JavaScript except for small page-specific bootstrap or redirect logic when necessary.
 - Do not hardcode contract addresses, RPC endpoints, or shared application configuration.
 - Do not initialize duplicate wallet connections, AppKit instances, or RPC providers.
 - Load only the modules required by the page.

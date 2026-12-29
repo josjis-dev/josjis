@@ -15,16 +15,15 @@ Website-specific behavior remains in this repository, including:
 
 - `components.js`
 - `header.js` and `footer.js`
-- `my-assets.js`
 - `crypto-donations.js`
 - Page diagnostics and application scripts
 
-Keep page content and application-specific behavior in this repository.
+Dashboard and wallet asset functionality are maintained in the separate `josjis-app` repository at `https://app.josjis.dev/`.
 
 ## Development Guidelines
 
 1. Use shared configuration and Core entry points from josjis-code.
-2. Keep page-specific logic in this repository.
+2. Keep website-specific logic in this repository.
 3. Avoid duplicating wallet, RPC, registry, token, and transaction services.
 4. Import only the shared public modules required by each page.
 5. Keep browser wallet and transaction flows behind explicit user actions.

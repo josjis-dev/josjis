@@ -1,466 +1,84 @@
 <!--
   Project: josjis
   File: member/my-assets/index.html
-  Description: Provides the wallet assets overview.
-
-  Responsibilities:
-  - Define the page structure and metadata.
-  - Load the page's required stylesheets and scripts.
-  - Provide page-specific content and interface.
-
-  Dependencies:
-  - Page and shared stylesheets referenced in the document.
-  - JavaScript modules referenced in the document.
+  Description: Redirects the legacy member page to the josjis app.
 -->
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <meta
-        name="theme-color"
-        content="#0c0914"
-    >
-
-    <title>My Assets | JosJis</title>
-
-    <meta
-        name="description"
-        content="View your JosJis wallet information and cryptocurrency balances on Polygon Mainnet."
-    >
-
-    <meta
-        name="robots"
-        content="index, follow"
-    >
-
-    <link
-        rel="canonical"
-        href="https://josjis.dev/member/my-assets/"
-    >
-
-    <!-- Open Graph Metadata -->
-
-    <meta
-        property="og:type"
-        content="website"
-    >
-
-    <meta
-        property="og:title"
-        content="My Assets | JosJis"
-    >
-
-    <meta
-        property="og:description"
-        content="View your wallet information and cryptocurrency balances on Polygon Mainnet."
-    >
-
-    <meta
-        property="og:url"
-        content="https://josjis.dev/member/my-assets/"
-    >
-
-    <meta
-        property="og:site_name"
-        content="JosJis"
-    >
-
-    <!-- Shared Stylesheets -->
-
-    <link
-        rel="stylesheet"
-        href="../../assets/css/style.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="../../assets/css/my-assets.css"
-    >
-
-    <!-- Shared Header, Footer and Components -->
-
-    <script
-        type="module"
-        src="../../assets/js/header.js"
-    ></script>
-
-    <script
-        type="module"
-        src="../../assets/js/footer.js"
-    ></script>
-
-    <script
-        type="module"
-        src="../../assets/js/components.js"
-    ></script>
-
-    <!-- My Assets Application -->
-
-    <script
-        type="module"
-        src="../../assets/js/my-assets.js"
-    ></script>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, follow">
+    <meta name="theme-color" content="#0c0914">
+    <meta name="description" content="The josjis My Assets page has moved to the official josjis application.">
+    <title>My Assets | josjis</title>
 </head>
-
 <body>
-
-    <!-- Shared Header -->
-
-    <div data-josjis-header></div>
-
-    <main class="assets-page">
-
-        <!-- PAGE HEADER -->
-
-        <section class="assets-hero">
-
-            <div class="assets-label">
-                JOSJIS WEB3 ECOSYSTEM
-            </div>
-
-            <h1>
-                My Assets
-            </h1>
-
-            <p>
-                View your wallet information and cryptocurrency
-                balances on the Polygon network.
-            </p>
-
-            <a
-                href="../../member.html"
-                class="assets-back-link"
-            >
-                ← Back to Member Area
-            </a>
-
-        </section>
-
-        <!-- WALLET INFORMATION -->
-
-        <section class="assets-card">
-
-            <div class="assets-card-heading">
-
-                <div>
-
-                    <div class="assets-label">
-                        WALLET INFORMATION
-                    </div>
-
-                    <h2>
-                        Your Wallet
-                    </h2>
-
-                </div>
-
-                <span
-                    id="walletStatus"
-                    class="assets-status"
-                    aria-live="polite"
-                >
-                    Checking...
-                </span>
-
-            </div>
-
-            <div
-                id="walletAddress"
-                class="assets-address"
-            >
-                Not connected
-            </div>
-
-            <div class="assets-actions">
-
-                <button
-                    id="connectBtn"
-                    class="assets-button"
-                    type="button"
-                >
-                    Connect Wallet
-                </button>
-
-                <button
-                    id="copyBtn"
-                    class="assets-button secondary"
-                    type="button"
-                    hidden
-                >
-                    Copy Address
-                </button>
-
-                <a
-                    id="explorerLink"
-                    class="assets-button secondary"
-                    href="#"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    hidden
-                >
-                    View on Explorer
-                </a>
-
-            </div>
-
-            <p
-                id="assetsMessage"
-                class="assets-message"
-                aria-live="polite"
-            >
-                Restoring wallet session...
-            </p>
-
-        </section>
-
-        <!-- NETWORK INFORMATION -->
-
-        <section
-            class="assets-network"
-            aria-label="Network information"
-        >
-
-            <div>
-
-                <span class="network-dot"></span>
-
-                <strong id="networkName">
-                    Polygon Mainnet
-                </strong>
-
-            </div>
-
-            <span id="networkChainId">
-                Chain ID: 137
-            </span>
-
-        </section>
-
-        <!-- ASSET BALANCES -->
-
-        <section class="assets-section">
-
-            <div class="assets-section-heading">
-
-                <div>
-
-                    <div class="assets-label">
-                        YOUR PORTFOLIO
-                    </div>
-
-                    <h2>
-                        Asset Balances
-                    </h2>
-
-                </div>
-
-                <button
-                    id="refreshBtn"
-                    class="refresh-button"
-                    type="button"
-                    disabled
-                >
-                    ↻ Refresh
-                </button>
-
-            </div>
-
-            <!-- JJS TOKEN -->
-
-            <article class="asset-card">
-
-                <div class="asset-icon jjs-icon">
-
-                    <img
-                        src="https://code.josjis.dev/assets/images/josjis-logo-circle.png"
-                        alt="JosJis JJS Logo"
-                        loading="lazy"
-                    >
-
-                    <span class="network-badge">
-
-                        <img
-                            src="https://code.josjis.dev/assets/images/pol-logo.png"
-                            alt="Polygon Network"
-                            loading="lazy"
-                        >
-
-                    </span>
-
-                </div>
-
-                <div class="asset-info">
-
-                    <h3>
-                        JosJis
-                    </h3>
-
-                    <p>
-                        JJS · Polygon
-                    </p>
-
-                </div>
-
-                <div class="asset-balance">
-
-                    <strong id="jjsBalance">
-                        --
-                    </strong>
-
-                    <small>
-                        JJS
-                    </small>
-
-                </div>
-
-            </article>
-
-            <!-- POL TOKEN -->
-
-            <article class="asset-card">
-
-                <div class="asset-icon pol-icon">
-
-                    <img
-                        src="https://code.josjis.dev/assets/images/pol-logo.png"
-                        alt="Polygon POL Logo"
-                        loading="lazy"
-                    >
-
-                    <span class="network-badge">
-
-                        <img
-                            src="https://code.josjis.dev/assets/images/pol-logo.png"
-                            alt="Polygon Network"
-                            loading="lazy"
-                        >
-
-                    </span>
-
-                </div>
-
-                <div class="asset-info">
-
-                    <h3>
-                        POL
-                    </h3>
-
-                    <p>
-                        Polygon Native Token
-                    </p>
-
-                </div>
-
-                <div class="asset-balance">
-
-                    <strong id="polBalance">
-                        --
-                    </strong>
-
-                    <small>
-                        POL
-                    </small>
-
-                </div>
-
-            </article>
-
-            <!-- USDT0 TOKEN -->
-
-            <article class="asset-card">
-
-                <div class="asset-icon usdt0-icon">
-
-                    <img
-                        src="https://code.josjis.dev/assets/images/usdt0-logo.png"
-                        alt="USDT0 Logo"
-                        loading="lazy"
-                    >
-
-                    <span class="network-badge">
-
-                        <img
-                            src="https://code.josjis.dev/assets/images/pol-logo.png"
-                            alt="Polygon Network"
-                            loading="lazy"
-                        >
-
-                    </span>
-
-                </div>
-
-                <div class="asset-info">
-
-                    <h3>
-                        USDT0
-                    </h3>
-
-                    <p>
-                        USDT0 · Polygon
-                    </p>
-
-                </div>
-
-                <div class="asset-balance">
-
-                    <strong id="usdt0Balance">
-                        --
-                    </strong>
-
-                    <small>
-                        USDT0
-                    </small>
-
-                </div>
-
-            </article>
-
-        </section>
-
-        <!-- INFORMATION -->
-
-        <section class="assets-note">
-
-            <h3>
-                About My Assets
-            </h3>
-
-            <p>
-                Your asset balances are retrieved directly
-                from the Polygon blockchain.
-            </p>
-
-            <p>
-                JosJis does not store or control your
-                private keys or cryptocurrency funds.
-            </p>
-
-        </section>
-
-        <!-- FOOTER NOTE -->
-
-        <div class="assets-footer">
-
-            JosJis Web3 Ecosystem · Powered by Polygon
-
-        </div>
-
+    <main>
+        <h1>My Assets moved</h1>
+        <p id="redirect-status" role="status" aria-live="polite">
+            Redirecting to the josjis app...
+        </p>
+        <a id="redirect-link" hidden>Open My Assets</a>
     </main>
 
-    <!-- Shared Footer -->
+    <script type="module">
+        import {
+            configReady,
+            getConfig
+        } from "https://code.josjis.dev/config/config-loader.js";
 
-    <div data-josjis-footer></div>
+        function getTargetUrl() {
+            const appUrl = getConfig()?.app?.appUrl;
 
+            if (typeof appUrl !== "string" || !appUrl.trim()) {
+                throw new Error("The josjis app URL is unavailable.");
+            }
+
+            const baseUrl = new URL(appUrl);
+
+            if (
+                baseUrl.protocol !== "https:" ||
+                baseUrl.username ||
+                baseUrl.password
+            ) {
+                throw new Error("The josjis app URL is invalid.");
+            }
+
+            if (!baseUrl.pathname.endsWith("/")) {
+                baseUrl.pathname += "/";
+            }
+
+            return new URL("my-assets.html", baseUrl);
+        }
+
+        async function redirectToApp() {
+            await configReady;
+
+            const targetUrl = getTargetUrl();
+            const link = document.getElementById("redirect-link");
+
+            link.href = targetUrl.href;
+            link.hidden = false;
+
+            window.location.replace(targetUrl.href);
+        }
+
+        redirectToApp().catch((error) => {
+            console.error("Member page redirect failed:", error);
+
+            document.getElementById("redirect-status").textContent =
+                "The page could not be opened automatically. Use the link below.";
+
+            try {
+                const link = document.getElementById("redirect-link");
+                link.href = getTargetUrl().href;
+                link.hidden = false;
+            } catch (fallbackError) {
+                console.error("Member page fallback unavailable:", fallbackError);
+            }
+        });
+    </script>
 </body>
-
 </html>

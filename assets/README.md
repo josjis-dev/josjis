@@ -14,8 +14,7 @@ assets/
     ├── components.js
     ├── diagnostic/
     ├── footer.js
-    ├── header.js
-    └── my-assets.js
+    └── header.js
 ```
 
 ## Directory Responsibilities
@@ -23,17 +22,18 @@ assets/
 | Directory | Responsibility |
 |---|---|
 | `css/` | Website and page-specific stylesheets. |
-| `images/` | Project logos, token images, and static graphics. |
-| `js/` | Website interface components and application-specific scripts. |
+| `images/` | References and documentation for centrally hosted project images. |
+| `js/` | Website interface components and page-specific scripts. |
 
 ## Shared Infrastructure
 
-Central configuration, validation, and reusable Web3 Core modules are maintained in the `josjis-code` repository and published through `https://code.josjis.dev`.
+Central configuration, validation, reusable Web3 Core modules, shared images, and common styles are maintained in the `josjis-code` repository and published through `https://code.josjis.dev`.
 
 - Configuration: `https://code.josjis.dev/config/`
 - Core: `https://code.josjis.dev/core/`
 - Shared components: `https://code.josjis.dev/components/`
 - Shared styles: `https://code.josjis.dev/css/`
+- Shared images: `https://code.josjis.dev/assets/images/`
 
 This repository must not contain duplicate configuration files, Core implementations, or proxy entry points.
 
@@ -51,10 +51,10 @@ Use valid relative paths or the correct production URLs when loading shared asse
 2. Use descriptive lowercase filenames for new assets.
 3. Reuse shared stylesheets and JavaScript modules.
 4. Avoid duplicating functionality already provided by josjis-code.
-5. Keep page-specific logic in its relevant application directory.
+5. Keep page-specific logic in this repository.
 6. Load shared public settings through the shared configuration loader.
 7. Keep JavaScript compatible with the existing ES module architecture.
-8. Preserve existing public APIs unless an intentional migration is required.
+8. Preserve existing public URLs unless an intentional migration is required.
 9. Do not introduce unnecessary external dependencies.
 10. Keep documentation synchronized with the actual repository.
 
@@ -75,6 +75,7 @@ Use valid relative paths or the correct production URLs when loading shared asse
 ## Official Links
 
 - Website: https://josjis.dev/
+- Application: https://app.josjis.dev/
 - Repository: https://github.com/josjis-dev/josjis
 - X: https://x.com/JosJisToken
 - Telegram: https://t.me/josjis_token

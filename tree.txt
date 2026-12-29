@@ -8,7 +8,6 @@
 │   ├── css
 │   │   ├── README.md
 │   │   ├── crypto-donations.css
-│   │   ├── my-assets.css
 │   │   ├── shared-layout.css
 │   │   └── style.css
 │   ├── images
@@ -20,8 +19,7 @@
 │       ├── diagnostic
 │       │   └── system-diagnostic.js
 │       ├── footer.js
-│       ├── header.js
-│       └── my-assets.js
+│       └── header.js
 ├── buy-jjs.html
 ├── community-builders.html
 ├── community-lp.html
@@ -41,9 +39,7 @@
 ├── googledf2d0e38f864d907.html
 ├── index.html
 ├── member
-│   ├── README.md
 │   └── my-assets
-│       ├── README.md
 │       └── index.html
 ├── member.html
 ├── roadmap.html
@@ -54,4 +50,4 @@
 ├── txcard.html
 └── utility.html
 
-10 directories, 45 files
+10 directories, 41 files

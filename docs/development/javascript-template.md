@@ -9,13 +9,12 @@ Every JavaScript module should include a documentation header.
 /**
  * ============================================================
  * Project: josjis
- * File: assets/js/core/example-manager.js
+ * File: assets/js/example-manager.js
  * Description: Manages example-related application operations.
  *
  * Responsibilities:
  * - Handle example business logic.
  * - Validate incoming data.
- * - Coordinate with other modules when necessary.
  *
  * Dependencies:
  * - List actual imported project modules.
@@ -26,8 +25,7 @@ Every JavaScript module should include a documentation header.
  *
  * Architecture:
  * - ES Module
- * - Modular design
- * - Core-integrated when applicable
+ * - Website-specific module
  * ============================================================
  */
 
@@ -38,7 +36,7 @@ Adjust the file path, description, responsibilities, dependencies, and public AP
 /**
  * ============================================================
  * Project: josjis
- * File: assets/js/core/example-manager.js
+ * File: assets/js/example-manager.js
  * Description: Manages example-related application operations.
  *
  * Responsibilities:
@@ -46,7 +44,7 @@ Adjust the file path, description, responsibilities, dependencies, and public AP
  * - Validate incoming data.
  *
  * Dependencies:
- * - Required project modules.
+ * - Required shared or local modules.
  *
  * Public API:
  * - initialize()
@@ -137,16 +135,17 @@ Imports and Dependencies
 
 - Use JavaScript ES Modules.
 - Import only dependencies required by the module.
-- Use existing Core public APIs whenever applicable.
+- Import shared configuration and Core services from their published josjis-code public URLs.
 - Avoid circular dependencies.
 - Do not create duplicate wallet, RPC, AppKit, or transaction managers.
-- Verify every import path against the actual repository structure.
+- Verify every import URL against the public josjis-code entry points.
 
 Configuration
 
-- Use "config/config-loader.js" to access central application configuration.
-- Do not duplicate values already defined in "config/app-config.json".
-- Do not hardcode contract addresses, RPC endpoints, or network settings when central configuration already provides them.
+- Load central application settings from "https://code.josjis.dev/config/config-loader.js".
+- Do not import configuration from a local "config/" directory in this repository.
+- Do not duplicate values already defined in "https://code.josjis.dev/config/app-config.json".
+- Do not hardcode contract addresses, RPC endpoints, or network settings when central configuration provides them.
 - Keep ABI definitions in JavaScript modules, not JSON configuration.
 
 Functions
@@ -190,28 +189,24 @@ Documentation
 
 4. Core Integration
 
-Application modules must use the established Core entry point.
+Application modules must import only the required public Core entry points from josjis-code.
 
-Example below assumes the application file is located at "assets/js/my-assets.js".
+Examples:
 
-import {
-  AppKit,
-  Wallet,
-  Token,
-  Data,
-  Transaction,
-  Registry,
-  Error
-} from "./core/index.js";
+import { Registry } from "https://code.josjis.dev/core/public/registry.js";
+import { RPC } from "https://code.josjis.dev/core/public/rpc.js";
+import { Token } from "https://code.josjis.dev/core/public/token.js";
+import { Wallet } from "https://code.josjis.dev/core/public/wallet.js";
+import { AppKit } from "https://code.josjis.dev/core/public/appkit.js";
+import { Transaction } from "https://code.josjis.dev/core/public/transaction.js";
 
-For files in other directories, adjust the relative path to the actual location of "assets/js/core/index.js".
-
-Use only the namespaces and APIs required by the module.
+Use the exact public exports provided by the shared module. Do not assume that every entry point exports a namespace with the same name.
 
 Core Integration Rules
 
-- Use the existing Core entry point for application-level integrations.
-- Use individual internal modules only when implementing Core itself or when the architecture explicitly requires it.
+- Use shared public entry points for application-level integrations.
+- Import only the services required by the module.
+- Do not import private Core implementation files.
 - Do not create another AppKit instance.
 - Do not create independent RPC or wallet infrastructure.
 - Do not duplicate transaction handling.
@@ -223,9 +218,10 @@ Core Integration Rules
 - [ ] Header documentation is accurate.
 - [ ] All source code uses English.
 - [ ] Imports are necessary and valid.
+- [ ] Shared imports use published public URLs.
 - [ ] No unused constants or variables.
 - [ ] No duplicate Core infrastructure.
-- [ ] Configuration uses the central loader where applicable.
+- [ ] Configuration uses the shared loader where applicable.
 - [ ] Input validation is appropriate.
 - [ ] Errors are handled consistently.
 - [ ] Public API matches actual exports.

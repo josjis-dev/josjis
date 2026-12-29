@@ -1,29 +1,29 @@
 HTML Template
 
-Use this template as a starting point when creating a new HTML page in the josjis project.
+Use this template as a starting point when creating a new HTML page in the josjis repository.
 
 Replace the example file paths, page title, metadata, CSS files, and JavaScript entry point according to the actual page location and requirements.
 
 1. HTML File Structure
 
-Example file: "member/staking/index.html"
+Example file: "member/my-assets/index.html"
 
-<!--
+/*
   ============================================================
   Project: josjis
-  File: member/staking/index.html
-  Description: Main staking dashboard page.
+  File: member/my-assets/index.html
+  Description: Member asset overview page.
 
   Dependencies:
-  - Central application configuration.
+  - Shared application configuration, when required.
   - Shared layout components.
-  - Core Web3 architecture.
+  - Shared Core public modules, when required.
   - Page-specific CSS and JavaScript.
 
   Entry Point:
-  - member/staking/staking.js
+  - member/my-assets/my-assets.js
   ============================================================
--->
+*/
 
 <!DOCTYPE html>
 <html lang="en">
@@ -73,7 +73,7 @@ Example file: "member/staking/index.html"
 Every new HTML page should follow these requirements:
 
 - Use "<!DOCTYPE html>".
-- Set the document language with "lang="en"".
+- Set the document language with 'lang="en"'.
 - Include UTF-8 character encoding.
 - Include a responsive viewport declaration.
 - Set a meaningful page title.
@@ -96,8 +96,8 @@ Follow these rules:
 - Do not recreate shared header or footer implementations inside individual pages.
 - Do not duplicate shared component functionality.
 - Use the existing shared JavaScript modules when required.
-- Use the central configuration loader instead of hardcoding shared application settings.
-- Use the Core architecture for Web3 functionality.
+- Load central configuration from "https://code.josjis.dev/config/config-loader.js" when required.
+- Import Web3 services from the public Core entry points published at "https://code.josjis.dev/core/public/".
 - Do not create separate wallet connections, AppKit instances, or RPC implementations inside individual pages.
 - Use the designated shared header and footer target attributes.
 
@@ -150,8 +150,8 @@ Rules:
 
 - Keep application logic outside HTML.
 - Use JavaScript modules.
-- Import shared functionality from the appropriate project modules.
-- Use "assets/js/core/index.js" as the central Core entry point for Web3 operations, with the correct relative path.
+- Import shared functionality from the published josjis-code public URLs.
+- Use only the required Core public entry points.
 - Avoid inline JavaScript.
 - Do not hardcode contract addresses, RPC endpoints, or shared application configuration.
 - Do not initialize duplicate wallet connections, AppKit instances, or RPC providers.
@@ -185,7 +185,7 @@ Before committing a new HTML page, verify:
 - [ ] Shared component modules are loaded where required.
 - [ ] Page-specific CSS is loaded where required.
 - [ ] JavaScript uses ES modules.
-- [ ] Web3 functionality uses the existing Core architecture.
+- [ ] Web3 functionality uses the shared Core public APIs.
 - [ ] No duplicated shared functionality.
 - [ ] No duplicate wallet or AppKit initialization.
 - [ ] No hardcoded shared configuration.

@@ -84,25 +84,23 @@ Example:
 /**
  * ============================================================
  * Project: josjis
- * File: assets/js/core/example-manager.js
- * Description: Manages example-related operations.
+ * File: assets/js/crypto-donations.js
+ * Description: Manages the voluntary crypto donation interface.
  *
  * Responsibilities:
- * - Handle example business logic.
- * - Validate incoming data.
- * - Coordinate with Core modules.
+ * - Read configured network and token information.
+ * - Manage wallet connection and donation token selection.
+ * - Display balances and donation transaction status.
  *
  * Dependencies:
- * - Central application configuration.
- * - Required Core modules.
- *
- * Public API:
- * - initialize()
- * - getExample()
+ * - https://code.josjis.dev/core/public/registry.js
+ * - https://code.josjis.dev/core/public/wallet.js
+ * - https://code.josjis.dev/core/public/token.js
+ * - https://code.josjis.dev/core/public/transaction.js
  *
  * Architecture:
  * - ES Module
- * - Core-integrated
+ * - Shared Core integration
  * ============================================================
  */
 

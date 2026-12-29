@@ -10,10 +10,10 @@
  * - Display balances and donation transaction status.
  *
  * Dependencies:
- * - assets/js/core/public/registry.js
- * - assets/js/core/public/wallet.js
- * - assets/js/core/public/token.js
- * - assets/js/core/public/transaction.js
+ * - https://code.josjis.dev/core/public/registry.js
+ * - https://code.josjis.dev/core/public/wallet.js
+ * - https://code.josjis.dev/core/public/token.js
+ * - https://code.josjis.dev/core/public/transaction.js
  *
  * Architecture:
  * - ES Module

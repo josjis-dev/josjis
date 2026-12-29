@@ -84,7 +84,7 @@ Example:
 /**
  * ============================================================
  * Project: josjis
- * File: assets/js/core/example-manager.js
+ * File: assets/js/crypto-donations.js
  * Description: Manages example-related operations.
  *
  * Responsibilities:

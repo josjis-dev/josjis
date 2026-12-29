@@ -51,12 +51,16 @@ Use English for source code, comments, identifiers, error messages, and user int
 
 Architecture Reference
 
-The main project architecture is organized around:
+The main project is split across two repositories:
 
-- `josjis-code/config/` — Central application configuration and validation.
-- `josjis-code/core/` — Shared Web3 infrastructure and application services.
-- "assets/js/" — Shared frontend modules.
-- "assets/css/" — Shared stylesheets.
+- `josjis-dev/josjis` — The website repository. It contains page markup, website-specific JavaScript, stylesheets, assets, and project documentation.
+- `josjis-dev/josjis-code` — The separate shared-code repository. It owns centralized configuration, Core infrastructure, reusable frontend modules, and shared styles.
+- `https://code.josjis.dev/` — The published base URL for shared modules and configuration consumed by this website.
+
+Within the website repository:
+
+- "assets/js/" — Website-specific frontend modules.
+- "assets/css/" — Website-specific stylesheets.
 - "member/" — Member-facing features and applications.
 - "docs/development/" — Development standards and templates.
 

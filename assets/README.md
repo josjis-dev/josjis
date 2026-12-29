@@ -12,7 +12,7 @@ assets/
 └── js/
     ├── README.md
     ├── components.js
-    ├── diagnostic/
+    ├── crypto-donations.js
     ├── footer.js
     └── header.js
 ```

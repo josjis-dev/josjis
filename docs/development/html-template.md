@@ -46,8 +46,7 @@ Example file: "about.html"
   <link rel="stylesheet" href="assets/css/page.css">
 
   <!-- Shared Application Components -->
-  <script type="module" src="assets/js/header.js"></script>
-  <script type="module" src="assets/js/footer.js"></script>
+  <script type="module" src="https://code.josjis.dev/components/website-shell.js"></script>
   <script type="module" src="assets/js/components.js"></script>
 </head>
 
@@ -79,7 +78,7 @@ Every new HTML page should follow these requirements:
 - Set a meaningful page title.
 - Include a relevant meta description.
 - Use the shared stylesheet when the page belongs to the main josjis website.
-- Load shared header and footer modules when required.
+- Load the shared website shell from josjis-code when the page uses the shared header and footer.
 - Provide the required header and footer target elements when using their automatic initialization.
 - Load shared component modules only when required.
 - Use page-specific CSS only when necessary.

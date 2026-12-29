@@ -549,9 +549,6 @@ textarea {
 
 @media (max-width: 380px) {
 
-  .main-nav > a {
-    font-size: 13px;
-  }
 
   .hero h1 {
     font-size: 34px;

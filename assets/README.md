@@ -8,7 +8,6 @@ This directory contains frontend assets used by the josjis website.
 assets/
 ├── README.md
 ├── css/
-├── images/
 └── js/
     ├── README.md
     ├── components.js
@@ -20,7 +19,6 @@ assets/
 | Directory | Responsibility |
 |---|---|
 | `css/` | Website and page-specific stylesheets. |
-| `images/` | References and documentation for centrally hosted project images. |
 | `js/` | Website interface components and page-specific scripts. |
 
 ## Shared Infrastructure
@@ -29,7 +27,7 @@ Central configuration, validation, reusable Web3 Core modules, shared images, an
 
 - Configuration: `https://code.josjis.dev/config/`
 - Core: `https://code.josjis.dev/core/`
-- Shared components: `https://code.josjis.dev/components/` (including the website shell)
+- Shared components: `https://code.josjis.dev/components/`
 - Shared styles: `https://code.josjis.dev/css/`
 - Shared images: `https://code.josjis.dev/assets/images/`
 
@@ -67,7 +65,6 @@ Use valid relative paths or the correct production URLs when loading shared asse
 ## Related Documentation
 
 - [CSS Assets](css/README.md)
-- [Image Assets](images/README.md)
 - [JavaScript Assets](js/README.md)
 
 ## Official Links

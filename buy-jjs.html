@@ -700,6 +700,7 @@
         } from "https://code.josjis.dev/core/public/registry.js";
 
         import {
+            configReady,
             getConfig
         } from "https://code.josjis.dev/config/config-loader.js";
 
@@ -805,7 +806,8 @@
             });
         }
 
-        function initializeBuyPage() {
+        async function initializeBuyPage() {
+            await configReady;
             const token = Registry.CONTRACTS?.JJS;
 
             if (!token) {
@@ -948,11 +950,7 @@
                 });
         }
 
-        try {
-            initializeBuyPage();
-        } catch (error) {
-            showInitializationError(error);
-        }
+        initializeBuyPage().catch(showInitializationError);
     </script>
 
 </body>
